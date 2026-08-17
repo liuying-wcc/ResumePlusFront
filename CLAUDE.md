@@ -12,8 +12,9 @@ ResumePlus 的前端界面，基于 Vue 3 (Composition API) + Vite + Element Plu
 - **状态管理**: Pinia
 - **路由**: Vue Router
 - **HTTP**: Axios ✅ 已接入（请求拦截器自动带 JWT，响应拦截器统一处理 401/403/500）
-- **富文本**: Tiptap（未启动，规划中）
+- **富文本**: 自研轻量 `RichTextEditor`（加粗/斜体/下划线/列表/链接，无 Tiptap 依赖）✅ 已用于教育荣誉、自定义区块
 - **拖拽**: @dnd-kit（未启动，规划中）
+- **数据字典**: `useDictStore`（Pinia 缓存 `/common/dicts`），下拉选项统一走后端字典，不在前端写死
 
 ## 项目结构
 
@@ -24,7 +25,8 @@ ResumePlusFront/
 │   ├── assets/main.css           # 全局样式（应用壳）
 │   ├── components/               # 公共组件（editor/forms/share/admin/applicant/recruiter）
 │   ├── router/index.js           # 路由配置 + 守卫（登录/角色越权拦截）
-│   ├── stores/                   # auth.js（登录态）/ editor.js（编辑器）/ resume.js（简历仓库）
+│   ├── stores/                   # auth.js（登录态）/ editor.js（编辑器）/ resume.js（简历仓库）/ dict.js（数据字典）
+│   ├── constants/keywords.js     # 关键词提示词库（前端展示用）
 │   ├── views/
 │   │   ├── auth/                 # 登录/注册
 │   │   ├── applicant/            # 求职者端
@@ -52,6 +54,7 @@ ResumePlusFront/
 | `/share/:code` | ShareView.vue | ✅ 已实现（公开，`meta.public` 放行） |
 | `/msg/center` | MessageCenterView.vue | ✅ 已实现（会话列表 + 聊天窗 + 发送） |
 | `/pay` | PayView.vue | ✅ 已实现（套餐选购 + 模拟支付 + 我的权益 + 订单） |
+| `/profile` | ProfileView.vue | ✅ 已实现（个人中心：头像/性别/出生日期/手机号） |
 | `/recruiter/company` | CompanyView.vue | ✅ 已实现（企业四态：草稿/认证中/已认证/已驳回） |
 | `/recruiter/jobs` | JobListView.vue | ✅ 已实现（职位列表 + 上下架 + 删除） |
 | `/recruiter/jobs/new`、`/recruiter/jobs/:id/edit` | JobFormView.vue | ✅ 已实现（发布/编辑） |
@@ -60,23 +63,28 @@ ResumePlusFront/
 | `/admin/users` | UserManageView.vue | ✅ 已实现（冻结/解冻） |
 | `/admin/companies` | CompanyReviewView.vue | ✅ 已实现（企业审核） |
 | `/admin/jobs` | JobAdminView.vue | ✅ 已实现（全站职位下架） |
-| `/admin/templates` | TemplateManageView.vue | ✅ 已实现（模板 CRUD） |
+| `/admin/templates` | TemplateManageView.vue | ✅ 已实现（模板 CRUD，configJson 原始 JSON 编辑） |
+| `/admin/dicts` | DictManageView.vue | ✅ 已实现（数据字典管理，全站下拉选项） |
 
 ## 简历编辑器组件规划
 
 ```
 ResumeEditor.vue                   # 主页面（ToolBar + 左表单 + 右预览）
 ├── ToolBar.vue                    # 返回 / 标题 / 模板切换 / 保存状态
-├── ModulePanel.vue                # 左侧编辑面板（el-tabs 切换 5 模块）
-│   ├── BasicInfoForm.vue          # 基本信息（BASIC）
+├── ModulePanel.vue                # 左侧编辑面板（el-tabs 切换 6 模块）
+│   ├── BasicInfoForm.vue          # 基本信息（BASIC，含求职意向分组 intent）
 │   ├── WorkForm.vue               # 工作经历（WORK — 可多条）
-│   ├── EducationForm.vue          # 教育经历（EDU — 可多条）
+│   ├── EducationForm.vue          # 教育经历（EDU — 专业下拉走字典 + GPA/荣誉富文本）
 │   ├── ProjectForm.vue            # 项目经历（PROJECT — 可多条）
-│   └── SkillForm.vue              # 专业技能（SKILL — 可多条）
+│   ├── SkillForm.vue              # 专业技能（SKILL — 可多条）
+│   └── CustomForm.vue             # 自定义区块（CUSTOM — 标题+富文本，可加证书/语言/爱好）
 ├── PreviewCanvas.vue              # 右侧 A4 实时预览（复用 ResumeRender）
 ├── AIDiagnosisPanel.vue           # AI 诊断浮窗：评分环 + 5 维度条 + 建议列表 + 润色
 ├── ScoreGauge.vue                 # 分数环（el-progress circle）
-├── share/ResumeRender.vue         # 纯渲染组件（props: basic/work/edu/project/skill/templateConfig），编辑器预览 + 分享页共用
+├── RichTextEditor.vue             # 自研轻量富文本（contenteditable + execCommand）
+├── KeywordInput.vue               # 关键词提示输入框（focus 弹 chips 点击填入，词库 constants/keywords.js）
+├── share/ResumeRender.vue         # 纯渲染组件（props: basic/work/edu/project/skill/custom/templateConfig），按 layoutType 渲染 3 种布局
+├── share/ResumeSections.vue       # 通用内容区块（ResumeRender 拆出，工作/教育/项目/技能/自定义）
 └── stores/editor.js               # 编辑器状态 store（模块数据/脏标记/自动保存/模板）
 ```
 
@@ -86,7 +94,7 @@ ResumeEditor.vue                   # 主页面（ToolBar + 左表单 + 右预览
 
 **路由守卫**：`meta.public` 放行公开路由（`/share/:code`）；`meta.requiresAuth` 校验登录，未登录访问受保护页 → 弹去 `/auth/login?redirect=...`；`/` 未登录 → 直接 `/auth/login`，已登录按 `userInfo.userType` 角色分流（3→/admin/dashboard、2→/recruiter/jobs、1→/applicant/resumes）；越权访问他角色前缀 → 弹回自己落地页。
 
-**招聘者端**：`RecruiterNav.vue` 顶部导航（企业信息/职位管理/简历接收箱/退出）；`CompanyView.vue` 四态状态机；`JobFormView.vue` 区分新建(`/new`)与编辑(`/:id/edit`)；`RecruiterInboxView.vue` 详情弹窗用 `ResumeRender` 渲染投递快照。**权益在界面的体现**：无 `canViewPhone` 权益时详情弹窗手机号显示 `138****5678`；每日查看超限/职位数超限时后端返回 4029/4001，弹窗提示原因（`openDetail`/`handleSave` 已处理非 200 错误）。
+**招聘者端**：`RecruiterNav.vue` 顶部导航（企业信息/职位管理/简历接收箱/退出）；`CompanyView.vue` 四态状态机（行业/规模/性质为**字典下拉**，存 code）；`JobListView.vue` 查企业认证状态——未认证/审核中/被驳回时显示引导 banner + 禁用「发布职位」；`JobFormView.vue` 进入时校验认证，未通过跳企业页；`RecruiterInboxView.vue` 详情弹窗用 `ResumeRender` 渲染投递快照（支持 CUSTOM 模块）。**权益在界面的体现**：无 `canViewPhone` 权益时详情弹窗手机号显示 `138****5678`；每日查看超限/职位数超限时后端返回 4029/4001，弹窗提示原因（`openDetail`/`handleSave` 已处理非 200 错误）。
 
 **求职者端**：`ApplicantNav.vue` 顶部导航（简历仓库/职位广场/投递追踪/退出）；`ResumeListView.vue` 简历仓库（新建弹窗选模板——VIP 模板对未解锁用户禁用 + 置顶标记 + 置顶/取消置顶）；`JobMarketView.vue` 职位广场（搜索 + 投递弹窗选简历）；`ApplicationTrackView.vue` 投递追踪（状态 + 面试安排）。
 
@@ -103,14 +111,18 @@ ResumeEditor.vue                   # 主页面（ToolBar + 左表单 + 右预览
 
 ## 模板渲染
 
-基于 CSS 变量注入，不切换 DOM 结构：
+模板 = **布局（layoutType）× 配色（colors）× 字体（font）× 页边距（layout）**，`configJson` 驱动：
+
+- **布局**：`layoutType` = `classic`（经典单栏）/ `banner`（顶部横幅）/ `sidebar`（侧边栏双栏）；`ResumeRender.vue` 按布局分支渲染不同 DOM + CSS
+  - classic / banner：头部（姓名/求职意向/联系方式）+ `ResumeSections` 单栏内容
+  - sidebar：左侧深色栏（`--color-header-bg`，放姓名/联系方式/技能/自定义）+ 右侧主栏（工作/教育/项目）
+- **配色**：`colors.primary/text/background/sectionTitle/headerBg`（`headerBg` 仅横幅/侧栏用，默认取 primary）→ CSS 变量注入
+- 切换模板 = 替换布局分支 + CSS 变量值
 
 ```javascript
-// 用户选择模板 → 获取 template.configJson
-previewRoot.style.setProperty('--font-family', config.font.family)
 previewRoot.style.setProperty('--color-primary', config.colors.primary)
-previewRoot.style.setProperty('--font-size', config.font.size)
-// 切换模板 = 替换 CSS 变量值，DOM 和数据不变
+// banner/sidebar 布局：previewRoot.style.setProperty('--color-header-bg', config.colors.headerBg)
+// 布局由 config.layoutType 决定，切换模板时 ResumeRender 重渲染
 ```
 
 ## 后端 API 对接（已实现）
@@ -137,16 +149,22 @@ const request = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '',
 - `message.js` → `/msg/**`
 - `admin.js` → `/admin/**`
 - `pay.js` → `/pay/**`（套餐/下单/模拟支付/我的订单/会员权益）
+- `dict.js` → `/common/dicts` + `/admin/dicts`（数据字典）
+- `user.js` → `/user/profile` + `/user/avatar`（个人中心）
 
 ## 简历模块数据
 
 | 模块 | Code | 类型 | 核心字段 |
 |------|------|------|---------|
-| BASIC | 1 | 基础信息 | name, title, phone, email, location, summary |
+| BASIC | 1 | 基础信息 | name, title, phone, email, location, summary, **intent{status, city, position, salary}（求职意向）** |
 | WORK | 2 | 工作经历 | items[] → company, position, startDate, endDate, description, achievements[] |
-| EDU | 3 | 教育经历 | items[] → school, major, degree, startDate, endDate, gpa |
+| EDU | 3 | 教育经历 | items[] → school, major（下拉走字典）, degree（下拉走字典）, startDate, endDate, **gpa（富文本HTML）** |
 | PROJECT | 4 | 项目经历 | items[] → name, role, techStack[], highlights[], url |
 | SKILL | 5 | 专业技能 | items[] → category, skills[{name, level(1-5)}] |
+| CUSTOM | 6 | 自定义区块 | items[] → **title, content（富文本HTML）**（证书/语言/爱好等任意区块） |
+
+> 富文本字段（`gpa` / `content`）为 HTML，渲染用 `utils/sanitize.js` 净化后 `v-html`。
+> 关键词提示覆盖 5 个核心字段：期望职位、技能、工作描述、项目亮点、自我评价。
 
 ## 开发命令
 

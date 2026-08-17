@@ -17,11 +17,12 @@ ResumePlus 的前端界面，基于 **Vue 3 + Vite + Element Plus** 构建的在
 | 框架 | Vue 3 (Composition API) | 响应式 UI |
 | 构建工具 | Vite | 开发服务器 / 生产构建 |
 | UI 组件库 | Element Plus | 表单、按钮、弹窗等基础组件 |
-| 状态管理 | Pinia | 全局状态管理 |
-| 路由管理 | Vue Router | 前端路由 |
-| HTTP 请求 | Axios（规划中） | 与后端 API 通信 |
-| 富文本编辑 | Tiptap（规划中） | 简历描述/项目经历富文本编辑 |
-| 拖拽排序 | @dnd-kit（规划中） | 简历模块拖拽排序 |
+| 状态管理 | Pinia | 全局状态管理（auth / editor / resume / **dict**） |
+| 路由管理 | Vue Router | 前端路由（登录 + 角色守卫） |
+| HTTP 请求 | Axios ✅ | 与后端 API 通信（JWT 拦截器 + 401 统一处理） |
+| 富文本编辑 | 自研轻量 RichTextEditor ✅ | 教育荣誉 / 自定义区块（加粗/斜体/列表/链接） |
+| 数据字典 | useDictStore ✅ | 下拉选项统一走后端 `/common/dicts`，不在前端写死 |
+| 拖拽排序 | @dnd-kit（未启动，规划中） | 简历模块拖拽排序 |
 
 ---
 
@@ -30,124 +31,47 @@ ResumePlus 的前端界面，基于 **Vue 3 + Vite + Element Plus** 构建的在
 ```
 ResumePlusFront/
 │
-├── public/                          # 静态资源（favicon 等）
+├── public/                          # 静态资源
 │
 ├── src/                             # 源码目录
-│   ├── assets/                      # 样式/图片/字体
-│   │   └── main.css                 # 全局样式
-│   │
-│   ├── components/                  # 公共组件
-│   │   ├── icons/                   # SVG 图标组件
-│   │   │   ├── IconCommunity.vue
-│   │   │   ├── IconDocumentation.vue
-│   │   │   ├── IconEcosystem.vue
-│   │   │   ├── IconSupport.vue
-│   │   │   └── IconTooling.vue
-│   │   ├── HelloWorld.vue           # 示例组件（待清理）
-│   │   ├── TheWelcome.vue           # 示例组件（待清理）
-│   │   └── WelcomeItem.vue          # 示例组件（待清理）
-│   │
-│   ├── router/                      # 路由配置
-│   │   └── index.js                 # Vue Router 路由表
-│   │
-│   ├── stores/                      # Pinia 状态管理
-│   │   └── counter.js               # 示例 store（待扩展）
-│   │
-│   ├── views/                       # 页面级组件
-│   │   ├── HomeView.vue             # 首页
-│   │   └── AboutView.vue            # 关于
-│   │
-│   ├── App.vue                      # 根组件
-│   └── main.js                      # 入口文件（Vue + Pinia + Router）
+│   ├── assets/main.css              # 全局样式
+│   ├── constants/keywords.js        # 关键词提示词库
+│   ├── api/                         # Axios 请求封装（request.js + 各业务模块）
+│   ├── components/
+│   │   ├── editor/                  # 编辑器组件（ModulePanel/PreviewCanvas/ToolBar/AIDiagnosisPanel/RichTextEditor/KeywordInput）
+│   │   ├── editor/forms/            # 6 个模块表单（BasicInfo/Work/Education/Project/Skill/Custom）
+│   │   ├── share/                   # ResumeRender（3 布局）+ ResumeSections（通用区块）
+│   │   └── applicant|recruiter|admin|common/   # 导航/个人中心/引导弹窗等
+│   ├── router/index.js              # 路由 + 登录/角色守卫
+│   ├── stores/                      # auth / editor / resume / dict（数据字典）
+│   ├── utils/                       # sanitize（富文本净化）、websocket 等
+│   ├── views/                       # auth / applicant / recruiter / admin / share / common / pay
+│   ├── App.vue                      # 根组件（登录态建 WebSocket）
+│   └── main.js                      # 入口（Vue + Pinia + Router）
 │
-├── index.html                       # HTML 模板
-├── package.json                     # 依赖管理
-├── vite.config.js                   # Vite 配置
-└── README.md                        # 本文件
+├── index.html
+├── package.json
+└── vite.config.js                   # 开发代理（/auth /common /applicant /recruiter /admin /pay /msg /share /user /uploads /ws）
 ```
 
-### 规划中的完整目录结构
-
-```
-src/
-├── api/                             # API 请求封装
-│   ├── request.js                   # Axios 实例 + 拦截器
-│   ├── auth.js                      # 认证接口
-│   ├── resume.js                    # 简历接口
-│   ├── template.js                  # 模板接口
-│   └── diagnosis.js                 # AI 诊断接口
-│
-├── views/                           # 页面
-│   ├── auth/                        # 认证
-│   │   ├── LoginView.vue            # 登录
-│   │   └── RegisterView.vue         # 注册
-│   ├── applicant/                   # 求职者端
-│   │   ├── DashboardView.vue        # 个人主页
-│   │   └── ResumeListView.vue       # 简历仓库
-│   ├── editor/                      # 简历编辑器（核心）
-│   │   └── ResumeEditor.vue         # 编辑器主页面
-│   ├── recruiter/                   # 招聘者端
-│   └── admin/                       # 管理后台
-│
-├── components/                      # 按业务分包
-│   ├── editor/                      # 编辑器组件
-│   │   ├── ModulePanel.vue          # 编辑面板容器
-│   │   ├── PreviewCanvas.vue        # 预览画布
-│   │   ├── ToolBar.vue              # 工具栏
-│   │   └── AIDiagnosisPanel.vue     # AI 诊断浮窗
-│   ├── resume/                      # 简历模块表单
-│   │   ├── BasicInfoForm.vue        # 基本信息表单
-│   │   ├── EducationForm.vue        # 教育经历表单
-│   │   ├── WorkForm.vue             # 工作经历表单
-│   │   ├── ProjectForm.vue          # 项目经历表单
-│   │   └── SkillForm.vue            # 技能表单
-│   └── common/                      # 通用组件
-│       ├── A4Preview.vue            # A4 尺寸模拟容器
-│       └── TemplateRenderer.vue     # 模板渲染器（CSS 变量注入）
-│
-├── stores/                          # Pinia 状态
-│   ├── auth.js                      # 认证状态
-│   ├── resume.js                    # 简历编辑状态
-│   └── app.js                       # 全局状态
-│
-└── utils/                           # 工具函数
-    ├── debounce.js                  # 防抖（自动保存用）
-    └── validate.js                  # 表单校验
-```
+> 完整路由与组件说明见 `ResumePlusFront/CLAUDE.md`。
 
 ---
 
-## 🧭 路由设计
-
-### 当前已有
+## 🧭 路由设计（已实现）
 
 | 路径 | 组件 | 说明 |
 | :--- | :--- | :--- |
-| `/` | `HomeView.vue` | 首页 |
-| `/about` | `AboutView.vue` | 关于 |
+| `/` | 重定向 | 按登录态+角色分流（未登录→/auth/login） |
+| `/auth/login`、`/auth/register` | LoginView / RegisterView | 登录 / 注册 |
+| `/applicant/resumes`、`/:id` | ResumeList / ResumeEditor | 简历仓库 + 编辑器 |
+| `/applicant/jobs`、`/applicant/applications` | JobMarket / ApplicationTrack | 职位广场 / 投递追踪 |
+| `/recruiter/company`、`/jobs*`、`/applications` | Company / JobList/Form / Inbox | 企业 / 职位 / 接收箱 |
+| `/admin/*` | Dashboard/Users/Companies/Jobs/Templates/**Dicts** | 管理后台（含字典管理） |
+| `/profile` | ProfileView | 个人中心（头像/性别/出生日期/手机号） |
+| `/msg/center`、`/pay`、`/share/:code` | MessageCenter / Pay / Share | 消息 / 会员 / 分享 |
 
-### 规划中
-
-```
-/auth/login               # 登录
-/auth/register            # 注册
-/auth/forgot              # 忘记密码
-
-/applicant/dashboard      # 求职者个人主页
-/applicant/resumes        # 简历仓库列表
-
-/editor/:id               # 简历编辑器（核心）
-/editor/:id/preview       # 简历分享预览
-
-/recruiter/dashboard      # 招聘者首页
-/recruiter/jobs           # 职位管理
-/recruiter/inbox          # 简历接收箱
-
-/admin/dashboard          # 管理后台仪表盘
-/admin/users              # 用户管理
-/admin/companies          # 企业审核
-/admin/templates          # 模板管理
-```
+> 守卫：`meta.requiresAuth` 校验登录；按路径前缀（/admin→3、/recruiter→2、/applicant→1）拦越权。
 
 ---
 
@@ -211,37 +135,40 @@ Pinia store (resume.js) 更新
 
 ## 🎨 模板渲染原理
 
-模板渲染基于 **CSS 变量注入**，不切换 DOM 结构：
+模板渲染 = **布局（layoutType）× 配色（CSS 变量）× 字体 × 页边距**：
 
 ```javascript
 // 1. 用户选择模板 → 获取 template.configJson
 const config = {
+  layoutType: "sidebar",              // classic 单栏 / banner 横幅 / sidebar 侧栏
   font: { family: "'Source Han Serif', serif", size: "14px" },
-  colors: { primary: "#1a73e8", text: "#333" },
+  colors: { primary: "#1a73e8", text: "#333", headerBg: "#1a73e8" },
   layout: { marginTop: "20mm" }
 }
 
-// 2. 注入到预览容器根元素
-previewRoot.style.setProperty('--font-family', config.font.family)
+// 2. 配色 → 注入 CSS 变量；布局 → ResumeRender 按 layoutType 分支渲染 DOM
 previewRoot.style.setProperty('--color-primary', config.colors.primary)
-previewRoot.style.setProperty('--font-size', config.font.size)
+previewRoot.style.setProperty('--color-header-bg', config.colors.headerBg) // banner/sidebar 用
 
-// 3. 所有渲染内容继承这些变量
-// 切换模板 = 替换 CSS 变量值，DOM 和数据不变
+// 3. 切换模板 = 换布局分支 + 换 CSS 变量值
 ```
+
+- `ResumeRender.vue`：classic/banner 头部（姓名/求职意向/联系方式）+ 内容单栏；sidebar 左侧深色栏（技能/自定义）+ 右侧主内容
+- 渲染器拆出 `ResumeSections.vue`（工作/教育/项目/技能/自定义通用区块）
+- PDF 导出（后端 Playwright）同步支持三种布局
 
 ---
 
 ## 🔗 与后端 API 对接
 
-### Axios 实例（规划）
+### Axios 实例（已实现）
 
 ```javascript
 // src/api/request.js
 import axios from 'axios'
 
 const request = axios.create({
-  baseURL: '/api/v1',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '',   // dev 走 Vite 代理
   timeout: 15000,
 })
 
@@ -252,16 +179,7 @@ request.interceptors.request.use(config => {
   return config
 })
 
-// 响应拦截器：统一处理错误
-request.interceptors.response.use(
-  res => res.data,
-  error => {
-    if (error.response?.status === 401) {
-      // Token 过期 → 跳转登录页
-    }
-    return Promise.reject(error)
-  }
-)
+// 响应拦截器：HTTP 401 / body code=401 → 登出 + 弹窗 + 跳登录（并发去重）；403 / 500 统一提示
 ```
 
 ### 核心接口
@@ -348,10 +266,16 @@ export default defineConfig({
   server: {
     proxy: {
       '/auth':        { target: 'http://localhost:8080', changeOrigin: true },
+      '/common':      { target: 'http://localhost:8080', changeOrigin: true },
       '/applicant':   { target: 'http://localhost:8080', changeOrigin: true },
       '/recruiter':   { target: 'http://localhost:8080', changeOrigin: true },
       '/admin':       { target: 'http://localhost:8080', changeOrigin: true },
-      '/common':      { target: 'http://localhost:8080', changeOrigin: true },
+      '/pay':         { target: 'http://localhost:8080', changeOrigin: true },
+      '/msg':         { target: 'http://localhost:8080', changeOrigin: true },
+      '/share':       { target: 'http://localhost:8080', changeOrigin: true },
+      '/user':        { target: 'http://localhost:8080', changeOrigin: true },
+      '/uploads':     { target: 'http://localhost:8080', changeOrigin: true }, // 头像等上传文件
+      '/ws':          { target: 'ws://localhost:8080', ws: true },             // WebSocket
     },
   },
 })
@@ -380,13 +304,16 @@ npm run dev
 
 | 模块 | Code | 核心字段 |
 | :--- | :--- | :--- |
-| **BASIC** | 1 | name, phone, email, avatar, location, title, summary |
-| **WORK** | 2 | company, position, department, startDate, endDate, current, description, achievements[] |
-| **EDU** | 3 | school, major, degree, startDate, endDate, gpa, description |
-| **PROJECT** | 4 | name, role, startDate, endDate, techStack[], description, highlights[], url |
+| **BASIC** | 1 | name, title, phone, email, location, summary, **intent{status, city, position, salary}（求职意向）** |
+| **WORK** | 2 | company, position, startDate, endDate, description, achievements[] |
+| **EDU** | 3 | school, major（下拉走字典）, degree（下拉走字典）, startDate, endDate, **gpa（富文本 HTML）** |
+| **PROJECT** | 4 | name, role, techStack[], highlights[], url |
 | **SKILL** | 5 | category, skills[{name, level}] |
+| **CUSTOM** | 6 | **title, content（富文本 HTML）**（证书/语言/爱好等任意区块） |
 
-完整 JSON 结构见后端 README。
+- 富文本渲染用 `utils/sanitize.js` 净化后 `v-html`
+- 关键词提示覆盖：期望职位、技能、工作描述、项目亮点、自我评价（`constants/keywords.js` 词库）
+- 完整 JSON 结构见后端 README。
 
 ---
 
