@@ -1,0 +1,6 @@
+@import './base.css';
+
+/* 应用壳：占满视口，不做居中/分栏约束 */
+#app {
+  min-height: 100vh;
+}

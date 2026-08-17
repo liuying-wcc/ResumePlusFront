@@ -1,0 +1,274 @@
+<template>
+  <el-dialog v-model="visible" title="AI 诊断" width="min(680px, 92vw)" top="6vh">
+    <div v-if="loading" v-loading="loading" class="loading-box"></div>
+
+    <template v-else-if="data">
+      <div class="diag-head">
+        <ScoreGauge :score="data.totalScore || 0" />
+        <div class="diag-summary">
+          <div class="score-text">
+            综合评分 <b>{{ data.totalScore }}</b> 分
+          </div>
+          <div class="score-tip">{{ scoreLevel }}</div>
+        </div>
+      </div>
+
+      <!-- 维度评分 -->
+      <div class="dims">
+        <div v-for="d in (data.dimensionScore?.dimensions || [])" :key="d.code" class="dim-row">
+          <span class="dim-label">{{ d.label }}</span>
+          <el-progress
+            :percentage="d.score || 0"
+            :stroke-width="10"
+            :color="barColor(d.score)"
+            style="flex: 1"
+          />
+          <span class="dim-score">{{ d.score }}</span>
+        </div>
+      </div>
+
+      <!-- 改进建议 -->
+      <div class="section-block">
+        <div class="section-title">改进建议</div>
+        <div v-for="(a, i) in (data.advices?.advices || [])" :key="i" class="advice-item" :class="a.level">
+          <div class="advice-problem">
+            <el-tag size="small" :type="levelTagType(a.level)" effect="light">{{ levelText(a.level) }}</el-tag>
+            {{ a.problem }}
+          </div>
+          <div class="advice-suggestion">→ {{ a.suggestion }}</div>
+        </div>
+        <p v-if="!data.advices?.advices?.length" class="no-advice">暂无建议，简历已经很完善了 👍</p>
+      </div>
+
+      <!-- AI 润色 -->
+      <div class="section-block">
+        <div class="section-title">AI 润色</div>
+        <el-input
+          v-model="polishTextInput"
+          type="textarea"
+          :rows="3"
+          placeholder="粘贴需要润色的描述，例如工作/项目经历中的一句话"
+        />
+        <el-button type="primary" size="small" class="polish-btn" :loading="polishing" @click="handlePolish">
+          润色
+        </el-button>
+        <div v-if="polishResult" class="polish-result">
+          <div class="polished"><b>润色后：</b>{{ polishResult.polished || '（请先输入文本）' }}</div>
+          <ul class="suggestions">
+            <li v-for="(s, i) in polishResult.suggestions || []" :key="i">{{ s }}</li>
+          </ul>
+        </div>
+      </div>
+    </template>
+
+    <template v-else>
+      <el-result icon="error" title="诊断失败" sub-title="请稍后重试" />
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { ref, computed, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import ScoreGauge from './ScoreGauge.vue'
+import { useEditorStore } from '@/stores/editor'
+import { getDiagnosis, polishText } from '@/api/diagnosis'
+
+const visible = defineModel({ type: Boolean, default: false })
+
+const store = useEditorStore()
+
+const loading = ref(false)
+const data = ref(null)
+const polishing = ref(false)
+const polishTextInput = ref('')
+const polishResult = ref(null)
+
+const scoreLevel = computed(() => {
+  const s = data.value?.totalScore || 0
+  if (s >= 80) return '优秀，竞争力强 💪'
+  if (s >= 60) return '良好，有提升空间'
+  return '待提升，建议按建议优化'
+})
+
+watch(visible, (v) => {
+  if (v) {
+    load()
+  }
+})
+
+async function load() {
+  loading.value = true
+  data.value = null
+  polishResult.value = null
+  try {
+    const res = await getDiagnosis(store.resumeId)
+    if (res.code === 200) {
+      data.value = res.data
+    }
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handlePolish() {
+  if (!polishTextInput.value.trim()) return ElMessage.warning('请输入要润色的文本')
+  polishing.value = true
+  try {
+    const res = await polishText(store.resumeId, { text: polishTextInput.value })
+    if (res.code === 200) {
+      polishResult.value = res.data
+    }
+  } finally {
+    polishing.value = false
+  }
+}
+
+function barColor(score) {
+  if (score >= 80) return '#67c23a'
+  if (score >= 60) return '#e6a23c'
+  return '#f56c6c'
+}
+
+function levelText(level) {
+  return { error: '严重', warning: '建议', info: '提示' }[level] || '提示'
+}
+
+function levelTagType(level) {
+  return { error: 'danger', warning: 'warning', info: 'info' }[level] || 'info'
+}
+</script>
+
+<style scoped>
+:deep(.el-dialog__body) {
+  max-height: 72vh;
+  overflow-y: auto;
+}
+
+.loading-box {
+  min-height: 200px;
+}
+
+.diag-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+
+.score-text {
+  font-size: 18px;
+  color: #303133;
+}
+
+.score-text b {
+  font-size: 28px;
+  color: #409eff;
+}
+
+.score-tip {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #909399;
+}
+
+.dims {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.dim-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dim-label {
+  width: 80px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: #606266;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dim-score {
+  width: 30px;
+  text-align: right;
+  font-weight: 600;
+  color: #303133;
+}
+
+.section-block {
+  margin-bottom: 20px;
+}
+
+.section-title {
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 10px;
+}
+
+.advice-item {
+  border-left: 3px solid #e6a23c;
+  background: #fafbfc;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+}
+
+.advice-item.error {
+  border-left-color: #f56c6c;
+}
+
+.advice-item.info {
+  border-left-color: #409eff;
+}
+
+.advice-problem {
+  font-size: 13px;
+  color: #303133;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.advice-suggestion {
+  font-size: 13px;
+  color: #606266;
+  margin-top: 4px;
+}
+
+.no-advice {
+  color: #909399;
+  font-size: 13px;
+}
+
+.polish-btn {
+  margin-top: 10px;
+}
+
+.polish-result {
+  margin-top: 12px;
+  background: #f0f9eb;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.polished {
+  font-size: 13px;
+  color: #303133;
+}
+
+.suggestions {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: #606266;
+}
+</style>

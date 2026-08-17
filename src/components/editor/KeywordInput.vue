@@ -1,0 +1,103 @@
+<template>
+  <div class="kw-wrap">
+    <el-input
+      :model-value="modelValue"
+      :type="type"
+      :rows="rows"
+      :placeholder="placeholder"
+      :maxlength="maxlength"
+      @update:model-value="onInput"
+      @focus="show = true"
+      @blur="hide"
+    />
+    <div v-if="show && visible.length" class="kw-pop">
+      <span
+        v-for="k in visible"
+        :key="k"
+        class="kw-chip"
+        @mousedown.prevent
+        @click="pick(k)"
+      >{{ k }}</span>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+
+const props = defineProps({
+  modelValue: { type: String, default: '' },
+  suggestions: { type: Array, default: () => [] },
+  placeholder: { type: String, default: '' },
+  /** 支持 textarea（多行输入） */
+  type: { type: String, default: 'text' },
+  rows: { type: Number, default: 2 },
+  maxlength: { type: Number, default: 500 },
+})
+const emit = defineEmits(['update:modelValue'])
+
+const show = ref(false)
+
+const visible = computed(() => {
+  const kw = (props.modelValue || '').trim().toLowerCase()
+  const list = props.suggestions || []
+  if (!kw) return list
+  return list.filter((s) => s.toLowerCase().includes(kw))
+})
+
+function onInput(v) {
+  emit('update:modelValue', v)
+}
+
+function pick(k) {
+  emit('update:modelValue', k)
+  show.value = false
+}
+
+// 点击 chip 用 @mousedown.prevent 阻止失焦，这里 blur 时延迟隐藏，避免误触
+function hide() {
+  setTimeout(() => {
+    show.value = false
+  }, 120)
+}
+</script>
+
+<style scoped>
+.kw-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.kw-pop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #ebeef5;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.kw-chip {
+  padding: 3px 10px;
+  font-size: 12px;
+  color: #409eff;
+  background: #ecf5ff;
+  border-radius: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kw-chip:hover {
+  background: #d9ecff;
+}
+</style>
