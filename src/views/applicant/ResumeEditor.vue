@@ -3,14 +3,15 @@
     <ToolBar />
 
     <div v-loading="store.loading" class="editor-body">
-      <ModulePanel class="editor-left" />
+      <ModulePanel class="editor-left" :style="{ width: leftWidth + 'px' }" />
+      <div class="editor-divider" @mousedown="startDrag" @dblclick="resetWidth" />
       <PreviewCanvas class="editor-right" />
     </div>
   </div>
 </template>
 
 <script setup>
-import { watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useEditorStore } from '@/stores/editor'
 import ToolBar from '@/components/editor/ToolBar.vue'
@@ -19,6 +20,41 @@ import PreviewCanvas from '@/components/editor/PreviewCanvas.vue'
 
 const route = useRoute()
 const store = useEditorStore()
+
+// ============ 左栏可拖拽宽度 ============
+const MIN_LEFT = 320
+const MAX_LEFT = 680
+const leftWidth = ref(Number(localStorage.getItem('editorLeftWidth')) || 480)
+let dragging = false
+
+function startDrag() {
+  dragging = true
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+  document.addEventListener('mousemove', onDrag)
+  document.addEventListener('mouseup', endDrag)
+}
+
+function onDrag(e) {
+  if (!dragging) return
+  // editor-body padding-left 16px
+  leftWidth.value = Math.min(MAX_LEFT, Math.max(MIN_LEFT, e.clientX - 16))
+}
+
+function endDrag() {
+  dragging = false
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
+  localStorage.setItem('editorLeftWidth', String(leftWidth.value))
+  document.removeEventListener('mousemove', onDrag)
+  document.removeEventListener('mouseup', endDrag)
+}
+
+// 双击分隔条恢复默认宽度
+function resetWidth() {
+  leftWidth.value = 480
+  localStorage.setItem('editorLeftWidth', '480')
+}
 
 let moduleTimer = null
 let metaTimer = null
@@ -51,6 +87,11 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  // 清理拖拽监听
+  document.removeEventListener('mousemove', onDrag)
+  document.removeEventListener('mouseup', endDrag)
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
   // 离开页面前冲刷未保存的自动保存
   clearTimeout(moduleTimer)
   clearTimeout(metaTimer)
@@ -78,13 +119,25 @@ onBeforeUnmount(() => {
 }
 
 .editor-left {
-  width: 420px;
   flex-shrink: 0;
   background: #fff;
   border-radius: 8px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* 可拖拽分隔条 */
+.editor-divider {
+  flex-shrink: 0;
+  width: 8px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 0.2s;
+}
+
+.editor-divider:hover {
+  background: #d9ecff;
 }
 
 .editor-right {
@@ -95,6 +148,6 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   display: flex;
   justify-content: center;
-  padding: 24px;
+  padding: 16px;
 }
 </style>

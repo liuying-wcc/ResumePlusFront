@@ -25,6 +25,7 @@ export const useAuthStore = defineStore('auth', () => {
       userName: loginData.userName,
       avatar: loginData.avatar,
       userType: loginData.userType,
+      adminType: loginData.adminType,
     })
   }
 

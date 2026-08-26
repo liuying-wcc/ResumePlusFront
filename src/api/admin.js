@@ -59,3 +59,23 @@ export function updateAdminTemplate(id, data) {
 export function deleteAdminTemplate(id) {
   return request.delete(`/admin/templates/${id}`)
 }
+
+/** 管理员列表（仅超级） */
+export function getAdmins() {
+  return request.get('/admin/admins')
+}
+
+/** 创建子管理员 */
+export function createAdmin(data) {
+  return request.post('/admin/admins', data)
+}
+
+/** 更新子管理员（职能/显示名/重置密码） */
+export function updateAdmin(id, data) {
+  return request.put(`/admin/admins/${id}`, data)
+}
+
+/** 删除子管理员 */
+export function deleteAdmin(id) {
+  return request.delete(`/admin/admins/${id}`)
+}

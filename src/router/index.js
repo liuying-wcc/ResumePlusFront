@@ -129,6 +129,12 @@ const routes = [
     component: () => import('../views/admin/DictManageView.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: '/admin/admins',
+    name: 'adminAdmins',
+    component: () => import('../views/admin/AdminManageView.vue'),
+    meta: { requiresAuth: true, adminOnly: true },
+  },
 ]
 
 const router = createRouter({
@@ -160,6 +166,11 @@ router.beforeEach((to) => {
   const required = roleByPath.find((r) => to.path.startsWith(r.prefix))?.role
   if (required && userType !== required) {
     return homeForUserType()
+  }
+  // 管理员管理页仅超级管理员可进
+  if (to.meta.adminOnly) {
+    const adminType = Number(JSON.parse(localStorage.getItem('userInfo') || '{}')?.adminType)
+    if (adminType !== 0) return { path: '/admin/dashboard' }
   }
 })
 

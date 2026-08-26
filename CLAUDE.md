@@ -13,8 +13,10 @@ ResumePlus 的前端界面，基于 Vue 3 (Composition API) + Vite + Element Plu
 - **路由**: Vue Router
 - **HTTP**: Axios ✅ 已接入（请求拦截器自动带 JWT，响应拦截器统一处理 401/403/500）
 - **富文本**: 自研轻量 `RichTextEditor`（加粗/斜体/下划线/列表/链接，无 Tiptap 依赖）✅ 已用于教育荣誉、自定义区块
-- **拖拽**: @dnd-kit（未启动，规划中）
+- **拖拽**: 编辑器左栏 `ResumeEditor` 可拖拽分隔条（默认 480px，范围 320-680，持久化 localStorage）；@dnd-kit（未启动，规划中）
 - **数据字典**: `useDictStore`（Pinia 缓存 `/common/dicts`），下拉选项统一走后端字典，不在前端写死
+- **图表**: ECharts 6（`BaseChart.vue` 封装，ResizeObserver 自适应），用于运营仪表盘
+- **管理员职能**: 登录响应 `userInfo.adminType`（0超级/1运营/2审核/3数据分析师）；`AdminNav` 按职能显隐导航；`/admin/admins` 仅超级（路由守卫 `meta.adminOnly`）
 
 ## 项目结构
 
@@ -65,6 +67,7 @@ ResumePlusFront/
 | `/admin/jobs` | JobAdminView.vue | ✅ 已实现（全站职位下架） |
 | `/admin/templates` | TemplateManageView.vue | ✅ 已实现（模板 CRUD，configJson 原始 JSON 编辑） |
 | `/admin/dicts` | DictManageView.vue | ✅ 已实现（数据字典管理，全站下拉选项） |
+| `/admin/admins` | AdminManageView.vue | ✅ 已实现（管理员管理，仅超级管理员，按职能分配） |
 
 ## 简历编辑器组件规划
 
@@ -201,5 +204,5 @@ server: {
 
 | 变更类型 | 需同步的文档 |
 |:---|:---|
-| 新增/修改 API 调用 | `ResumePlus API 文档.md` — 对应接口说明 |
-| 修改请求/响应处理逻辑 | `ResumePlus API 文档.md` — 响应格式说明 |
+| 新增/修改 API 调用 | `../docs/设计/API 文档.md` — 对应接口说明 |
+| 修改请求/响应处理逻辑 | `../docs/设计/API 文档.md` — 响应格式说明 |
