@@ -157,7 +157,7 @@ function formatTime(t) {
 <style scoped>
 .job-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .page-body {
@@ -176,7 +176,7 @@ function formatTime(t) {
 .page-title {
   margin: 0;
   font-size: 22px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .auth-banner {
@@ -195,7 +195,7 @@ function formatTime(t) {
 
 .job-title {
   font-weight: 500;
-  color: #303133;
+  color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

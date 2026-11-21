@@ -5,14 +5,12 @@
       <template v-if="isSidebar">
         <aside class="rt-sidebar">
           <h1 class="rt-sb-name">{{ basic.name || '你的姓名' }}</h1>
-          <div v-if="basic.title" class="rt-sb-sub">{{ basic.title }}</div>
           <div v-if="hasIntent" class="rt-sb-text">{{ intentText }}</div>
           <div v-if="hasContact" class="rt-sb-contact">
             <div v-if="basic.phone">{{ basic.phone }}</div>
             <div v-if="basic.email">{{ basic.email }}</div>
             <div v-if="basic.location">{{ basic.location }}</div>
           </div>
-          <p v-if="basic.summary" class="rt-sb-summary">{{ basic.summary }}</p>
 
           <div v-if="skill.length" class="rt-sb-block">
             <h3 class="rt-sb-head">专业技能</h3>
@@ -28,16 +26,16 @@
           </div>
 
           <div v-if="custom.length" class="rt-sb-block">
-            <h3 class="rt-sb-head">自定义</h3>
+            <h3 class="rt-sb-head">自定义模块</h3>
             <div v-for="(item, i) in custom" :key="i" v-show="item.title || item.content" class="rt-sb-entry">
               <div v-if="item.title" class="rt-sb-cat">{{ item.title }}</div>
-              <div v-if="item.content" class="rt-sb-custom" v-html="sanitizeHtml(item.content)"></div>
+              <div v-if="item.content" class="rt-sb-custom rich-content" v-html="sanitizeHtml(item.content)"></div>
             </div>
           </div>
         </aside>
 
         <main class="rt-main">
-          <ResumeSections :work="work" :edu="edu" :project="project" />
+          <ResumeSections :work="work" :edu="edu" :education-honors="educationHonors" :project="project" />
         </main>
       </template>
 
@@ -45,7 +43,6 @@
       <template v-else>
         <header :class="['resume-header', isBanner ? 'rt-banner' : '']">
           <h1 class="resume-name">{{ basic.name || '你的姓名' }}</h1>
-          <div v-if="basic.title" class="resume-title">{{ basic.title }}</div>
           <div v-if="hasIntent" class="resume-intent">{{ intentText }}</div>
           <div v-if="hasContact" class="resume-contact">
             <span v-if="basic.phone">{{ basic.phone }}</span>
@@ -55,9 +52,9 @@
         </header>
 
         <ResumeSections
-          :summary="basic.summary"
           :work="work"
           :edu="edu"
+          :education-honors="educationHonors"
           :project="project"
           :skill="skill"
           :custom="custom"
@@ -76,6 +73,7 @@ const props = defineProps({
   basic: { type: Object, default: () => ({}) },
   work: { type: Array, default: () => [] },
   edu: { type: Array, default: () => [] },
+  educationHonors: { type: String, default: '' },
   project: { type: Array, default: () => [] },
   skill: { type: Array, default: () => [] },
   custom: { type: Array, default: () => [] },
@@ -154,10 +152,6 @@ const pageStyle = computed(() => {
   color: #fff;
 }
 
-.rt-banner .resume-title {
-  color: rgba(255, 255, 255, 0.92);
-}
-
 .rt-banner .resume-intent,
 .rt-banner .resume-contact {
   color: rgba(255, 255, 255, 0.85);
@@ -168,12 +162,6 @@ const pageStyle = computed(() => {
   font-size: 24px;
   font-weight: 700;
   color: var(--color-primary);
-}
-
-.resume-title {
-  font-size: 15px;
-  color: #666;
-  margin-bottom: 6px;
 }
 
 .resume-intent {
@@ -211,12 +199,6 @@ const pageStyle = computed(() => {
   color: #fff;
 }
 
-.rt-sb-sub {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.92);
-  margin-bottom: 8px;
-}
-
 .rt-sb-text {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.85);
@@ -228,14 +210,6 @@ const pageStyle = computed(() => {
   color: rgba(255, 255, 255, 0.85);
   margin-bottom: 8px;
   word-break: break-all;
-}
-
-.rt-sb-summary {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 1.6;
-  margin: 10px 0;
-  white-space: pre-wrap;
 }
 
 .rt-sb-block {
@@ -306,5 +280,14 @@ const pageStyle = computed(() => {
   min-width: 0;
   padding: 22px 26px;
   box-sizing: border-box;
+}
+
+@media print {
+  .a4-page {
+    margin: 0;
+    box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 </style>

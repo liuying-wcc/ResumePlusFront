@@ -2,33 +2,30 @@
   <div class="module-form">
     <div v-for="(item, idx) in items" :key="idx" class="entry-card">
       <div class="entry-header">
-        <span class="entry-label">{{ item.school || `教育经历 ${idx + 1}` }}</span>
+        <span v-if="item.school?.trim()" class="entry-label">{{ item.school }}</span>
         <el-button text type="danger" @click="removeItem(idx)">删除</el-button>
       </div>
 
       <el-form label-position="top">
-        <el-form-item label="学校">
+        <el-form-item label="学校名称">
           <el-input v-model="item.school" placeholder="学校名称" />
         </el-form-item>
-        <el-form-item label="专业">
-          <el-select
-            v-model="item.major"
-            placeholder="选择专业"
-            filterable
-            allow-create
-            default-first-option
-            no-data-text="输入专业名后回车"
-            style="width: 100%"
-          >
-            <el-option v-for="d in majorOptions" :key="d.code" :label="d.label" :value="d.label" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="学历">
-          <el-select v-model="item.degree" placeholder="选择学历" style="width: 100%">
-            <el-option v-for="d in degreeOptions" :key="d.code" :label="d.label" :value="d.label" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="就读时间">
+        <div class="education-details">
+          <el-form-item label="专业" class="major-field">
+            <el-input v-model="item.major" placeholder="专业名称" />
+          </el-form-item>
+          <el-form-item label="学历">
+            <el-select v-model="item.degree" placeholder="学历">
+              <el-option v-for="d in degreeOptions" :key="d.code" :label="d.label" :value="d.label" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="学习形式">
+            <el-select v-model="item.studyType" placeholder="学习形式">
+              <el-option v-for="d in studyOptions" :key="d.code" :label="d.label" :value="d.label" />
+            </el-select>
+          </el-form-item>
+        </div>
+        <el-form-item label="在读时间">
           <div class="date-row">
             <el-date-picker
               v-model="item.startDate"
@@ -45,13 +42,15 @@
             />
           </div>
         </el-form-item>
-        <el-form-item label="成绩 / 荣誉">
-          <RichTextEditor v-model="item.gpa" placeholder="如：GPA 3.8/4.0、国家奖学金、优秀毕业生（支持加粗/列表）" />
-        </el-form-item>
       </el-form>
     </div>
 
     <el-button class="add-entry" :icon="Plus" @click="addItem">添加教育经历</el-button>
+    <el-form label-position="top" class="education-honors">
+      <el-form-item label="荣誉奖项">
+        <RichTextEditor v-model="education.honors" placeholder="荣誉奖项" />
+      </el-form-item>
+    </el-form>
   </div>
 </template>
 
@@ -65,8 +64,9 @@ import RichTextEditor from '@/components/editor/RichTextEditor.vue'
 const store = useEditorStore()
 const dictStore = useDictStore()
 const items = computed(() => store.modules['3']?.items || [])
+const education = computed(() => store.modules['3'] || {})
 
-const majorOptions = computed(() => dictStore.dictOptions('major'))
+const studyOptions = computed(() => dictStore.dictOptions('study_type'))
 const degreeOptions = computed(() => dictStore.dictOptions('degree'))
 
 onMounted(() => dictStore.ensureLoaded())
@@ -76,9 +76,9 @@ function addItem() {
     school: '',
     major: '',
     degree: '',
+    studyType: '',
     startDate: '',
     endDate: '',
-    gpa: '',
   })
 }
 
@@ -89,7 +89,7 @@ function removeItem(idx) {
 
 <style scoped>
 .entry-card {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 12px;
@@ -105,7 +105,31 @@ function removeItem(idx) {
 
 .entry-label {
   font-weight: 600;
-  color: #303133;
+  color: var(--color-text);
+}
+
+.entry-header > .el-button {
+  margin-left: auto;
+}
+
+.education-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.education-details :deep(.el-form-item) {
+  min-width: 0;
+}
+.education-details :deep(.el-select) {
+  width: 100%;
+}
+@container resume-form (max-width: 700px) {
+  .education-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .major-field {
+    grid-column: 1 / -1;
+  }
 }
 
 .date-row {
@@ -117,14 +141,20 @@ function removeItem(idx) {
 
 .date-row :deep(.el-date-editor) {
   flex: 1;
+  width: 0;
+  min-width: 0;
 }
 
 .date-sep {
-  color: #909399;
+  color: var(--color-text-muted);
 }
 
 .add-entry {
   width: 100%;
   border-style: dashed;
+}
+
+.education-honors {
+  margin-top: 24px;
 }
 </style>

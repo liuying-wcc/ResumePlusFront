@@ -121,6 +121,7 @@
               :basic="basic"
               :work="work"
               :edu="edu"
+              :education-honors="educationHonors"
               :project="project"
               :skill="skill"
               :custom="custom"
@@ -160,6 +161,7 @@ const interviewForm = reactive({ interviewTime: null, location: '', interviewer:
 const basic = computed(() => detail.value?.snapshotModules?.['1'] || {})
 const work = computed(() => detail.value?.snapshotModules?.['2']?.items || [])
 const edu = computed(() => detail.value?.snapshotModules?.['3']?.items || [])
+const educationHonors = computed(() => detail.value?.snapshotModules?.['3']?.honors || '')
 const project = computed(() => detail.value?.snapshotModules?.['4']?.items || [])
 const skill = computed(() => detail.value?.snapshotModules?.['5']?.items || [])
 const custom = computed(() => detail.value?.snapshotModules?.['6']?.items || [])
@@ -271,7 +273,7 @@ function formatTime(t) {
 <style scoped>
 .inbox-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .page-body {
@@ -290,7 +292,7 @@ function formatTime(t) {
 .page-title {
   margin: 0;
   font-size: 22px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .filter-bar {
@@ -329,19 +331,19 @@ function formatTime(t) {
 
 .block-title {
   font-weight: 600;
-  color: #303133;
+  color: var(--color-text);
   margin-bottom: 8px;
 }
 
 .feedback-tip {
   margin-top: 8px;
   font-size: 12px;
-  color: #f56c6c;
+  color: var(--color-danger);
 }
 
 .interview-list {
   margin-top: 12px;
-  border-top: 1px solid #f0f2f5;
+  border-top: 1px solid var(--color-surface-muted);
   padding-top: 8px;
 }
 
@@ -350,18 +352,18 @@ function formatTime(t) {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #606266;
+  color: var(--color-text-secondary);
   padding: 4px 0;
   flex-wrap: wrap;
 }
 
 .snapshot-box {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   max-height: 70vh;
   overflow-y: auto;
   overflow-x: auto;
   padding: 12px;
-  background: #e8eaed;
+  background: var(--color-surface-muted);
 }
 </style>

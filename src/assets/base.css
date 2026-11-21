@@ -1,36 +1,98 @@
-/* 全局基础样式（浅色主题） */
+/* ResumePlus · Paper & Pine — primitive → semantic → component tokens. */
 :root {
-  --color-background: #ffffff;
-  --color-text: #2c3e50;
+  --pine-900: #183d36;
+  --pine-700: #256451;
+  --pine-100: #e8f0e9;
+  --paper-50: #f7f7f2;
+  --paper-100: #efefe7;
+  --ink-900: #233b35;
+  --ink-600: #596b64;
+  --ink-500: #627168;
+  --clay-600: #ad5236;
+  --color-primary: var(--pine-700);
+  --color-primary-hover: var(--pine-900);
+  --color-primary-soft: var(--pine-100);
+  --color-background: var(--paper-50);
+  --color-surface: #fff;
+  --color-surface-muted: var(--paper-100);
+  --color-text: var(--ink-900);
+  --color-text-secondary: var(--ink-600);
+  --color-text-muted: var(--ink-500);
+  --color-border: #dce2d9;
+  --color-border-strong: #b8c6bc;
+  --color-accent: var(--clay-600);
+  --color-accent-soft: #f8e8de;
+  --color-danger: #bd443d;
+  --color-success: #35734d;
+  --color-warning: #966114;
+  --color-chart-blue: #466f88;
+  --color-chart-violet: #7b6589;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --shadow-card: 0 4px 20px #183d3606;
+  --shadow-raised: 0 12px 32px #183d3610;
+  --duration-fast: 180ms;
+  --font-display: Georgia, 'Songti SC', 'STSong', 'SimSun', serif;
+  --card-bg: var(--color-surface);
+  --card-border: var(--color-border);
+  --card-radius: var(--radius-md);
+  --button-radius: var(--radius-sm);
+  color-scheme: light;
 }
-
 *,
 *::before,
 *::after {
   box-sizing: border-box;
   margin: 0;
 }
-
 body {
+  min-width: 320px;
   min-height: 100vh;
   color: var(--color-text);
   background: var(--color-background);
-  line-height: 1.6;
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    'Fira Sans',
-    'Droid Sans',
-    'Helvetica Neue',
-    sans-serif;
+  font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
+  line-height: 1.65;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+a {
+  color: var(--color-primary);
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 4px;
+}
+::selection {
+  background: #d4e6d8;
+  color: var(--pine-900);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

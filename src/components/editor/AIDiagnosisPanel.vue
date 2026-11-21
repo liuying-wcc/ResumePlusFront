@@ -160,18 +160,18 @@ function levelTagType(level) {
 
 .score-text {
   font-size: 18px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .score-text b {
   font-size: 28px;
-  color: #409eff;
+  color: var(--color-primary);
 }
 
 .score-tip {
   margin-top: 4px;
   font-size: 14px;
-  color: #909399;
+  color: var(--color-text-muted);
 }
 
 .dims {
@@ -191,7 +191,7 @@ function levelTagType(level) {
   width: 80px;
   flex-shrink: 0;
   font-size: 13px;
-  color: #606266;
+  color: var(--color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -201,7 +201,7 @@ function levelTagType(level) {
   width: 30px;
   text-align: right;
   font-weight: 600;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .section-block {
@@ -210,12 +210,12 @@ function levelTagType(level) {
 
 .section-title {
   font-weight: 600;
-  color: #303133;
+  color: var(--color-text);
   margin-bottom: 10px;
 }
 
 .advice-item {
-  border-left: 3px solid #e6a23c;
+  border-left: 3px solid var(--color-warning);
   background: #fafbfc;
   padding: 8px 12px;
   margin-bottom: 8px;
@@ -223,16 +223,16 @@ function levelTagType(level) {
 }
 
 .advice-item.error {
-  border-left-color: #f56c6c;
+  border-left-color: var(--color-danger);
 }
 
 .advice-item.info {
-  border-left-color: #409eff;
+  border-left-color: var(--color-primary);
 }
 
 .advice-problem {
   font-size: 13px;
-  color: #303133;
+  color: var(--color-text);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -240,12 +240,12 @@ function levelTagType(level) {
 
 .advice-suggestion {
   font-size: 13px;
-  color: #606266;
+  color: var(--color-text-secondary);
   margin-top: 4px;
 }
 
 .no-advice {
-  color: #909399;
+  color: var(--color-text-muted);
   font-size: 13px;
 }
 
@@ -262,13 +262,13 @@ function levelTagType(level) {
 
 .polished {
   font-size: 13px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .suggestions {
   margin: 8px 0 0;
   padding-left: 18px;
   font-size: 13px;
-  color: #606266;
+  color: var(--color-text-secondary);
 }
 </style>

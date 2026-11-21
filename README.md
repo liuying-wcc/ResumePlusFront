@@ -168,7 +168,7 @@ previewRoot.style.setProperty('--color-header-bg', config.colors.headerBg) // ba
 import axios from 'axios'
 
 const request = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',   // dev 走 Vite 代理
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api', // dev 走 Vite /api 代理
   timeout: 15000,
 })
 
@@ -179,8 +179,14 @@ request.interceptors.request.use(config => {
   return config
 })
 
-// 响应拦截器：HTTP 401 / body code=401 → 登出 + 弹窗 + 跳登录（并发去重）；403 / 500 统一提示
+// HTTP 401 / body code=401 → 静默刷新并重试一次；仅刷新凭证失效时退出登录。
 ```
+
+开发环境中，页面 `/applicant/...`、`/auth/login` 等由 Vue Router 处理，API 请求统一以 `/api` 开头。Vite 转发到 8080 时去除 `/api`，避免刷新页面后直接收到后端 401 JSON。编辑器卸载保存也使用同一 API 前缀；`/uploads` 和 `/ws` 保留专用代理。生产环境继续使用 `.env.production` 的 `/api/v1`，反向代理需去除该前缀。
+
+刷新超时、断网、服务异常或限流时保留 token；只有 Refresh Token 明确失效或缺失才清理登录。单页共享刷新 Promise，支持 Web Locks 的浏览器还会协调同源标签页；迟到的旧 401 优先使用已刷新的 token。重新登录和登出会更新会话标识，防止旧刷新响应覆盖新会话或恢复已登出的登录状态。
+
+认证回归检查：`npm run test:auth`，无需安装额外测试依赖。
 
 ### 核心接口
 

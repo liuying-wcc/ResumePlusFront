@@ -1,4 +1,4 @@
-import request from './request'
+import request, { authRequest } from './request'
 
 /**
  * 获取验证码
@@ -46,4 +46,26 @@ export function register(params) {
  */
 export function changePassword(params) {
   return request.post('/auth/password/change', params)
+}
+
+/**
+ * 刷新 Token（用 Refresh Token 换新 token 对，轮换签发）
+ * 走 authRequest 裸实例：刷新接口自身的 401 不应再触发拦截器递归刷新
+ * @param {object} params
+ * @param {string} params.refreshToken - Refresh Token
+ * @returns {Promise<{code: number, data: {token: string, refreshToken: string}}>}
+ */
+export function refreshToken(params) {
+  return authRequest.post('/auth/refresh', params).then((res) => res.data)
+}
+
+/**
+ * 登出（服务端注销：拉黑当前 Access Token + 删除当前设备 Refresh Token 会话）
+ * 走 authRequest 裸实例：登出接口的失败不弹「登录状态失效」
+ * @param {object} params
+ * @param {string} params.refreshToken - Refresh Token
+ * @returns {Promise}
+ */
+export function logout(params) {
+  return authRequest.post('/auth/logout', params).then((res) => res.data)
 }

@@ -170,7 +170,7 @@ onMounted(loadProfile)
 }
 
 .user-name {
-  color: #303133;
+  color: var(--color-text);
 }
 
 .birth-row {
@@ -181,6 +181,6 @@ onMounted(loadProfile)
 
 .age-tip {
   font-size: 13px;
-  color: #909399;
+  color: var(--color-text-muted);
 }
 </style>

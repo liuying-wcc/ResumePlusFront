@@ -80,7 +80,7 @@ function hide() {
   margin-top: 4px;
   padding: 8px;
   background: #fff;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   max-height: 160px;
@@ -90,14 +90,14 @@ function hide() {
 .kw-chip {
   padding: 3px 10px;
   font-size: 12px;
-  color: #409eff;
-  background: #ecf5ff;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
   border-radius: 12px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .kw-chip:hover {
-  background: #d9ecff;
+  background: var(--color-primary-soft);
 }
 </style>

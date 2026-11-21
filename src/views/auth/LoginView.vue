@@ -1,86 +1,77 @@
 <template>
-  <div class="login-container">
-    <div class="login-card">
-      <h2 class="login-title">ResumePlus</h2>
-      <p class="login-subtitle">在线简历编辑与诊断平台</p>
+  <AuthShell>
+    <p class="auth-heading-kicker">WELCOME BACK</p>
+    <h2 class="auth-title">欢迎回来</h2>
+    <p class="auth-subtitle">登录你的工作台，继续书写职业故事。</p>
 
-      <el-form
-        ref="formRef"
-        :model="form"
-        :rules="rules"
-        label-width="0"
-        size="large"
-        @keyup.enter="handleLogin"
-      >
-        <el-form-item prop="username">
+    <el-form
+      ref="formRef"
+      :model="form"
+      :rules="rules"
+      label-position="top"
+      size="large"
+      @submit.prevent="handleLogin"
+    >
+      <el-form-item label="用户名 / 手机号" prop="username">
+        <el-input
+          v-model="form.username"
+          placeholder="请输入用户名或手机号"
+          :prefix-icon="User"
+          autocomplete="username"
+        />
+      </el-form-item>
+      <el-form-item label="密码" prop="password">
+        <el-input
+          v-model="form.password"
+          type="password"
+          placeholder="请输入密码"
+          :prefix-icon="Lock"
+          autocomplete="current-password"
+          show-password
+        />
+      </el-form-item>
+      <el-form-item label="图形验证码" prop="captchaCode">
+        <div class="captcha-row">
           <el-input
-            v-model="form.username"
-            placeholder="用户名 / 手机号"
-            :prefix-icon="User"
+            v-model="form.captchaCode"
+            placeholder="请输入验证码"
+            maxlength="4"
+            autocomplete="off"
           />
-        </el-form-item>
-
-        <el-form-item prop="password">
-          <el-input
-            v-model="form.password"
-            type="password"
-            placeholder="密码"
-            :prefix-icon="Lock"
-            show-password
-          />
-        </el-form-item>
-
-        <el-form-item prop="captchaCode">
-          <div class="captcha-row">
-            <el-input
-              v-model="form.captchaCode"
-              placeholder="验证码"
-              maxlength="4"
-              style="width: 160px"
-            />
-            <img
-              v-if="captchaImage"
-              :src="captchaImage"
-              class="captcha-img"
-              alt="验证码"
-              title="点击刷新"
-              @click="loadCaptcha"
-            />
-            <el-button v-else text @click="loadCaptcha">
-              获取验证码
-            </el-button>
-          </div>
-        </el-form-item>
-
-        <el-form-item>
-          <el-button
-            type="primary"
-            :loading="loading"
-            style="width: 100%"
-            @click="handleLogin"
+          <button
+            v-if="captchaImage"
+            class="captcha-refresh"
+            type="button"
+            aria-label="刷新图形验证码"
+            title="点击刷新验证码"
+            @click="loadCaptcha"
           >
-            {{ loading ? '登录中...' : '登 录' }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-
-      <div class="login-footer">
-        <span>还没有账号？</span>
-        <el-link type="primary" :underline="false" @click="$router.push('/auth/register')">
-          立即注册
-        </el-link>
-      </div>
+            <img :src="captchaImage" class="captcha-img" alt="图形验证码" />
+          </button>
+          <el-button v-else plain @click="loadCaptcha">获取验证码</el-button>
+        </div>
+      </el-form-item>
+      <el-button class="auth-submit" type="primary" native-type="submit" :loading="loading">
+        {{ loading ? '登录中…' : '登录工作台' }}
+        <el-icon v-if="!loading"><Right /></el-icon>
+      </el-button>
+    </el-form>
+    <div class="auth-switch">
+      <span>还没有账号？</span>
+      <RouterLink to="/auth/register">免费创建账号 ↗</RouterLink>
     </div>
-  </div>
+  </AuthShell>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { User, Lock } from '@element-plus/icons-vue'
+import { User, Lock, Right } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getCaptcha, login } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
+
+import AuthShell from '@/components/common/AuthShell.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -116,6 +107,7 @@ async function loadCaptcha() {
 
 // 登录
 async function handleLogin() {
+  if (loading.value) return
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
 
@@ -147,55 +139,3 @@ onMounted(() => {
   loadCaptcha()
 })
 </script>
-
-<style scoped>
-.login-container {
-  display: flex;
-  justify-content: center;
-  align-items: safe center;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-.login-card {
-  width: 400px;
-  padding: 40px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-}
-
-.login-title {
-  text-align: center;
-  margin: 0 0 4px;
-  font-size: 28px;
-  color: #303133;
-}
-
-.login-subtitle {
-  text-align: center;
-  margin: 0 0 32px;
-  font-size: 14px;
-  color: #909399;
-}
-
-.captcha-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.captcha-img {
-  height: 40px;
-  border-radius: 4px;
-  cursor: pointer;
-  border: 1px solid #dcdfe6;
-}
-
-.login-footer {
-  text-align: center;
-  margin-top: 16px;
-  font-size: 14px;
-  color: #909399;
-}
-</style>

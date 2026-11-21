@@ -35,6 +35,7 @@
       :basic="basic"
       :work="work"
       :edu="edu"
+      :education-honors="educationHonors"
       :project="project"
       :skill="skill"
       :custom="custom"
@@ -62,6 +63,7 @@ const data = ref(null)
 const basic = computed(() => data.value?.modules?.['1'] || {})
 const work = computed(() => data.value?.modules?.['2']?.items || [])
 const edu = computed(() => data.value?.modules?.['3']?.items || [])
+const educationHonors = computed(() => data.value?.modules?.['3']?.honors || '')
 const project = computed(() => data.value?.modules?.['4']?.items || [])
 const skill = computed(() => data.value?.modules?.['5']?.items || [])
 const custom = computed(() => data.value?.modules?.['6']?.items || [])

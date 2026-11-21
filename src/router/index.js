@@ -46,6 +46,12 @@ const routes = [
     meta: { public: true },
   },
   {
+    path: '/print/resume',
+    name: 'resumePrint',
+    component: () => import('../views/print/ResumePrintView.vue'),
+    meta: { public: true },
+  },
+  {
     path: '/msg/center',
     name: 'messageCenter',
     component: () => import('../views/common/MessageCenterView.vue'),

@@ -3,15 +3,14 @@
     <ToolBar />
 
     <div v-loading="store.loading" class="editor-body">
-      <ModulePanel class="editor-left" :style="{ width: leftWidth + 'px' }" />
-      <div class="editor-divider" @mousedown="startDrag" @dblclick="resetWidth" />
+      <ModulePanel class="editor-left" />
       <PreviewCanvas class="editor-right" />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useEditorStore } from '@/stores/editor'
 import ToolBar from '@/components/editor/ToolBar.vue'
@@ -21,133 +20,112 @@ import PreviewCanvas from '@/components/editor/PreviewCanvas.vue'
 const route = useRoute()
 const store = useEditorStore()
 
-// ============ 左栏可拖拽宽度 ============
-const MIN_LEFT = 320
-const MAX_LEFT = 680
-const leftWidth = ref(Number(localStorage.getItem('editorLeftWidth')) || 480)
-let dragging = false
-
-function startDrag() {
-  dragging = true
-  document.body.style.cursor = 'col-resize'
-  document.body.style.userSelect = 'none'
-  document.addEventListener('mousemove', onDrag)
-  document.addEventListener('mouseup', endDrag)
-}
-
-function onDrag(e) {
-  if (!dragging) return
-  // editor-body padding-left 16px
-  leftWidth.value = Math.min(MAX_LEFT, Math.max(MIN_LEFT, e.clientX - 16))
-}
-
-function endDrag() {
-  dragging = false
-  document.body.style.cursor = ''
-  document.body.style.userSelect = ''
-  localStorage.setItem('editorLeftWidth', String(leftWidth.value))
-  document.removeEventListener('mousemove', onDrag)
-  document.removeEventListener('mouseup', endDrag)
-}
-
-// 双击分隔条恢复默认宽度
-function resetWidth() {
-  leftWidth.value = 480
-  localStorage.setItem('editorLeftWidth', '480')
-}
-
 let moduleTimer = null
 let metaTimer = null
 
-// 模块内容变化 → 防抖 500ms 自动保存模块
+// 模块内容变化 → 防抖 500ms 自动保存有改动的模块
 watch(
   () => store.modules,
   () => {
     if (!store.hydrated) return
-    store.dirty = true
     clearTimeout(moduleTimer)
-    moduleTimer = setTimeout(() => store.saveAllModules(), 500)
+    moduleTimer = setTimeout(() => store.saveDirtyModules(), 500)
   },
-  { deep: true },
+  { deep: true, flush: 'sync' },
 )
 
-// 标题变化 → 防抖 600ms 自动保存元信息
+// 元信息变化 → 防抖 600ms 自动保存
 watch(
-  () => store.meta.title,
+  () => store.meta,
   () => {
     if (!store.hydrated) return
-    store.dirty = true
     clearTimeout(metaTimer)
     metaTimer = setTimeout(() => store.saveMeta(), 600)
   },
+  { deep: true, flush: 'sync' },
 )
 
+// 关闭/刷新标签页前的兜底：keepalive 直发未保存内容 + 浏览器离开确认（keepalive 失败时的最后防线）
+function handleBeforeUnload(event) {
+  if (!store.hydrated || !store.dirty) return
+  store.flushOnUnload()
+  event.preventDefault()
+  event.returnValue = ''
+}
+
 onMounted(() => {
+  window.addEventListener('beforeunload', handleBeforeUnload)
   store.loadResume(route.params.id)
 })
 
 onBeforeUnmount(() => {
-  // 清理拖拽监听
-  document.removeEventListener('mousemove', onDrag)
-  document.removeEventListener('mouseup', endDrag)
-  document.body.style.cursor = ''
-  document.body.style.userSelect = ''
+  window.removeEventListener('beforeunload', handleBeforeUnload)
   // 离开页面前冲刷未保存的自动保存
   clearTimeout(moduleTimer)
   clearTimeout(metaTimer)
   if (store.dirty && store.hydrated) {
-    store.saveAllModules()
-    store.saveMeta()
+    store.flushPendingSaves()
   }
 })
 </script>
 
 <style scoped>
 .editor-page {
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: #f0f2f5;
+  background: var(--color-surface-muted);
 }
 
 .editor-body {
   flex: 1;
   display: flex;
   min-height: 0;
-  padding: 16px;
+  padding: 12px;
   gap: 16px;
+  overflow: hidden;
 }
 
 .editor-left {
+  /* 为 A4 预览留出空间；宽度只随窗口变化，不支持手动拖拽。 */
+  width: clamp(400px, 40%, min(960px, calc(100% - 858px)));
   flex-shrink: 0;
   background: #fff;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-/* 可拖拽分隔条 */
-.editor-divider {
-  flex-shrink: 0;
-  width: 8px;
-  cursor: col-resize;
-  background: transparent;
-  transition: background 0.2s;
-}
-
-.editor-divider:hover {
-  background: #d9ecff;
-}
-
 .editor-right {
   flex: 1;
   min-width: 0;
-  overflow: auto;
-  background: #e8eaed;
+  overflow: hidden;
+  background: var(--color-surface-muted);
   border-radius: 8px;
-  display: flex;
-  justify-content: center;
-  padding: 16px;
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .editor-page {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .editor-body {
+    flex-direction: column;
+    padding: 12px;
+    gap: 16px;
+    overflow: visible;
+  }
+  .editor-left {
+    width: 100%;
+    height: 600px;
+  }
+  .editor-right {
+    flex: none;
+    height: 75dvh;
+    min-height: 480px;
+  }
 }
 </style>

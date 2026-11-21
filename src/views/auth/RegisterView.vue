@@ -1,104 +1,99 @@
 <template>
-  <div class="register-container">
-    <div class="register-card">
-      <h2 class="register-title">ResumePlus</h2>
-      <p class="register-subtitle">创建账号 · 在线简历编辑与诊断平台</p>
+  <AuthShell>
+    <p class="auth-heading-kicker">START YOUR STORY</p>
+    <h2 class="auth-title">开启你的下一章</h2>
+    <p class="auth-subtitle">创建一个账号，让每一次职业选择更从容。</p>
 
-      <!-- 角色选择 -->
-      <el-radio-group v-model="form.userType" class="role-picker">
-        <el-radio-button :value="1">求职者</el-radio-button>
-        <el-radio-button :value="2">招聘者</el-radio-button>
-      </el-radio-group>
-      <p class="role-tip">{{ form.userType === 1 ? '在线制作简历、获取 AI 诊断、投递职位' : '维护企业信息、发布职位、接收简历' }}</p>
-
-      <el-form
-        ref="formRef"
-        :model="form"
-        :rules="rules"
-        label-width="0"
-        size="large"
-        @keyup.enter="handleRegister"
-      >
-        <el-form-item prop="username">
+    <el-radio-group v-model="form.userType" class="role-picker" aria-label="选择注册身份">
+      <el-radio-button :value="1">我是求职者</el-radio-button>
+      <el-radio-button :value="2">我是招聘者</el-radio-button>
+    </el-radio-group>
+    <p class="role-tip">
+      {{
+        form.userType === 1
+          ? '制作简历、获取诊断建议，发现心仪的职位'
+          : '展示企业、发布职位，遇见合适的人才'
+      }}
+    </p>
+    <el-form
+      ref="formRef"
+      :model="form"
+      :rules="rules"
+      label-position="top"
+      size="large"
+      @submit.prevent="handleRegister"
+    >
+      <el-form-item label="用户名 / 手机号" prop="username">
+        <el-input
+          v-model="form.username"
+          placeholder="请输入用户名或手机号"
+          :prefix-icon="User"
+          autocomplete="username"
+          maxlength="20"
+        />
+      </el-form-item>
+      <el-form-item label="设置密码" prop="password">
+        <el-input
+          v-model="form.password"
+          type="password"
+          placeholder="设置 6–20 位密码"
+          :prefix-icon="Lock"
+          autocomplete="new-password"
+          show-password
+        />
+      </el-form-item>
+      <el-form-item label="确认密码" prop="confirmPassword">
+        <el-input
+          v-model="form.confirmPassword"
+          type="password"
+          placeholder="再次输入密码"
+          :prefix-icon="Lock"
+          autocomplete="new-password"
+          show-password
+        />
+      </el-form-item>
+      <el-form-item label="图形验证码" prop="captchaCode">
+        <div class="captcha-row">
           <el-input
-            v-model="form.username"
-            placeholder="用户名 / 手机号"
-            :prefix-icon="User"
-            maxlength="20"
+            v-model="form.captchaCode"
+            placeholder="请输入验证码"
+            maxlength="4"
+            autocomplete="off"
           />
-        </el-form-item>
-
-        <el-form-item prop="password">
-          <el-input
-            v-model="form.password"
-            type="password"
-            placeholder="设置密码（6-20 位）"
-            :prefix-icon="Lock"
-            show-password
-          />
-        </el-form-item>
-
-        <el-form-item prop="confirmPassword">
-          <el-input
-            v-model="form.confirmPassword"
-            type="password"
-            placeholder="确认密码"
-            :prefix-icon="Lock"
-            show-password
-          />
-        </el-form-item>
-
-        <el-form-item prop="captchaCode">
-          <div class="captcha-row">
-            <el-input
-              v-model="form.captchaCode"
-              placeholder="验证码"
-              maxlength="4"
-              style="width: 160px"
-            />
-            <img
-              v-if="captchaImage"
-              :src="captchaImage"
-              class="captcha-img"
-              alt="验证码"
-              title="点击刷新"
-              @click="loadCaptcha"
-            />
-            <el-button v-else text @click="loadCaptcha">
-              获取验证码
-            </el-button>
-          </div>
-        </el-form-item>
-
-        <el-form-item>
-          <el-button
-            type="primary"
-            :loading="loading"
-            style="width: 100%"
-            @click="handleRegister"
+          <button
+            v-if="captchaImage"
+            class="captcha-refresh"
+            type="button"
+            aria-label="刷新图形验证码"
+            title="点击刷新验证码"
+            @click="loadCaptcha"
           >
-            {{ loading ? '注册中...' : '注 册' }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-
-      <div class="register-footer">
-        <span>已有账号？</span>
-        <el-link type="primary" :underline="false" @click="$router.push('/auth/login')">
-          去登录
-        </el-link>
-      </div>
+            <img :src="captchaImage" class="captcha-img" alt="图形验证码" />
+          </button>
+          <el-button v-else plain @click="loadCaptcha">获取验证码</el-button>
+        </div>
+      </el-form-item>
+      <el-button class="auth-submit" type="primary" native-type="submit" :loading="loading">
+        {{ loading ? '注册中…' : '创建账号' }}
+        <el-icon v-if="!loading"><Right /></el-icon>
+      </el-button>
+    </el-form>
+    <div class="auth-switch">
+      <span>已经有账号了？</span>
+      <RouterLink to="/auth/login">前往登录 ↗</RouterLink>
     </div>
-  </div>
+  </AuthShell>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { User, Lock } from '@element-plus/icons-vue'
+import { User, Lock, Right } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getCaptcha, register } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
+
+import AuthShell from '@/components/common/AuthShell.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -151,6 +146,7 @@ async function loadCaptcha() {
 
 // 注册（成功后自动登录）
 async function handleRegister() {
+  if (loading.value) return
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
 
@@ -186,76 +182,3 @@ onMounted(() => {
   loadCaptcha()
 })
 </script>
-
-<style scoped>
-.register-container {
-  display: flex;
-  justify-content: center;
-  align-items: safe center;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-.register-card {
-  width: 400px;
-  padding: 40px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-}
-
-.register-title {
-  text-align: center;
-  margin: 0 0 4px;
-  font-size: 28px;
-  color: #303133;
-}
-
-.register-subtitle {
-  text-align: center;
-  margin: 0 0 24px;
-  font-size: 14px;
-  color: #909399;
-}
-
-.role-picker {
-  display: flex;
-  width: 100%;
-  margin-bottom: 8px;
-}
-
-.role-picker :deep(.el-radio-button) {
-  flex: 1;
-}
-
-.role-picker :deep(.el-radio-button__inner) {
-  width: 100%;
-}
-
-.role-tip {
-  margin: 0 0 16px;
-  font-size: 12px;
-  color: #909399;
-  text-align: center;
-}
-
-.captcha-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.captcha-img {
-  height: 40px;
-  border-radius: 4px;
-  cursor: pointer;
-  border: 1px solid #dcdfe6;
-}
-
-.register-footer {
-  text-align: center;
-  margin-top: 16px;
-  font-size: 14px;
-  color: #909399;
-}
-</style>

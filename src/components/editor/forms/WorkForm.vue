@@ -2,7 +2,7 @@
   <div class="module-form">
     <div v-for="(item, idx) in items" :key="idx" class="entry-card">
       <div class="entry-header">
-        <span class="entry-label">{{ item.company || `工作经历 ${idx + 1}` }}</span>
+        <span v-if="item.company?.trim()" class="entry-label">{{ item.company }}</span>
         <el-button text type="danger" @click="removeItem(idx)">删除</el-button>
       </div>
 
@@ -31,20 +31,7 @@
           </div>
         </el-form-item>
         <el-form-item label="工作描述">
-          <KeywordInput
-            v-model="item.description"
-            :suggestions="KW.workDesc"
-            type="textarea"
-            :rows="3"
-            placeholder="负责的工作内容、使用的技术"
-          />
-        </el-form-item>
-        <el-form-item label="业绩亮点">
-          <div v-for="(ach, i) in (item.achievements || [])" :key="i" class="list-line">
-            <KeywordInput v-model="item.achievements[i]" :suggestions="KW.highlight" placeholder="例如：将接口响应时间降低 40%" />
-            <el-button text type="danger" :icon="Delete" @click="item.achievements.splice(i, 1)" />
-          </div>
-          <el-button size="small" :icon="Plus" @click="addAchievement(item)">添加亮点</el-button>
+          <RichTextEditor v-model="item.description" placeholder="工作描述" />
         </el-form-item>
       </el-form>
     </div>
@@ -55,10 +42,9 @@
 
 <script setup>
 import { computed } from 'vue'
-import { Plus, Delete } from '@element-plus/icons-vue'
+import { Plus } from '@element-plus/icons-vue'
 import { useEditorStore } from '@/stores/editor'
-import KeywordInput from '@/components/editor/KeywordInput.vue'
-import { KEYWORD_LIB as KW } from '@/constants/keywords'
+import RichTextEditor from '@/components/editor/RichTextEditor.vue'
 
 const store = useEditorStore()
 const items = computed(() => store.modules['2']?.items || [])
@@ -70,23 +56,17 @@ function addItem() {
     startDate: '',
     endDate: '',
     description: '',
-    achievements: [],
   })
 }
 
 function removeItem(idx) {
   store.modules['2'].items.splice(idx, 1)
 }
-
-function addAchievement(item) {
-  if (!item.achievements) item.achievements = []
-  item.achievements.push('')
-}
 </script>
 
 <style scoped>
 .entry-card {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 12px;
@@ -102,7 +82,11 @@ function addAchievement(item) {
 
 .entry-label {
   font-weight: 600;
-  color: #303133;
+  color: var(--color-text);
+}
+
+.entry-header > .el-button {
+  margin-left: auto;
 }
 
 .date-row {
@@ -114,18 +98,12 @@ function addAchievement(item) {
 
 .date-row :deep(.el-date-editor) {
   flex: 1;
+  min-width: 0;
+  width: 0;
 }
 
 .date-sep {
-  color: #909399;
-}
-
-.list-line {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 8px;
-  width: 100%;
+  color: var(--color-text-muted);
 }
 
 .add-entry {

@@ -3,10 +3,29 @@
     <ApplicantNav />
 
     <div class="page-body">
+      <header class="page-intro">
+        <p class="eyebrow">FIND YOUR NEXT CHAPTER</p>
+        <h1 class="section-heading">好机会，值得认真遇见。</h1>
+        <p class="section-description">从一座城市、一个方向开始，找到适合你的下一站。</p>
+      </header>
       <!-- 搜索栏 -->
       <div class="search-bar">
-        <el-input v-model="query.city" placeholder="城市（如：北京）" clearable style="width: 180px" @keyup.enter="load" />
-        <el-input v-model="query.keyword" placeholder="职位关键词" clearable style="width: 220px" @keyup.enter="load" />
+        <el-input
+          v-model="query.city"
+          aria-label="工作城市"
+          placeholder="城市（如：北京）"
+          clearable
+          style="width: 180px"
+          @keyup.enter="load"
+        />
+        <el-input
+          v-model="query.keyword"
+          aria-label="职位关键词"
+          placeholder="搜索你感兴趣的职位"
+          clearable
+          style="width: 220px"
+          @keyup.enter="load"
+        />
         <el-button type="primary" :icon="Search" @click="load">搜索</el-button>
       </div>
 
@@ -25,8 +44,12 @@
               <span v-if="j.city">{{ j.city }}</span>
             </div>
             <div class="job-tags">
-              <el-tag v-if="j.experienceYear" size="small" effect="plain">{{ j.experienceYear }}</el-tag>
-              <el-tag v-if="j.educationLevel" size="small" effect="plain">{{ j.educationLevel }}</el-tag>
+              <el-tag v-if="j.experienceYear" size="small" effect="plain">{{
+                j.experienceYear
+              }}</el-tag>
+              <el-tag v-if="j.educationLevel" size="small" effect="plain">{{
+                j.educationLevel
+              }}</el-tag>
             </div>
             <el-button type="primary" size="small" class="apply-btn" @click="openApply(j)">
               立即投递
@@ -52,12 +75,7 @@
       <el-form label-width="80px">
         <el-form-item label="选择简历">
           <el-select v-model="selectedResumeId" placeholder="选择要投递的简历" style="width: 100%">
-            <el-option
-              v-for="r in resumes"
-              :key="r.id"
-              :label="r.title"
-              :value="r.id"
-            />
+            <el-option v-for="r in resumes" :key="r.id" :label="r.title" :value="r.id" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -66,7 +84,12 @@
       </el-empty>
       <template #footer>
         <el-button @click="applyVisible = false">取消</el-button>
-        <el-button type="primary" :disabled="!selectedResumeId" :loading="applying" @click="handleApply">
+        <el-button
+          type="primary"
+          :disabled="!selectedResumeId"
+          :loading="applying"
+          @click="handleApply"
+        >
           确认投递
         </el-button>
       </template>
@@ -146,7 +169,7 @@ async function handleApply() {
 <style scoped>
 .job-market-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .page-body {
@@ -158,7 +181,11 @@ async function handleApply() {
 .search-bar {
   display: flex;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 28px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .job-grid {
@@ -170,13 +197,14 @@ async function handleApply() {
 .job-card {
   background: #fff;
   border-radius: 8px;
-  padding: 16px;
-  border: 1px solid #ebeef5;
+  padding: 24px;
+  border: 1px solid var(--color-border);
   transition: box-shadow 0.2s;
 }
 
 .job-card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-raised);
+  border-color: var(--color-border-strong);
 }
 
 .job-head {
@@ -192,7 +220,7 @@ async function handleApply() {
   margin-right: 8px;
   font-weight: 600;
   font-size: 16px;
-  color: #303133;
+  color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -200,7 +228,7 @@ async function handleApply() {
 
 .job-company {
   font-size: 13px;
-  color: #606266;
+  color: var(--color-text-secondary);
   margin-bottom: 8px;
 }
 
@@ -208,12 +236,12 @@ async function handleApply() {
   display: flex;
   gap: 12px;
   font-size: 13px;
-  color: #909399;
+  color: var(--color-text-muted);
   margin-bottom: 8px;
 }
 
 .salary {
-  color: #f56c6c;
+  color: var(--color-accent);
   font-weight: 600;
 }
 
@@ -236,6 +264,6 @@ async function handleApply() {
 .apply-job {
   margin: 0 0 12px;
   font-size: 13px;
-  color: #606266;
+  color: var(--color-text-secondary);
 }
 </style>

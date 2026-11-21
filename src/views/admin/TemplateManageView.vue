@@ -146,7 +146,7 @@ async function handleDelete(row) {
 <style scoped>
 .admin-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .page-body {
@@ -167,7 +167,7 @@ async function handleDelete(row) {
 .page-title {
   margin: 0;
   font-size: 22px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .form-row {

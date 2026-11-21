@@ -19,14 +19,11 @@ export default defineConfig({
     port: 5173,
     // 开发环境代理到后端 8080（与后端联调）
     proxy: {
-      '/auth':      { target: 'http://localhost:8080', changeOrigin: true },
-      '/common':    { target: 'http://localhost:8080', changeOrigin: true },
-      '/applicant': { target: 'http://localhost:8080', changeOrigin: true },
-      '/recruiter': { target: 'http://localhost:8080', changeOrigin: true },
-      '/admin':     { target: 'http://localhost:8080', changeOrigin: true },
-      '/pay':       { target: 'http://localhost:8080', changeOrigin: true },
-      '/msg':       { target: 'http://localhost:8080', changeOrigin: true },
-      '/share':     { target: 'http://localhost:8080', changeOrigin: true },
+      '^/api(?:/|$)': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
       '/uploads':   { target: 'http://localhost:8080', changeOrigin: true }, // 头像等上传文件
       // WebSocket（消息实时推送）
       '/ws':        { target: 'ws://localhost:8080', ws: true },

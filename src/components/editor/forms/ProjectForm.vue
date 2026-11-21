@@ -2,7 +2,7 @@
   <div class="module-form">
     <div v-for="(item, idx) in items" :key="idx" class="entry-card">
       <div class="entry-header">
-        <span class="entry-label">{{ item.name || `项目经历 ${idx + 1}` }}</span>
+        <span v-if="item.name?.trim()" class="entry-label">{{ item.name }}</span>
         <el-button text type="danger" @click="removeItem(idx)">删除</el-button>
       </div>
 
@@ -13,21 +13,11 @@
         <el-form-item label="担任角色">
           <el-input v-model="item.role" placeholder="项目负责人 / 核心开发" />
         </el-form-item>
-        <el-form-item label="技术栈">
-          <el-select
-            v-model="item.techStack"
-            multiple
-            filterable
-            allow-create
-            default-first-option
-            no-data-text="输入后回车添加"
-            placeholder="输入技术并回车，例如：Spring Boot"
-            style="width: 100%"
-          >
-          </el-select>
-        </el-form-item>
         <el-form-item label="项目链接">
           <el-input v-model="item.url" placeholder="https://github.com/..." />
+        </el-form-item>
+        <el-form-item label="项目描述">
+          <RichTextEditor v-model="item.description" placeholder="项目描述" />
         </el-form-item>
         <el-form-item label="项目亮点">
           <div v-for="(h, i) in (item.highlights || [])" :key="i" class="list-line">
@@ -48,6 +38,7 @@ import { computed } from 'vue'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import { useEditorStore } from '@/stores/editor'
 import KeywordInput from '@/components/editor/KeywordInput.vue'
+import RichTextEditor from '@/components/editor/RichTextEditor.vue'
 import { KEYWORD_LIB as KW } from '@/constants/keywords'
 
 const store = useEditorStore()
@@ -57,7 +48,7 @@ function addItem() {
   store.modules['4'].items.push({
     name: '',
     role: '',
-    techStack: [],
+    description: '',
     url: '',
     highlights: [],
   })
@@ -75,7 +66,7 @@ function addHighlight(item) {
 
 <style scoped>
 .entry-card {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 12px;
@@ -91,7 +82,11 @@ function addHighlight(item) {
 
 .entry-label {
   font-weight: 600;
-  color: #303133;
+  color: var(--color-text);
+}
+
+.entry-header > .el-button {
+  margin-left: auto;
 }
 
 .list-line {

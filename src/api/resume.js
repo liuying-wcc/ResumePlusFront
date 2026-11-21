@@ -10,7 +10,7 @@ export function getResumes(params) {
 }
 
 /**
- * 新建简历（自动初始化 5 个空模块）
+ * 新建简历（自动初始化 6 个空模块）
  * @param {object} data - { title, templateId, targetJob, industry }
  * @returns {Promise<{code:number, data:number}>} 新简历 ID
  */
@@ -72,6 +72,12 @@ export function updateContent(id, data) {
  * 导出简历为 PDF（返回 Blob，由前端触发下载）
  * @returns {Promise<Blob>}
  */
-export function exportResume(id) {
-  return request.post(`/applicant/resumes/${id}/export`, null, { responseType: 'blob' })
+export async function exportResume(id) {
+  const blob = await request.post(`/applicant/resumes/${id}/export`, null, { responseType: 'blob' })
+  // 业务异常也可能通过 HTTP 200 返回 JSON，不能将错误内容保存成 PDF。
+  if (blob.type?.includes('json')) {
+    const result = JSON.parse(await blob.text())
+    throw new Error(result.message || 'PDF 导出失败，请联系管理员')
+  }
+  return blob
 }

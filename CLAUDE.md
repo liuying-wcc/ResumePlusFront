@@ -12,8 +12,8 @@ ResumePlus 的前端界面，基于 Vue 3 (Composition API) + Vite + Element Plu
 - **状态管理**: Pinia
 - **路由**: Vue Router
 - **HTTP**: Axios ✅ 已接入（请求拦截器自动带 JWT，响应拦截器统一处理 401/403/500）
-- **富文本**: 自研轻量 `RichTextEditor`（加粗/斜体/下划线/列表/链接，无 Tiptap 依赖）✅ 已用于教育荣誉、自定义区块
-- **拖拽**: 编辑器左栏 `ResumeEditor` 可拖拽分隔条（默认 480px，范围 320-680，持久化 localStorage）；@dnd-kit（未启动，规划中）
+- **富文本**: 自研轻量 `RichTextEditor`（加粗/斜体/下划线/列表/链接，无 Tiptap 依赖）✅ 已用于教育荣誉、自定义模块
+- **拖拽**: 编辑器左栏 `ResumeEditor` 可拖拽分隔条（默认约占工作区 40%，范围随窗口调整，持久化 localStorage）；@dnd-kit（未启动，规划中）
 - **数据字典**: `useDictStore`（Pinia 缓存 `/common/dicts`），下拉选项统一走后端字典，不在前端写死
 - **图表**: ECharts 6（`BaseChart.vue` 封装，ResizeObserver 自适应），用于运营仪表盘
 - **管理员职能**: 登录响应 `userInfo.adminType`（0超级/1运营/2审核/3数据分析师）；`AdminNav` 按职能显隐导航；`/admin/admins` 仅超级（路由守卫 `meta.adminOnly`）
@@ -77,10 +77,10 @@ ResumeEditor.vue                   # 主页面（ToolBar + 左表单 + 右预览
 ├── ModulePanel.vue                # 左侧编辑面板（el-tabs 切换 6 模块）
 │   ├── BasicInfoForm.vue          # 基本信息（BASIC，含求职意向分组 intent）
 │   ├── WorkForm.vue               # 工作经历（WORK — 可多条）
-│   ├── EducationForm.vue          # 教育经历（EDU — 专业下拉走字典 + GPA/荣誉富文本）
+│   ├── EducationForm.vue          # 教育经历（EDU — 专业手动输入 + 学历/学习形式字典 + 单个荣誉奖项富文本）
 │   ├── ProjectForm.vue            # 项目经历（PROJECT — 可多条）
 │   ├── SkillForm.vue              # 专业技能（SKILL — 可多条）
-│   └── CustomForm.vue             # 自定义区块（CUSTOM — 标题+富文本，可加证书/语言/爱好）
+│   └── CustomForm.vue             # 自定义模块（CUSTOM — 标题+富文本，可加证书/语言/爱好）
 ├── PreviewCanvas.vue              # 右侧 A4 实时预览（复用 ResumeRender）
 ├── AIDiagnosisPanel.vue           # AI 诊断浮窗：评分环 + 5 维度条 + 建议列表 + 润色
 ├── ScoreGauge.vue                 # 分数环（el-progress circle）
@@ -91,7 +91,7 @@ ResumeEditor.vue                   # 主页面（ToolBar + 左表单 + 右预览
 └── stores/editor.js               # 编辑器状态 store（模块数据/脏标记/自动保存/模板）
 ```
 
-**数据流**：表单直接绑定 `editor` store 的 `modules[moduleType]` → `ResumeEditor.vue` 顶层 `watch(deep)` 捕获变更 → 防抖 500ms 自动保存（模块走 `updateContent`，标题走 `updateResume`）。
+**数据流**：表单直接绑定 `editor` store 的 `modules[moduleType]` → `ResumeEditor.vue` 顶层 `watch(deep)` 捕获变更 → 防抖自动保存（模块走 `updateContent`，元信息走 `updateResume`）。Store **按模块粒度**跟踪修改版本（meta 单独一份），串行提交快照，**只发送有改动的模块**；部分成功只推进成功模块的版本，失败的模块下次单独重发。关闭/刷新标签页时 `beforeunload` 触发 `fetch keepalive` 兜底直发并弹出离开确认。所有最新修改保存成功后才显示成功状态；失败保留未保存状态。
 
 **分享页**：`views/share/ShareView.vue` 调用 `POST /share/query`（密码/过期校验）→ 拿 `{ title, modules, templateConfig }` → 喂给 `ResumeRender` 渲染。导出 PDF：`exportResume(id)` 拿 Blob 触发下载。
 
@@ -106,7 +106,7 @@ ResumeEditor.vue                   # 主页面（ToolBar + 左表单 + 右预览
 ```
 用户编辑 ModulePanel 表单
   → Pinia store (editor.js) 更新
-    → PreviewCanvas 实时渲染（复用 share/ResumeRender，A4 窄屏按比例缩放）
+    → PreviewCanvas 实时渲染（复用 share/ResumeRender，A4 原始尺寸，空间不足时滚动）
       → ResumeRender: store 数据 + 模板 CSS 变量 → 渲染
     → 自动保存（防抖 500ms）→ PUT /applicant/resumes/{id}/content
     → AIDiagnosisPanel → POST /applicant/diagnosis/{id}/score
@@ -130,18 +130,20 @@ previewRoot.style.setProperty('--color-primary', config.colors.primary)
 
 ## 后端 API 对接（已实现）
 
-`src/api/request.js`：axios 实例（`baseURL = VITE_API_BASE_URL || ''`，dev 走 Vite 代理）。
+`src/api/request.js`：axios 实例（`baseURL = VITE_API_BASE_URL || ''`，dev 走 Vite 代理）+ 认证专用裸实例 `authRequest`（仅附加 Authorization 头、无响应拦截器，供 refresh/logout 用，避免拦截器递归）。
 
 ```javascript
 const request = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '', timeout: 15000 })
 // 请求拦截器：自动带 JWT Token（Authorization: Bearer xxx）
 // 响应拦截器：
-//   - 401（HTTP 或 body code=401）→ 登出 + 弹「登录状态失效」+ 跳 /auth/login（并发去重）
+//   - 401（HTTP 或 body code=401）→ 先静默刷新：tryRefresh()（Promise 单例，并发只发一次）
+//     POST /auth/refresh { refreshToken } → 成功则 saveToken 双写 localStorage → 重放原请求（__retried 标记防死循环）
+//     失败（或 /auth/* 接口自身的 401）→ 登出 + 弹「登录状态失效」+ 跳 /auth/login（并发去重）
 //   - 403 → 权限不足；500 → 服务器异常；其余显示后端 message
 ```
 
 核心接口文件（`src/api/` 目录）：
-- `auth.js` → `/auth/**`（登录/注册/验证码/改密）
+- `auth.js` → `/auth/**`（登录/注册/验证码/改密/刷新/登出，后两者走 `authRequest`）
 - `resume.js` → `/applicant/resumes/**`（CRUD + 置顶 + 导出 PDF + 分享）
 - `template.js` → `/common/templates`
 - `diagnosis.js` → `/applicant/diagnosis/**`（评分/润色）
@@ -159,15 +161,15 @@ const request = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '',
 
 | 模块 | Code | 类型 | 核心字段 |
 |------|------|------|---------|
-| BASIC | 1 | 基础信息 | name, title, phone, email, location, summary, **intent{status, city, position, salary}（求职意向）** |
-| WORK | 2 | 工作经历 | items[] → company, position, startDate, endDate, description, achievements[] |
-| EDU | 3 | 教育经历 | items[] → school, major（下拉走字典）, degree（下拉走字典）, startDate, endDate, **gpa（富文本HTML）** |
-| PROJECT | 4 | 项目经历 | items[] → name, role, techStack[], highlights[], url |
+| BASIC | 1 | 基础信息 | name, phone, email, location, **intent{status, city, position, salary}（求职意向）** |
+| WORK | 2 | 工作经历 | items[] → company, position, startDate, endDate, description（富文本HTML） |
+| EDU | 3 | 教育经历 | items[] → school, major（手动输入）, degree, studyType（学历和学习形式走字典）, startDate, endDate；模块根级 **honors（全部教育记录下方共用的一个富文本框）** |
+| PROJECT | 4 | 项目经历 | items[] → name, role, url, description（富文本HTML）, highlights[] |
 | SKILL | 5 | 专业技能 | items[] → category, skills[{name, level(1-5)}] |
-| CUSTOM | 6 | 自定义区块 | items[] → **title, content（富文本HTML）**（证书/语言/爱好等任意区块） |
+| CUSTOM | 6 | 自定义模块 | items[] → **title, content（富文本HTML）**（证书/语言/爱好等任意区块） |
 
-> 富文本字段（`gpa` / `content`）为 HTML，渲染用 `utils/sanitize.js` 净化后 `v-html`。
-> 关键词提示覆盖 5 个核心字段：期望职位、技能、工作描述、项目亮点、自我评价。
+> 富文本字段（`description` / `honors` / `content`）为 HTML，渲染用 `utils/sanitize.js` 净化后 `v-html`。
+> 期望岗位与意向城市仅手动输入；当前状态使用标签单选。富文本工具栏支持撤销、重做、加粗、斜体、下划线、对齐、列表、缩进、链接和清除格式。教育经历不设置学校标签，荣誉奖项在教育经历标签页底部共用一个编辑框，数据存于模块根级 honors，每条教育记录内没有荣誉字段，不再提供独立模块。名称输入框随文字实际宽度收缩，并保留左右内边距；编辑图标紧随其后。名称后保留保存状态。编辑器固定按 A4 原始尺寸展示，不提供缩放控件；空间不足时滚动查看。工作、教育、项目和技能分类卡片标题仅在对应名称非空时显示，并随名称实时更新。“求职意向”分界线文字居中。AI 诊断本轮未调整。
 
 ## 开发命令
 

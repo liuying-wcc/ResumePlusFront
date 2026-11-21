@@ -193,7 +193,7 @@ function formatTime(t) {
 <style scoped>
 .admin-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .page-body {
@@ -212,7 +212,7 @@ function formatTime(t) {
 .page-title {
   margin: 0;
   font-size: 22px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .tip-alert {
@@ -222,6 +222,6 @@ function formatTime(t) {
 .form-tip {
   margin: 4px 0 0;
   font-size: 12px;
-  color: #909399;
+  color: var(--color-text-muted);
 }
 </style>

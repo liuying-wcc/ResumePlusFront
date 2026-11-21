@@ -41,12 +41,12 @@ const scoreColor = computed(() => {
 .gauge-score {
   font-size: 32px;
   font-weight: 700;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .gauge-unit {
   font-size: 14px;
-  color: #909399;
+  color: var(--color-text-muted);
   margin-left: 2px;
 }
 </style>

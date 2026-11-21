@@ -97,6 +97,7 @@ const typePresets = [
   { value: 'company_scale', label: '公司规模' },
   { value: 'company_type', label: '企业性质' },
   { value: 'degree', label: '学历' },
+  { value: 'study_type', label: '学习形式' },
   { value: 'job_degree', label: '学历要求（职位）' },
 ]
 
@@ -206,7 +207,7 @@ async function handleDelete(row) {
 <style scoped>
 .dict-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .page-body {
@@ -225,7 +226,7 @@ async function handleDelete(row) {
 .page-title {
   margin: 0;
   font-size: 22px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .tip-alert {
@@ -249,6 +250,6 @@ async function handleDelete(row) {
 .dict-type-name {
   font-weight: 600;
   font-size: 15px;
-  color: #303133;
+  color: var(--color-text);
 }
 </style>

@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     title="欢迎加入 ResumePlus"
-    width="480px"
+    width="min(480px, 92vw)"
     append-to-body
     :close-on-click-modal="false"
   >
@@ -41,6 +41,6 @@ function handleDone() {
 .guide-desc {
   margin: 0 0 16px;
   font-size: 13px;
-  color: #909399;
+  color: var(--color-text-muted);
 }
 </style>

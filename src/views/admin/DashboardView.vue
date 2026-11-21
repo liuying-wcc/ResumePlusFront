@@ -61,7 +61,9 @@
             <el-table-column prop="companyName" label="企业" min-width="140" />
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
-                <el-tag size="small" :type="appStatusTag(row.status)">{{ appStatusText(row.status) }}</el-tag>
+                <el-tag size="small" :type="appStatusTag(row.status)">{{
+                  appStatusText(row.status)
+                }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="投递时间" min-width="120">
@@ -83,18 +85,39 @@ import { getDashboard } from '@/api/admin'
 const loading = ref(false)
 const data = ref(null)
 
-const PALETTE = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#9c27b0', '#00bcd4', '#795548', '#8bc34a']
+const themeStyle = getComputedStyle(document.documentElement)
+const themeColor = (name) => themeStyle.getPropertyValue('--color-' + name).trim()
+const colors = {
+  primary: themeColor('primary'),
+  success: themeColor('success'),
+  warning: themeColor('warning'),
+  danger: themeColor('danger'),
+  muted: themeColor('text-muted'),
+  accent: themeColor('accent'),
+  blue: themeColor('chart-blue'),
+  violet: themeColor('chart-violet'),
+}
+const PALETTE = [
+  colors.primary,
+  colors.accent,
+  colors.blue,
+  colors.violet,
+  colors.warning,
+  colors.success,
+  colors.danger,
+  colors.muted,
+]
 
 const kpis = computed(() => {
   const d = data.value || {}
   return [
-    { label: '用户总数', value: d.userCount ?? 0, color: '#409eff' },
-    { label: '本月新增用户', value: d.monthNewUserCount ?? 0, color: '#67c23a' },
-    { label: '企业数', value: d.companyCount ?? 0, color: '#909399' },
-    { label: '待审核企业', value: d.pendingCompanyCount ?? 0, color: '#f56c6c' },
-    { label: '职位数', value: d.jobCount ?? 0, color: '#9c27b0' },
-    { label: '投递数', value: d.applicationCount ?? 0, color: '#00bcd4' },
-    { label: '面试邀约数', value: d.interviewCount ?? 0, color: '#e6a23c' },
+    { label: '用户总数', value: d.userCount ?? 0, color: colors.primary },
+    { label: '本月新增用户', value: d.monthNewUserCount ?? 0, color: colors.success },
+    { label: '企业数', value: d.companyCount ?? 0, color: colors.muted },
+    { label: '待审核企业', value: d.pendingCompanyCount ?? 0, color: colors.danger },
+    { label: '职位数', value: d.jobCount ?? 0, color: colors.violet },
+    { label: '投递数', value: d.applicationCount ?? 0, color: colors.blue },
+    { label: '面试邀约数', value: d.interviewCount ?? 0, color: colors.warning },
   ]
 })
 
@@ -107,8 +130,22 @@ const trendOption = computed(() => {
     xAxis: { type: 'category', data: trend.map((t) => t.date.slice(5)) },
     yAxis: { type: 'value', minInterval: 1 },
     series: [
-      { name: '注册用户', type: 'line', smooth: true, data: trend.map((t) => t.users), itemStyle: { color: '#409eff' }, areaStyle: { opacity: 0.08 } },
-      { name: '投递数', type: 'line', smooth: true, data: trend.map((t) => t.applications), itemStyle: { color: '#e6a23c' }, areaStyle: { opacity: 0.08 } },
+      {
+        name: '注册用户',
+        type: 'line',
+        smooth: true,
+        data: trend.map((t) => t.users),
+        itemStyle: { color: colors.primary },
+        areaStyle: { opacity: 0.08 },
+      },
+      {
+        name: '投递数',
+        type: 'line',
+        smooth: true,
+        data: trend.map((t) => t.applications),
+        itemStyle: { color: colors.warning },
+        areaStyle: { opacity: 0.08 },
+      },
     ],
   }
 })
@@ -117,12 +154,20 @@ function pieOption(list) {
   return {
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
     legend: { bottom: 0, type: 'scroll' },
-    series: [{
-      type: 'pie', radius: ['42%', '68%'], center: ['50%', '44%'],
-      itemStyle: { borderRadius: 4, borderColor: '#fff', borderWidth: 1 },
-      label: { show: false },
-      data: list.map((x, i) => ({ name: x.name, value: x.value, itemStyle: { color: PALETTE[i % PALETTE.length] } })),
-    }],
+    series: [
+      {
+        type: 'pie',
+        radius: ['42%', '68%'],
+        center: ['50%', '44%'],
+        itemStyle: { borderRadius: 4, borderColor: '#fff', borderWidth: 1 },
+        label: { show: false },
+        data: list.map((x, i) => ({
+          name: x.name,
+          value: x.value,
+          itemStyle: { color: PALETTE[i % PALETTE.length] },
+        })),
+      },
+    ],
   }
 }
 
@@ -139,7 +184,14 @@ const cityOption = computed(() => {
     grid: { left: 70, right: 20, top: 10, bottom: 20 },
     xAxis: { type: 'value', minInterval: 1 },
     yAxis: { type: 'category', data: names },
-    series: [{ type: 'bar', barWidth: 14, data: vals, itemStyle: { color: '#409eff', borderRadius: [0, 4, 4, 0] } }],
+    series: [
+      {
+        type: 'bar',
+        barWidth: 14,
+        data: vals,
+        itemStyle: { color: colors.primary, borderRadius: [0, 4, 4, 0] },
+      },
+    ],
   }
 })
 
@@ -174,7 +226,7 @@ onMounted(async () => {
 <style scoped>
 .admin-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .page-body {
@@ -193,12 +245,12 @@ onMounted(async () => {
 .page-title {
   margin: 0;
   font-size: 22px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .page-sub {
   font-size: 13px;
-  color: #909399;
+  color: var(--color-text-muted);
 }
 
 .kpi-grid {
@@ -213,7 +265,7 @@ onMounted(async () => {
   border-radius: 10px;
   padding: 20px 14px;
   text-align: center;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
 }
 
 .kpi-value {
@@ -224,7 +276,7 @@ onMounted(async () => {
 .kpi-label {
   margin-top: 6px;
   font-size: 13px;
-  color: #909399;
+  color: var(--color-text-muted);
 }
 
 .chart-row {
@@ -241,14 +293,14 @@ onMounted(async () => {
 .panel {
   background: #fff;
   border-radius: 10px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
   padding: 16px;
 }
 
 .panel-title {
   font-weight: 600;
   font-size: 15px;
-  color: #303133;
+  color: var(--color-text);
   margin-bottom: 12px;
 }
 </style>

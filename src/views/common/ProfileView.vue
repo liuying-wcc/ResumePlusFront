@@ -28,7 +28,7 @@ const isApplicant = computed(() => authStore.userInfo?.userType === 1)
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .profile-body {
@@ -49,6 +49,6 @@ const isApplicant = computed(() => authStore.userInfo?.userType === 1)
 .card-title {
   margin: 0 0 20px;
   font-size: 18px;
-  color: #303133;
+  color: var(--color-text);
 }
 </style>

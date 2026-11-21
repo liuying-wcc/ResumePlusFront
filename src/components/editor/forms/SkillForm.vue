@@ -2,7 +2,7 @@
   <div class="module-form">
     <div v-for="(item, idx) in items" :key="idx" class="entry-card">
       <div class="entry-header">
-        <span class="entry-label">{{ item.category || `技能分类 ${idx + 1}` }}</span>
+        <span v-if="item.category?.trim()" class="entry-label">{{ item.category }}</span>
         <el-button text type="danger" @click="removeItem(idx)">删除</el-button>
       </div>
 
@@ -55,7 +55,7 @@ function addSkill(item) {
 
 <style scoped>
 .entry-card {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 12px;
@@ -71,7 +71,11 @@ function addSkill(item) {
 
 .entry-label {
   font-weight: 600;
-  color: #303133;
+  color: var(--color-text);
+}
+
+.entry-header > .el-button {
+  margin-left: auto;
 }
 
 .skill-line {

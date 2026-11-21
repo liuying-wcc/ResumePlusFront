@@ -132,7 +132,7 @@ function formatTime(t) {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .msg-body {
@@ -147,7 +147,7 @@ function formatTime(t) {
 
 .conv-list {
   width: 280px;
-  border-right: 1px solid #ebeef5;
+  border-right: 1px solid var(--color-border);
   overflow-y: auto;
   flex-shrink: 0;
 }
@@ -155,8 +155,8 @@ function formatTime(t) {
 .list-title {
   padding: 14px 16px;
   font-weight: 600;
-  color: #303133;
-  border-bottom: 1px solid #f0f2f5;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-surface-muted);
 }
 
 .conv-item {
@@ -167,23 +167,23 @@ function formatTime(t) {
 }
 
 .conv-item:hover {
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .conv-item.active {
-  background: #ecf5ff;
+  background: var(--color-primary-soft);
 }
 
 .conv-name {
   font-weight: 600;
   font-size: 14px;
-  color: #303133;
+  color: var(--color-text);
   padding-right: 36px;
 }
 
 .conv-last {
   font-size: 12px;
-  color: #909399;
+  color: var(--color-text-muted);
   margin-top: 2px;
   padding-right: 36px;
   overflow: hidden;
@@ -207,12 +207,12 @@ function formatTime(t) {
 .chat-head {
   padding: 14px 20px;
   font-weight: 600;
-  color: #303133;
-  border-bottom: 1px solid #ebeef5;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .chat-placeholder {
-  color: #909399;
+  color: var(--color-text-muted);
   font-weight: 400;
 }
 
@@ -235,18 +235,18 @@ function formatTime(t) {
   max-width: 60%;
   padding: 10px 14px;
   border-radius: 8px;
-  background: #f0f2f5;
+  background: var(--color-surface-muted);
   font-size: 14px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .msg-row.mine .msg-bubble {
-  background: #ecf5ff;
+  background: var(--color-primary-soft);
 }
 
 .msg-title {
   font-weight: 600;
-  color: #409eff;
+  color: var(--color-primary);
   margin-bottom: 4px;
 }
 
@@ -257,7 +257,7 @@ function formatTime(t) {
 
 .msg-time {
   font-size: 11px;
-  color: #c0c4cc;
+  color: var(--color-text-muted);
   margin-top: 4px;
 }
 
@@ -265,6 +265,6 @@ function formatTime(t) {
   display: flex;
   gap: 10px;
   padding: 12px 20px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--color-border);
 }
 </style>

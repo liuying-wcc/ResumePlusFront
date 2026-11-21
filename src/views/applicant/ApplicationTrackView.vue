@@ -4,11 +4,18 @@
 
     <div class="page-body">
       <div class="page-header">
-        <h2 class="page-title">投递追踪</h2>
+        <div>
+          <p class="eyebrow">EVERY STEP COUNTS</p>
+          <h1 class="page-title">每一次投递，都有迹可循。</h1>
+          <p class="section-description">关注回应与面试安排，从容准备下一步。</p>
+        </div>
       </div>
 
       <div v-loading="loading">
-        <el-empty v-if="!loading && list.length === 0" description="还没有投递记录，去职位广场看看吧">
+        <el-empty
+          v-if="!loading && list.length === 0"
+          description="还没有投递记录，去职位广场看看吧"
+        >
           <el-button type="primary" @click="$router.push('/applicant/jobs')">去职位广场</el-button>
         </el-empty>
 
@@ -16,7 +23,9 @@
           <div v-for="app in list" :key="app.id" class="track-card" @click="openDetail(app.id)">
             <div class="track-head">
               <span class="track-job">{{ app.jobTitle }}</span>
-              <el-tag :type="statusTagType(app.status)" size="small">{{ statusText(app.status) }}</el-tag>
+              <el-tag :type="statusTagType(app.status)" size="small">{{
+                statusText(app.status)
+              }}</el-tag>
             </div>
             <div class="track-company">{{ app.companyName }}</div>
             <div class="track-time">投递于 {{ formatTime(app.createTime) }}</div>
@@ -42,7 +51,9 @@
           <el-descriptions-item label="职位">{{ detail.jobTitle }}</el-descriptions-item>
           <el-descriptions-item label="企业">{{ detail.companyName }}</el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag :type="statusTagType(detail.status)" size="small">{{ statusText(detail.status) }}</el-tag>
+            <el-tag :type="statusTagType(detail.status)" size="small">{{
+              statusText(detail.status)
+            }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item v-if="detail.feedbackMsg" label="反馈">
             <span class="feedback-text">{{ detail.feedbackMsg }}</span>
@@ -58,7 +69,9 @@
                 <div>{{ formatTime(iv.interviewTime) }} · {{ iv.location || '待定' }}</div>
                 <div class="interview-sub">
                   {{ iv.interviewer || '面试官待定' }}
-                  <el-tag size="small" :type="ivStatusTagType(iv.status)">{{ ivStatusText(iv.status) }}</el-tag>
+                  <el-tag size="small" :type="ivStatusTagType(iv.status)">{{
+                    ivStatusText(iv.status)
+                  }}</el-tag>
                   <span v-if="iv.remark" class="iv-remark">{{ iv.remark }}</span>
                 </div>
               </div>
@@ -134,7 +147,7 @@ function formatTime(t) {
 <style scoped>
 .track-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .page-body {
@@ -146,7 +159,7 @@ function formatTime(t) {
 .page-title {
   margin: 0 0 16px;
   font-size: 22px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .track-list {
@@ -159,7 +172,7 @@ function formatTime(t) {
   background: #fff;
   border-radius: 8px;
   padding: 16px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
   cursor: pointer;
   transition: box-shadow 0.2s;
 }
@@ -181,7 +194,7 @@ function formatTime(t) {
   margin-right: 8px;
   font-weight: 600;
   font-size: 15px;
-  color: #303133;
+  color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -189,13 +202,13 @@ function formatTime(t) {
 
 .track-company {
   font-size: 13px;
-  color: #606266;
+  color: var(--color-text-secondary);
   margin-bottom: 4px;
 }
 
 .track-time {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--color-text-muted);
 }
 
 .pagination-wrap {
@@ -205,7 +218,7 @@ function formatTime(t) {
 }
 
 .feedback-text {
-  color: #f56c6c;
+  color: var(--color-danger);
 }
 
 .interview-block {
@@ -214,7 +227,7 @@ function formatTime(t) {
 
 .block-title {
   font-weight: 600;
-  color: #303133;
+  color: var(--color-text);
   margin-bottom: 8px;
 }
 
@@ -223,13 +236,13 @@ function formatTime(t) {
   align-items: flex-start;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f2f5;
+  border-bottom: 1px solid var(--color-surface-muted);
   font-size: 13px;
-  color: #606266;
+  color: var(--color-text-secondary);
 }
 
 .cal-icon {
-  color: #409eff;
+  color: var(--color-primary);
   margin-top: 2px;
 }
 
@@ -242,11 +255,11 @@ function formatTime(t) {
 }
 
 .iv-remark {
-  color: #909399;
+  color: var(--color-text-muted);
 }
 
 .no-interview {
-  color: #909399;
+  color: var(--color-text-muted);
   font-size: 13px;
 }
 </style>

@@ -136,7 +136,7 @@ function formatTime(t) {
 <style scoped>
 .pay-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-background);
 }
 
 .page-body {
@@ -155,7 +155,7 @@ function formatTime(t) {
 
 .vip-none {
   background: #eef1f5;
-  color: #909399;
+  color: var(--color-text-muted);
 }
 
 .vip-info {
@@ -172,7 +172,7 @@ function formatTime(t) {
 .page-title {
   margin: 24px 0 16px;
   font-size: 20px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .product-grid {
@@ -185,14 +185,14 @@ function formatTime(t) {
   background: #fff;
   border-radius: 10px;
   padding: 20px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--color-border);
   text-align: center;
 }
 
 .product-name {
   font-weight: 700;
   font-size: 16px;
-  color: #303133;
+  color: var(--color-text);
 }
 
 .product-price {
@@ -201,32 +201,32 @@ function formatTime(t) {
 
 .currency {
   font-size: 16px;
-  color: #f56c6c;
+  color: var(--color-danger);
 }
 
 .amount {
   font-size: 32px;
   font-weight: 700;
-  color: #f56c6c;
+  color: var(--color-danger);
 }
 
 .original {
   font-size: 13px;
-  color: #c0c4cc;
+  color: var(--color-text-muted);
   text-decoration: line-through;
   margin-left: 6px;
 }
 
 .product-duration {
   font-size: 13px;
-  color: #909399;
+  color: var(--color-text-muted);
   margin-bottom: 12px;
 }
 
 .product-benefits {
   text-align: left;
   font-size: 13px;
-  color: #606266;
+  color: var(--color-text-secondary);
   margin-bottom: 16px;
 }
 

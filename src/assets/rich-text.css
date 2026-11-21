@@ -1,0 +1,30 @@
+.rich-content {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.rich-content p,
+.rich-content div {
+  margin: 0;
+}
+.rich-content ul,
+.rich-content ol {
+  margin: 4px 0;
+  padding-left: 22px;
+}
+.rich-content ul {
+  list-style: disc;
+}
+.rich-content ol {
+  list-style: decimal;
+}
+.rich-content li {
+  margin-bottom: 2px;
+}
+.rich-content blockquote {
+  margin: 0 0 0 40px;
+}
+.rich-content a {
+  color: inherit;
+  text-decoration: underline;
+}

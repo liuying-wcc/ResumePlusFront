@@ -1,6 +1,5 @@
 <template>
   <div class="resume-sections">
-    <p v-if="summary" class="resume-summary">{{ summary }}</p>
 
     <!-- 工作经历 -->
     <section v-if="work.length" class="resume-section">
@@ -11,27 +10,23 @@
           <span class="entry-date">{{ item.startDate }} ~ {{ item.endDate }}</span>
         </div>
         <div v-if="item.position" class="entry-sub">{{ item.position }}</div>
-        <p v-if="item.description" class="entry-desc">{{ item.description }}</p>
-        <ul v-if="item.achievements && item.achievements.length" class="entry-list">
-          <li v-for="(a, j) in item.achievements" :key="j" v-show="a">{{ a }}</li>
-        </ul>
+        <div v-if="hasRichText(item.description)" class="entry-desc rich-content" v-html="sanitizeHtml(item.description)"></div>
       </div>
     </section>
 
     <!-- 教育经历 -->
-    <section v-if="edu.length" class="resume-section">
+    <section v-if="edu.length || hasRichText(educationHonors)" class="resume-section">
       <h2 class="section-title">教育经历</h2>
       <div v-for="(item, i) in edu" :key="i" class="entry">
         <div class="entry-head">
           <span class="entry-name">{{ item.school }}</span>
           <span class="entry-date">{{ item.startDate }} ~ {{ item.endDate }}</span>
         </div>
-        <div v-if="item.major || item.degree" class="entry-sub">
-          <span v-if="item.major">{{ item.major }}</span>
-          <span v-if="item.degree"> · {{ item.degree }}</span>
+        <div v-if="item.major || item.degree || item.studyType" class="entry-sub">
+          {{ [item.major, item.degree, item.studyType].filter(Boolean).join(' · ') }}
         </div>
-        <div v-if="item.gpa" class="entry-desc" v-html="sanitizeHtml(item.gpa)"></div>
       </div>
+      <div v-if="hasRichText(educationHonors)" class="entry-desc rich-content" v-html="sanitizeHtml(educationHonors)"></div>
     </section>
 
     <!-- 项目经历 -->
@@ -42,13 +37,11 @@
           <span class="entry-name">{{ item.name }}</span>
           <span v-if="item.role" class="entry-sub-inline">{{ item.role }}</span>
         </div>
-        <div v-if="item.techStack && item.techStack.length" class="entry-tech">
-          {{ item.techStack.join(' · ') }}
-        </div>
+        <div v-if="item.url" class="entry-url">{{ item.url }}</div>
+        <div v-if="hasRichText(item.description)" class="entry-desc rich-content" v-html="sanitizeHtml(item.description)"></div>
         <ul v-if="item.highlights && item.highlights.length" class="entry-list">
           <li v-for="(h, j) in item.highlights" :key="j" v-show="h">{{ h }}</li>
         </ul>
-        <div v-if="item.url" class="entry-url">{{ item.url }}</div>
       </div>
     </section>
 
@@ -66,24 +59,25 @@
       </div>
     </section>
 
-    <!-- 自定义区块（证书 / 语言 / 爱好等） -->
+    <!-- 自定义模块 -->
     <section v-if="custom.length" class="resume-section">
-      <h2 class="section-title">自定义</h2>
+      <h2 class="section-title">自定义模块</h2>
       <div v-for="(item, i) in custom" :key="i" class="entry" v-show="item.title || item.content">
         <div v-if="item.title" class="entry-name">{{ item.title }}</div>
-        <div v-if="item.content" class="entry-desc" v-html="sanitizeHtml(item.content)"></div>
+        <div v-if="hasRichText(item.content)" class="entry-desc rich-content" v-html="sanitizeHtml(item.content)"></div>
       </div>
     </section>
   </div>
 </template>
 
 <script setup>
-import { sanitizeHtml } from '@/utils/sanitize'
+import { sanitizeHtml, hasRichText } from '@/utils/sanitize'
+import '@/assets/rich-text.css'
 
 defineProps({
-  summary: { type: String, default: '' },
   work: { type: Array, default: () => [] },
   edu: { type: Array, default: () => [] },
+  educationHonors: { type: String, default: '' },
   project: { type: Array, default: () => [] },
   skill: { type: Array, default: () => [] },
   custom: { type: Array, default: () => [] },
@@ -91,13 +85,6 @@ defineProps({
 </script>
 
 <style scoped>
-.resume-summary {
-  margin: 0 0 16px;
-  font-size: 13px;
-  color: #555;
-  white-space: pre-wrap;
-}
-
 .resume-section {
   margin-bottom: 16px;
 }
