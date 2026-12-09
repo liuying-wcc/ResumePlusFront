@@ -1,14 +1,14 @@
 <template>
-  <div class="job-page">
+  <AppBox class="job-page">
     <RecruiterNav />
 
-    <div class="page-body">
-      <div class="page-header">
-        <h2 class="page-title">职位管理</h2>
+    <AppBox class="page-body">
+      <AppBox class="page-header">
+        <AppHeading class="page-title">职位管理</AppHeading>
         <el-button type="primary" :icon="Plus" :disabled="authStatus !== 2" @click="$router.push('/recruiter/jobs/new')">
           发布职位
         </el-button>
-      </div>
+      </AppBox>
 
       <!-- 企业未认证引导 -->
       <el-alert
@@ -19,18 +19,18 @@
         class="auth-banner"
       >
         <template #title>
-          <span>{{ authBannerText }}</span>
+          <el-text class="component-text">{{ authBannerText }}</el-text>
           <el-button v-if="authStatus !== 1" link type="primary" class="auth-link" @click="$router.push('/recruiter/company')">
             去完善企业信息
           </el-button>
         </template>
       </el-alert>
 
-      <div class="job-table-wrap">
+      <AppBox class="job-table-wrap">
         <el-table v-loading="loading" :data="jobs" empty-text="还没有职位，点击右上角「发布职位」开始">
           <el-table-column prop="title" label="职位名称" min-width="160">
             <template #default="{ row }">
-              <span class="job-title">{{ row.title }}</span>
+              <el-text class="component-text job-title">{{ row.title }}</el-text>
             </template>
           </el-table-column>
           <el-table-column label="招聘类型" width="100">
@@ -61,7 +61,7 @@
           </el-table-column>
         </el-table>
 
-        <div v-if="total > pageSize" class="pagination-wrap">
+        <AppBox v-if="total > pageSize" class="pagination-wrap">
           <el-pagination
             v-model:current-page="page"
             :page-size="pageSize"
@@ -69,10 +69,10 @@
             layout="prev, pager, next"
             @current-change="load"
           />
-        </div>
-      </div>
-    </div>
-  </div>
+        </AppBox>
+      </AppBox>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>

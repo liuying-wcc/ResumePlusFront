@@ -1,12 +1,18 @@
 <template>
-  <div class="inbox-page">
+  <AppBox class="inbox-page">
     <RecruiterNav />
 
-    <div class="page-body">
-      <div class="page-header">
-        <h2 class="page-title">简历接收箱</h2>
-        <div class="filter-bar">
-          <el-select v-model="filterStatus" placeholder="全部状态" clearable style="width: 130px" @change="load">
+    <AppBox class="page-body">
+      <AppBox class="page-header">
+        <AppHeading class="page-title">简历接收箱</AppHeading>
+        <AppBox class="filter-bar">
+          <el-select
+            v-model="filterStatus"
+            placeholder="全部状态"
+            clearable
+            style="width: 130px"
+            @change="load"
+          >
             <el-option :value="1" label="已投递" />
             <el-option :value="2" label="筛选中" />
             <el-option :value="3" label="面试中" />
@@ -14,21 +20,23 @@
             <el-option :value="5" label="不合适" />
           </el-select>
           <el-checkbox v-model="filterFavorite" @change="load">仅看人才库</el-checkbox>
-        </div>
-      </div>
+        </AppBox>
+      </AppBox>
 
       <el-table v-loading="loading" :data="list" empty-text="暂无收到的投递">
         <el-table-column prop="candidateName" label="候选人" width="140" />
         <el-table-column prop="jobTitle" label="投递职位" min-width="140" />
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
+            <el-tag :type="statusTagType(row.status)" size="small">{{
+              statusText(row.status)
+            }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="人才库" width="90">
           <template #default="{ row }">
             <el-icon v-if="row.isFavorite" color="#f56c6c"><StarFilled /></el-icon>
-            <span v-else>-</span>
+            <el-text class="component-text" v-else>-</el-text>
           </template>
         </el-table-column>
         <el-table-column label="投递时间" width="150">
@@ -41,7 +49,7 @@
         </el-table-column>
       </el-table>
 
-      <div v-if="total > pageSize" class="pagination-wrap">
+      <AppBox v-if="total > pageSize" class="pagination-wrap">
         <el-pagination
           v-model:current-page="page"
           :page-size="pageSize"
@@ -49,44 +57,79 @@
           layout="prev, pager, next"
           @current-change="load"
         />
-      </div>
-    </div>
+      </AppBox>
+    </AppBox>
 
     <!-- 投递详情弹窗 -->
     <el-dialog v-model="detailVisible" title="投递详情" width="min(1200px, 96vw)" top="4vh">
-      <div v-if="detail" class="detail-wrap">
+      <AppBox v-if="detail" class="detail-wrap">
         <!-- 左侧：候选人 + 操作 -->
-        <div class="detail-left">
+        <AppBox class="detail-left">
           <el-descriptions :column="1" border size="small" title="候选人">
-            <el-descriptions-item label="姓名">{{ detail.candidateName || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="求职意向">{{ detail.candidateTitle || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="手机号">{{ detail.candidatePhone || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="邮箱">{{ detail.candidateEmail || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="姓名">{{
+              detail.candidateName || '-'
+            }}</el-descriptions-item>
+            <el-descriptions-item label="求职意向">{{
+              detail.candidateTitle || '-'
+            }}</el-descriptions-item>
+            <el-descriptions-item label="手机号">{{
+              detail.candidatePhone || '-'
+            }}</el-descriptions-item>
+            <el-descriptions-item label="邮箱">{{
+              detail.candidateEmail || '-'
+            }}</el-descriptions-item>
           </el-descriptions>
 
-          <div class="action-block">
-            <div class="block-title">状态流转</div>
+          <AppBox class="action-block">
+            <AppBox class="block-title">状态流转</AppBox>
             <el-space wrap>
-              <el-button size="small" :type="detail.status === 2 ? 'primary' : ''" @click="setStatus(2)">筛选中</el-button>
-              <el-button size="small" :type="detail.status === 3 ? 'primary' : ''" @click="setStatus(3)">面试中</el-button>
-              <el-button size="small" :type="detail.status === 4 ? 'success' : ''" @click="setStatus(4)">已录用</el-button>
-              <el-button size="small" :type="detail.status === 5 ? 'danger' : ''" @click="setStatus(5)">不合适</el-button>
+              <el-button
+                size="small"
+                :type="detail.status === 2 ? 'primary' : ''"
+                @click="setStatus(2)"
+                >筛选中</el-button
+              >
+              <el-button
+                size="small"
+                :type="detail.status === 3 ? 'primary' : ''"
+                @click="setStatus(3)"
+                >面试中</el-button
+              >
+              <el-button
+                size="small"
+                :type="detail.status === 4 ? 'success' : ''"
+                @click="setStatus(4)"
+                >已录用</el-button
+              >
+              <el-button
+                size="small"
+                :type="detail.status === 5 ? 'danger' : ''"
+                @click="setStatus(5)"
+                >不合适</el-button
+              >
             </el-space>
-            <div v-if="detail.status === 5" class="feedback-tip">反馈：{{ detail.feedbackMsg || '-' }}</div>
-          </div>
+            <AppBox v-if="detail.status === 5" class="feedback-tip">
+              反馈：{{ detail.feedbackMsg || '-' }}
+            </AppBox>
+          </AppBox>
 
-          <div class="action-block">
-            <div class="block-title">人才库</div>
+          <AppBox class="action-block">
+            <AppBox class="block-title">人才库</AppBox>
             <el-button size="small" :type="detail.isFavorite ? 'danger' : ''" @click="toggleFav">
               {{ detail.isFavorite ? '取消收藏' : '收藏进人才库' }}
             </el-button>
-          </div>
+          </AppBox>
 
-          <div class="action-block">
-            <div class="block-title">面试邀约</div>
+          <AppBox class="action-block">
+            <AppBox class="block-title">面试邀约</AppBox>
             <el-form :model="interviewForm" label-width="70px" size="small">
               <el-form-item label="时间">
-                <el-date-picker v-model="interviewForm.interviewTime" type="datetime" placeholder="选择时间" style="width: 100%" />
+                <el-date-picker
+                  v-model="interviewForm.interviewTime"
+                  type="datetime"
+                  placeholder="选择时间"
+                  style="width: 100%"
+                />
               </el-form-item>
               <el-form-item label="地点">
                 <el-input v-model="interviewForm.location" placeholder="线上/线下地址" />
@@ -97,41 +140,40 @@
               <el-form-item label="备注">
                 <el-input v-model="interviewForm.remark" placeholder="备注" />
               </el-form-item>
-              <el-button type="primary" size="small" :loading="inviting" @click="handleInvite">发送邀约</el-button>
+              <el-button type="primary" size="small" :loading="inviting" @click="handleInvite"
+                >发送邀约</el-button
+              >
             </el-form>
 
-            <div v-if="detail.interviews?.length" class="interview-list">
-              <div v-for="iv in detail.interviews" :key="iv.id" class="interview-row">
-                <span>{{ formatTime(iv.interviewTime) }} · {{ iv.location }}</span>
-                <el-tag size="small" :type="ivStatusTagType(iv.status)">{{ ivStatusText(iv.status) }}</el-tag>
+            <AppBox v-if="detail.interviews?.length" class="interview-list">
+              <AppBox v-for="iv in detail.interviews" :key="iv.id" class="interview-row">
+                <el-text class="component-text">{{ formatTime(iv.interviewTime) }} · {{ iv.location }}</el-text>
+                <el-tag size="small" :type="ivStatusTagType(iv.status)">{{
+                  ivStatusText(iv.status)
+                }}</el-tag>
                 <template v-if="iv.status === 0">
-                  <el-button link size="small" type="success" @click="changeInterview(iv, 1)">完成</el-button>
-                  <el-button link size="small" type="info" @click="changeInterview(iv, 2)">取消</el-button>
+                  <el-button link size="small" type="success" @click="changeInterview(iv, 1)"
+                    >完成</el-button
+                  >
+                  <el-button link size="small" type="info" @click="changeInterview(iv, 2)"
+                    >取消</el-button
+                  >
                 </template>
-              </div>
-            </div>
-          </div>
-        </div>
+              </AppBox>
+            </AppBox>
+          </AppBox>
+        </AppBox>
 
         <!-- 右侧：快照简历 -->
-        <div class="detail-right">
-          <div class="block-title">投递时简历快照</div>
-          <div class="snapshot-box">
-            <ResumeRender
-              :basic="basic"
-              :work="work"
-              :edu="edu"
-              :education-honors="educationHonors"
-              :project="project"
-              :skill="skill"
-              :custom="custom"
-              :template-config="detail.snapshotStyle"
-            />
-          </div>
-        </div>
-      </div>
+        <AppBox class="detail-right">
+          <AppBox class="block-title">投递时简历快照</AppBox>
+          <AppBox class="snapshot-box">
+            <ResumePreview :data="previewData" :config="detail.snapshotStyle" />
+          </AppBox>
+        </AppBox>
+      </AppBox>
     </el-dialog>
-  </div>
+  </AppBox>
 </template>
 
 <script setup>
@@ -139,10 +181,15 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { StarFilled } from '@element-plus/icons-vue'
 import RecruiterNav from '@/components/recruiter/RecruiterNav.vue'
-import ResumeRender from '@/components/share/ResumeRender.vue'
+import { readContent, contentProps } from '@/templates/content'
+import ResumePreview from '@/components/resume/ResumePreview.vue'
 import {
-  getInbox, getApplicationDetail, updateApplicationStatus,
-  toggleFavorite, createInterview, updateInterview,
+  getInbox,
+  getRecruiterApplicationDetail,
+  updateApplicationStatus,
+  toggleFavorite,
+  createInterview,
+  updateInterview,
 } from '@/api/application'
 
 const list = ref([])
@@ -155,16 +202,13 @@ const filterFavorite = ref(false)
 
 const detailVisible = ref(false)
 const detail = ref(null)
+const previewData = computed(() =>
+  contentProps(
+    readContent(detail.value?.snapshotModules || {}, detail.value?.snapshotStyle?.sectionOrder),
+  ),
+)
 const inviting = ref(false)
 const interviewForm = reactive({ interviewTime: null, location: '', interviewer: '', remark: '' })
-
-const basic = computed(() => detail.value?.snapshotModules?.['1'] || {})
-const work = computed(() => detail.value?.snapshotModules?.['2']?.items || [])
-const edu = computed(() => detail.value?.snapshotModules?.['3']?.items || [])
-const educationHonors = computed(() => detail.value?.snapshotModules?.['3']?.honors || '')
-const project = computed(() => detail.value?.snapshotModules?.['4']?.items || [])
-const skill = computed(() => detail.value?.snapshotModules?.['5']?.items || [])
-const custom = computed(() => detail.value?.snapshotModules?.['6']?.items || [])
 
 onMounted(load)
 
@@ -187,7 +231,7 @@ async function load() {
 }
 
 async function openDetail(id) {
-  const res = await getApplicationDetail(id)
+  const res = await getRecruiterApplicationDetail(id)
   if (res.code === 200) {
     detail.value = res.data
     interviewForm.interviewTime = null
@@ -206,7 +250,9 @@ async function setStatus(status) {
     // 不合适需填反馈
     try {
       const { value } = await ElMessageBox.prompt('请输入反馈意见', '标记不合适', {
-        confirmButtonText: '确认', cancelButtonText: '取消', inputPlaceholder: '如：项目经验与岗位不匹配',
+        confirmButtonText: '确认',
+        cancelButtonText: '取消',
+        inputPlaceholder: '如：项目经验与岗位不匹配',
       })
       body = { status: 5, feedbackMsg: value }
     } catch {

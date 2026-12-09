@@ -1,48 +1,48 @@
 <template>
-  <div class="msg-page">
+  <AppBox class="msg-page">
     <ApplicantNav v-if="isApplicant" />
     <RecruiterNav v-else />
 
-    <div class="msg-body">
+    <AppBox class="msg-body">
       <!-- 会话列表 -->
-      <div class="conv-list">
-        <div class="list-title">会话</div>
-        <div
+      <AppBox class="conv-list">
+        <AppBox class="list-title">会话</AppBox>
+        <AppBox
           v-for="c in conversations"
           :key="c.conversationId"
           class="conv-item"
           :class="{ active: currentCid === c.conversationId }"
           @click="openConv(c)"
         >
-          <div class="conv-name">{{ c.otherUserName }}</div>
-          <div class="conv-last">{{ c.lastMessage }}</div>
+          <AppBox class="conv-name">{{ c.otherUserName }}</AppBox>
+          <AppBox class="conv-last">{{ c.lastMessage }}</AppBox>
           <el-badge v-if="c.unreadCount" :value="c.unreadCount" :max="99" class="conv-badge" />
-        </div>
+        </AppBox>
         <el-empty v-if="!loading && !conversations.length" description="暂无会话" :image-size="60" />
-      </div>
+      </AppBox>
 
       <!-- 消息窗口 -->
-      <div class="chat-window">
-        <div v-if="currentCid" class="chat-head">{{ currentConv?.otherUserName }}</div>
-        <div v-else class="chat-head chat-placeholder">选择一个会话开始聊天</div>
+      <AppBox class="chat-window">
+        <AppBox v-if="currentCid" class="chat-head">{{ currentConv?.otherUserName }}</AppBox>
+        <AppBox v-else class="chat-head chat-placeholder">选择一个会话开始聊天</AppBox>
 
-        <div v-loading="msgLoading" ref="msgBox" class="msg-list">
-          <div v-for="m in messages" :key="m.id" class="msg-row" :class="{ mine: m.senderId === myId }">
-            <div class="msg-bubble">
-              <div v-if="m.title" class="msg-title">{{ m.title }}</div>
-              <div class="msg-content">{{ m.content }}</div>
-              <div class="msg-time">{{ formatTime(m.createTime) }}</div>
-            </div>
-          </div>
-        </div>
+        <AppBox v-loading="msgLoading" ref="msgBox" class="msg-list">
+          <AppBox v-for="m in messages" :key="m.id" class="msg-row" :class="{ mine: m.senderId === myId }">
+            <AppBox class="msg-bubble">
+              <AppBox v-if="m.title" class="msg-title">{{ m.title }}</AppBox>
+              <AppBox class="msg-content">{{ m.content }}</AppBox>
+              <AppBox class="msg-time">{{ formatTime(m.createTime) }}</AppBox>
+            </AppBox>
+          </AppBox>
+        </AppBox>
 
-        <div v-if="currentCid" class="send-box">
+        <AppBox v-if="currentCid" class="send-box">
           <el-input v-model="draft" placeholder="输入消息，回车发送" @keyup.enter="handleSend" />
           <el-button type="primary" @click="handleSend">发送</el-button>
-        </div>
-      </div>
-    </div>
-  </div>
+        </AppBox>
+      </AppBox>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>

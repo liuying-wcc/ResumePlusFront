@@ -1,12 +1,10 @@
 <template>
-  <div class="dict-page">
-    <AdminNav />
-
-    <div class="page-body">
-      <div class="page-header">
-        <h2 class="page-title">字典管理</h2>
+  <AppBox class="admin-content">
+    <AppBox class="page-body">
+      <AppBox class="page-header">
+        <AppHeading as="h1" class="page-title">字典管理</AppHeading>
         <el-button type="primary" :icon="Plus" @click="openCreate()">新增字典项</el-button>
-      </div>
+      </AppBox>
 
       <el-alert
         type="info"
@@ -16,12 +14,20 @@
         class="tip-alert"
       />
 
+      <AdminFilterBar
+        v-model="filters"
+        :fields="filterFields"
+        search-label="字典关键词"
+        placeholder="搜索键值、显示文本或类型"
+        @reset="resetFilters"
+      />
+      <el-text tag="p" class="component-text admin-result-count" role="status">共 {{ filteredList.length }} 个字典项</el-text>
       <!-- 按类型分组 -->
-      <div v-for="group in groups" :key="group.type" class="dict-card">
-        <div class="dict-card-header">
-          <span class="dict-type-name">{{ group.typeName || group.type }}</span>
+      <AppBox v-for="group in groups" :key="group.type" class="dict-card">
+        <AppBox class="dict-card-header">
+          <el-text class="component-text dict-type-name">{{ group.typeName || group.type }}</el-text>
           <el-tag size="small">{{ group.type }}</el-tag>
-        </div>
+        </AppBox>
         <el-table :data="group.items" size="small">
           <el-table-column prop="code" label="键值 code" width="180" />
           <el-table-column prop="label" label="显示文本 label" />
@@ -40,16 +46,22 @@
             </template>
           </el-table-column>
         </el-table>
-      </div>
+      </AppBox>
       <el-empty v-if="!loading && !groups.length" description="暂无字典数据" />
-    </div>
+    </AppBox>
 
     <!-- 新增/编辑弹窗 -->
     <el-dialog v-model="dialogVisible" :title="editing ? '编辑字典项' : '新增字典项'" width="480px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="字典类型" prop="type">
-          <el-select v-model="form.type" placeholder="选择或输入类型" filterable allow-create
-                     :disabled="editing" style="width: 100%">
+          <el-select
+            v-model="form.type"
+            placeholder="选择或输入类型"
+            filterable
+            allow-create
+            :disabled="editing"
+            style="width: 100%"
+          >
             <el-option v-for="t in typePresets" :key="t.value" :label="t.label" :value="t.value" />
           </el-select>
         </el-form-item>
@@ -57,7 +69,11 @@
           <el-input v-model="form.typeName" placeholder="如：所属行业 / 专业" />
         </el-form-item>
         <el-form-item label="键值 code" prop="code">
-          <el-input v-model="form.code" placeholder="英文键，如 internet_ecom" :disabled="editing" />
+          <el-input
+            v-model="form.code"
+            placeholder="英文键，如 internet_ecom"
+            :disabled="editing"
+          />
         </el-form-item>
         <el-form-item label="显示文本" prop="label">
           <el-input v-model="form.label" placeholder="下拉显示的文字" />
@@ -74,14 +90,14 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
-  </div>
+  </AppBox>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { Plus } from '@element-plus/icons-vue'
-import AdminNav from '@/components/admin/AdminNav.vue'
 import { getAdminDicts, createDict, updateDict, deleteDict } from '@/api/dict'
 import { useDictStore } from '@/stores/dict'
 
@@ -90,6 +106,47 @@ const dictStore = useDictStore()
 const loading = ref(false)
 const saving = ref(false)
 const list = ref([])
+const filters = ref({ keyword: '', type: '', isActive: '' })
+const filterFields = computed(() => [
+  {
+    key: 'type',
+    label: '字典类型',
+    options: [
+      ...new Map(
+        list.value.map((item) => [
+          item.type,
+          { value: item.type, label: item.typeName || item.type },
+        ]),
+      ).values(),
+    ],
+  },
+  {
+    key: 'isActive',
+    label: '启用状态',
+    options: [
+      { value: 1, label: '启用' },
+      { value: 0, label: '停用' },
+    ],
+  },
+])
+const filteredList = computed(() =>
+  list.value.filter((item) => {
+    const keyword = filters.value.keyword.trim().toLowerCase()
+    return (
+      (!keyword ||
+        [item.code, item.label, item.type, item.typeName].some((value) =>
+          String(value || '')
+            .toLowerCase()
+            .includes(keyword),
+        )) &&
+      (!filters.value.type || item.type === filters.value.type) &&
+      (filters.value.isActive === '' || item.isActive === filters.value.isActive)
+    )
+  }),
+)
+function resetFilters() {
+  filters.value = { keyword: '', type: '', isActive: '' }
+}
 
 const typePresets = [
   { value: 'industry', label: '所属行业' },
@@ -104,7 +161,7 @@ const typePresets = [
 // 按 type 分组展示
 const groups = computed(() => {
   const map = {}
-  for (const item of list.value) {
+  for (const item of filteredList.value) {
     if (!map[item.type]) map[item.type] = { type: item.type, typeName: item.typeName, items: [] }
     map[item.type].items.push(item)
   }
@@ -144,7 +201,15 @@ async function load() {
 
 function openCreate() {
   editing.value = false
-  Object.assign(form, { id: null, type: '', typeName: '', code: '', label: '', sort: 0, isActive: 1 })
+  Object.assign(form, {
+    id: null,
+    type: '',
+    typeName: '',
+    code: '',
+    label: '',
+    sort: 0,
+    isActive: 1,
+  })
   dialogVisible.value = true
 }
 
@@ -175,9 +240,7 @@ async function handleSave() {
       sort: form.sort,
       isActive: form.isActive,
     }
-    const res = editing.value
-      ? await updateDict(form.id, payload)
-      : await createDict(payload)
+    const res = editing.value ? await updateDict(form.id, payload) : await createDict(payload)
     if (res.code === 200) {
       ElMessage.success('保存成功')
       dialogVisible.value = false
@@ -191,9 +254,15 @@ async function handleSave() {
 
 async function handleDelete(row) {
   try {
-    await ElMessageBox.confirm(`确定删除「${row.label}」吗？删除后该选项将从各下拉中消失`, '删除确认', {
-      type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消',
-    })
+    await ElMessageBox.confirm(
+      `确定删除「${row.label}」吗？删除后该选项将从各下拉中消失`,
+      '删除确认',
+      {
+        type: 'warning',
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+      },
+    )
   } catch {
     return
   }
@@ -205,30 +274,6 @@ async function handleDelete(row) {
 </script>
 
 <style scoped>
-.dict-page {
-  min-height: 100vh;
-  background: var(--color-background);
-}
-
-.page-body {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 28px 24px;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 22px;
-  color: var(--color-text);
-}
-
 .tip-alert {
   margin-bottom: 16px;
 }

@@ -1,79 +1,80 @@
 <template>
-  <div class="resume-list-page">
+  <AppBox class="resume-list-page">
     <ApplicantNav />
-    <main class="workspace-shell">
-      <section class="studio-banner" aria-label="创建简历">
-        <div class="banner-copy">
-          <span class="banner-kicker">一份简历，无限可能</span>
-          <h1>让每一段经历，<br />都有被看见的力量。</h1>
-          <p>选择适合你的模板，用清晰的表达，呈现独特的自己。</p>
+    <AppBox as="main" class="workspace-shell">
+      <AppBox as="section" class="studio-banner" aria-label="创建简历">
+        <AppBox class="banner-copy">
+          <el-text class="component-text banner-kicker">一份简历，无限可能</el-text>
+          <AppHeading as="h1">让每一段经历，<AppBreak />都有被看见的力量。</AppHeading>
+          <el-text class="component-text" tag="p">选择适合你的模板，用清晰的表达，呈现独特的自己。</el-text>
           <el-button class="create-resume-btn" size="large" :icon="Plus" @click="openCreateDialog"
             >开始制作简历</el-button
           >
-        </div>
-        <div class="banner-art" aria-hidden="true">
-          <span class="banner-ring" />
-          <div class="banner-sheet sheet-shadow" />
-          <div class="banner-sheet">
-            <span class="sheet-caption">RESUME / 我的简历</span>
-            <span class="sheet-name">每一页，都是新的开始。</span>
-            <div class="sheet-rule" />
-            <span class="sheet-section">个人优势</span>
-            <i /><i /><i />
-            <span class="sheet-section">经历与成长</span>
-            <i /><i /><i />
-            <span class="sheet-bottom">YOUR STORY MATTERS.</span>
-          </div>
-          <span class="banner-seal">下一站<br /><b>更好的你</b></span>
-        </div>
-      </section>
+        </AppBox>
+        <AppBox class="banner-art" aria-hidden="true">
+          <el-text class="component-text banner-ring" />
+          <AppBox class="banner-sheet sheet-shadow" />
+          <AppBox class="banner-sheet">
+            <el-text class="component-text sheet-caption">RESUME / 我的简历</el-text>
+            <el-text class="component-text sheet-name">每一页，都是新的开始。</el-text>
+            <AppBox class="sheet-rule" />
+            <el-text class="component-text sheet-section">个人优势</el-text>
+            <el-text class="component-text" tag="i" /><el-text class="component-text" tag="i" /><el-text class="component-text" tag="i" />
+            <el-text class="component-text sheet-section">经历与成长</el-text>
+            <el-text class="component-text" tag="i" /><el-text class="component-text" tag="i" /><el-text class="component-text" tag="i" />
+            <el-text class="component-text sheet-bottom">YOUR STORY MATTERS.</el-text>
+          </AppBox>
+          <el-text class="component-text banner-seal">下一站<AppBreak /><el-text class="component-text" tag="b">更好的你</el-text></el-text>
+        </AppBox>
+      </AppBox>
 
-      <div class="workspace-layout">
-        <section class="resume-main" aria-labelledby="resume-library-title">
-          <div class="library-heading">
-            <div>
-              <h2 id="resume-library-title">
-                我的简历 <span>{{ store.total }}</span>
-              </h2>
-              <p>为不同的机会，准备不同的表达。</p>
-            </div>
+      <AppBox class="workspace-layout">
+        <AppBox as="section" class="resume-main" aria-labelledby="resume-library-title">
+          <AppBox class="library-heading">
+            <AppBox>
+              <AppHeading id="resume-library-title">
+                我的简历 <el-text class="component-text">{{ store.total }}</el-text>
+              </AppHeading>
+              <el-text class="component-text" tag="p">为不同的机会，准备不同的表达。</el-text>
+            </AppBox>
             <el-button :icon="Plus" @click="openCreateDialog">新建简历</el-button>
-          </div>
-          <div
+          </AppBox>
+          <AppBox
             v-loading="store.loading"
             class="content-area"
             aria-live="polite"
             :aria-busy="store.loading"
           >
-            <div v-if="!store.loading && store.list.length === 0" class="studio-empty">
-              <span class="empty-document"
+            <AppBox v-if="!store.loading && store.list.length === 0" class="studio-empty">
+              <el-text class="component-text empty-document"
                 ><el-icon><Document /></el-icon
-              ></span>
-              <h3>你的故事，值得一个好的开场</h3>
-              <p>从喜欢的模板开始，创建你的第一份简历。</p>
+              ></el-text>
+              <AppHeading as="h3">你的故事，值得一个好的开场</AppHeading>
+              <el-text class="component-text" tag="p">从喜欢的模板开始，创建你的第一份简历。</el-text>
               <el-button type="primary" :icon="Plus" @click="openCreateDialog"
                 >创建第一份简历</el-button
               >
-              <span class="empty-note">选择模板 → 填写经历 → 诊断优化 → 投递职位</span>
-            </div>
-            <div v-else class="resume-grid">
-              <article v-for="(r, index) in store.list" :key="r.id" class="resume-card">
-                <div class="card-top">
-                  <button
-                    class="template-preview"
+              <el-text class="component-text empty-note">选择模板 → 填写经历 → 诊断优化 → 投递职位</el-text>
+            </AppBox>
+            <AppBox v-else class="resume-grid">
+              <AppBox as="article" v-for="(r, index) in store.list" :key="r.id" class="resume-card">
+                <AppBox class="card-top">
+                  <el-button
+                    class="component-action template-preview"
                     :aria-label="'编辑简历：' + r.title"
                     @click="goEdit(r.id)"
                   >
-                    <span class="mini-paper" aria-hidden="true">
-                      <span class="mini-number">0{{ index + 1 }}</span>
-                      <span class="mini-title">{{ r.title }}</span>
-                      <span class="mini-rule" />
-                      <i /><i /><i /><b /><i /><i /><i />
-                    </span>
-                    <span class="preview-caption"
-                      >版式示意 · 点击编辑 <el-icon><Right /></el-icon
-                    ></span>
-                  </button>
+                    <el-image fit="cover" :data-image-source="templates.find(t => t.id === r.templateId).thumbnail" v-if="templates.find(t => t.id === r.templateId)?.thumbnail" class="resume-template-thumbnail" :src="templates.find(t => t.id === r.templateId).thumbnail" alt="" loading="lazy" />
+                    <el-text v-else class="component-text mini-paper" aria-hidden="true">
+                      <el-text class="component-text mini-number">0{{ index + 1 }}</el-text>
+                      <el-text class="component-text mini-title">{{ r.title }}</el-text>
+                      <el-text class="component-text mini-rule" />
+                      <el-text class="component-text" tag="i" /><el-text class="component-text" tag="i" /><el-text class="component-text" tag="i" /><el-text class="component-text" tag="b" /><el-text class="component-text" tag="i" /><el-text class="component-text" tag="i" /><el-text class="component-text" tag="i" />
+                    </el-text>
+                    <el-text class="component-text preview-caption"
+                      >模板示意 · 点击编辑 <el-icon><Right /></el-icon
+                    ></el-text>
+                  </el-button>
                   <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, r)">
                     <el-button
                       text
@@ -92,23 +93,23 @@
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
-                </div>
-                <div class="card-body">
-                  <h3 class="card-title">
-                    <button @click="goEdit(r.id)">{{ r.title }}</button>
-                  </h3>
-                  <div class="card-meta">
+                </AppBox>
+                <AppBox class="card-body">
+                  <AppHeading as="h3" class="card-title">
+                    <el-button class="component-action" @click="goEdit(r.id)">{{ r.title }}</el-button>
+                  </AppHeading>
+                  <AppBox class="card-meta">
                     <el-tag v-if="r.isTop" size="small" type="warning">已置顶</el-tag>
                     <el-tag size="small" effect="plain">{{ r.templateName || '未选模板' }}</el-tag>
-                    <span v-if="r.targetJob" class="target-job">{{ r.targetJob }}</span>
-                  </div>
-                </div>
-                <div class="card-footer">
-                  <el-icon><Clock /></el-icon><span>更新于 {{ formatTime(r.updateTime) }}</span>
-                </div>
-              </article>
-            </div>
-            <div v-if="store.total > store.pageSize" class="pagination-wrap">
+                    <el-text v-if="r.targetJob" class="component-text target-job">{{ r.targetJob }}</el-text>
+                  </AppBox>
+                </AppBox>
+                <AppBox class="card-footer">
+                  <el-icon><Clock /></el-icon><el-text class="component-text">更新于 {{ formatTime(r.updateTime) }}</el-text>
+                </AppBox>
+              </AppBox>
+            </AppBox>
+            <AppBox v-if="store.total > store.pageSize" class="pagination-wrap">
               <el-pagination
                 v-model:current-page="store.page"
                 :page-size="store.pageSize"
@@ -116,20 +117,20 @@
                 layout="prev, pager, next"
                 @current-change="store.fetchResumes()"
               />
-            </div>
-          </div>
-        </section>
-      </div>
-      <footer class="workspace-footer">
-        <span>ResumePlus · 为每一个新的开始</span><span>YOUR STORY. YOUR NEXT STEP.</span>
-      </footer>
-    </main>
+            </AppBox>
+          </AppBox>
+        </AppBox>
+      </AppBox>
+      <AppBox as="footer" class="workspace-footer">
+        <el-text class="component-text">ResumePlus · 为每一个新的开始</el-text><el-text class="component-text">YOUR STORY. YOUR NEXT STEP.</el-text>
+      </AppBox>
+    </AppBox>
 
     <!-- 新建简历弹窗 -->
     <el-dialog
       v-model="createDialogVisible"
       title="新建简历"
-      width="min(580px, 92vw)"
+      width="min(960px, 96vw)"
       destroy-on-close
     >
       <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="80px">
@@ -143,31 +144,7 @@
         </el-form-item>
 
         <el-form-item label="选择模板" prop="templateId">
-          <div v-loading="templateLoading" class="template-picker">
-            <button
-              v-for="t in templates"
-              :key="t.id"
-              class="template-option"
-              type="button"
-              :disabled="isTemplateLocked(t)"
-              :aria-pressed="createForm.templateId === t.id"
-              :class="{ active: createForm.templateId === t.id, locked: isTemplateLocked(t) }"
-              @click="!isTemplateLocked(t) && (createForm.templateId = t.id)"
-            >
-              <div class="template-thumb">
-                <img v-if="t.thumbnail" :src="t.thumbnail" :alt="t.name" />
-                <span v-else class="thumb-placeholder">{{ t.name.slice(0, 1) }}</span>
-                <el-tag v-if="t.isPremium" class="premium-tag" size="small" type="warning"
-                  >VIP</el-tag
-                >
-                <span v-if="isTemplateLocked(t)" class="locked-mask"
-                  ><el-icon><Lock /></el-icon><span class="sr-only">会员专享</span></span
-                >
-              </div>
-              <div class="template-name">{{ t.name }}</div>
-              <div v-if="t.category" class="template-cat">{{ t.category }}</div>
-            </button>
-          </div>
+          <TemplatePicker v-model="createForm.templateId" v-loading="templateLoading" :templates="templates" :can-use-all="canUseAllTemplates" />
         </el-form-item>
       </el-form>
 
@@ -176,7 +153,7 @@
         <el-button type="primary" :loading="creating" @click="handleCreate">创建</el-button>
       </template>
     </el-dialog>
-  </div>
+  </AppBox>
 </template>
 
 <script setup>
@@ -189,13 +166,13 @@ import {
   Document,
   Clock,
   Right,
-  Lock,
 } from '@element-plus/icons-vue'
 import { useResumeStore } from '@/stores/resume'
 import { useAuthStore } from '@/stores/auth'
 import { getTemplates } from '@/api/template'
 import { getMyPrivilege } from '@/api/pay'
 import ApplicantNav from '@/components/applicant/ApplicantNav.vue'
+import TemplatePicker from '@/components/resume/TemplatePicker.vue'
 
 const router = useRouter()
 const store = useResumeStore()
@@ -587,6 +564,12 @@ loadPrivilege()
   box-shadow: 0 4px 12px #183d3610;
   text-align: left;
   transition: transform var(--duration-fast);
+}
+.resume-template-thumbnail {
+  width: 150px;
+  height: auto;
+  display: block;
+  box-shadow: 0 4px 12px #183d3610;
 }
 .template-preview:hover .mini-paper {
   transform: translateY(-4px);

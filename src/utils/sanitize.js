@@ -55,3 +55,22 @@ export function hasRichText(html) {
   template.innerHTML = sanitizeHtml(html)
   return Boolean(template.content.textContent.replace(/[\s\u200B-\u200D\uFEFF]/g, ''))
 }
+
+// Display-only normalization. Editing retains empty blocks for the caret;
+// printed documents must not turn them into empty bullets or page gaps.
+export function resumeHtml(html) {
+  const template = document.createElement('template')
+  template.innerHTML = sanitizeHtml(html)
+  const meaningful = node => Boolean(node.textContent.replace(/[\s\u200B-\u200D\uFEFF]/g, ''))
+  for (const item of [...template.content.querySelectorAll('li')].reverse()) {
+    if (!meaningful(item)) item.remove()
+  }
+  for (const list of [...template.content.querySelectorAll('ul,ol')].reverse()) {
+    if (!meaningful(list)) list.remove()
+  }
+  for (const container of [...template.content.querySelectorAll('div,blockquote,li'), template.content]) {
+    while (container.firstElementChild?.matches('p,div') && !meaningful(container.firstElementChild)) container.firstElementChild.remove()
+    while (container.lastElementChild?.matches('p,div') && !meaningful(container.lastElementChild)) container.lastElementChild.remove()
+  }
+  return template.innerHTML
+}

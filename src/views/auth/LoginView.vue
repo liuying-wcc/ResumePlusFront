@@ -1,8 +1,8 @@
 <template>
   <AuthShell>
-    <p class="auth-heading-kicker">WELCOME BACK</p>
-    <h2 class="auth-title">欢迎回来</h2>
-    <p class="auth-subtitle">登录你的工作台，继续书写职业故事。</p>
+    <el-text tag="p" class="component-text auth-heading-kicker">WELCOME BACK</el-text>
+    <AppHeading class="auth-title">欢迎回来</AppHeading>
+    <el-text tag="p" class="component-text auth-subtitle">登录你的工作台，继续书写职业故事。</el-text>
 
     <el-form
       ref="formRef"
@@ -31,35 +31,39 @@
         />
       </el-form-item>
       <el-form-item label="图形验证码" prop="captchaCode">
-        <div class="captcha-row">
+        <AppBox class="captcha-row">
           <el-input
             v-model="form.captchaCode"
             placeholder="请输入验证码"
             maxlength="4"
             autocomplete="off"
           />
-          <button
+          <el-button
             v-if="captchaImage"
-            class="captcha-refresh"
-            type="button"
+            class="component-action captcha-refresh"
+            native-type="button"
             aria-label="刷新图形验证码"
-            title="点击刷新验证码"
+            :disabled="captchaLoading || loading"
+            :aria-busy="captchaLoading"
+            :title="captchaLoading ? '验证码加载中…' : '点击刷新验证码'"
             @click="loadCaptcha"
           >
-            <img :src="captchaImage" class="captcha-img" alt="图形验证码" />
-          </button>
-          <el-button v-else plain @click="loadCaptcha">获取验证码</el-button>
-        </div>
+            <el-image fit="cover" :data-image-source="captchaImage" :src="captchaImage" class="captcha-img" alt="图形验证码" />
+          </el-button>
+          <el-button v-else plain :loading="captchaLoading" :disabled="loading" @click="loadCaptcha">
+            获取验证码
+          </el-button>
+        </AppBox>
       </el-form-item>
-      <el-button class="auth-submit" type="primary" native-type="submit" :loading="loading">
+      <el-button class="auth-submit" type="primary" native-type="submit" :loading="loading" :disabled="captchaLoading">
         {{ loading ? '登录中…' : '登录工作台' }}
         <el-icon v-if="!loading"><Right /></el-icon>
       </el-button>
     </el-form>
-    <div class="auth-switch">
-      <span>还没有账号？</span>
+    <AppBox class="auth-switch">
+      <el-text class="component-text">还没有账号？</el-text>
       <RouterLink to="/auth/register">免费创建账号 ↗</RouterLink>
-    </div>
+    </AppBox>
   </AuthShell>
 </template>
 
@@ -77,6 +81,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 const formRef = ref(null)
 const loading = ref(false)
+const captchaLoading = ref(false)
 const captchaKey = ref('')
 const captchaImage = ref('')
 
@@ -94,22 +99,28 @@ const rules = {
 
 // 加载验证码
 async function loadCaptcha() {
+  if (captchaLoading.value) return
+  captchaLoading.value = true
   try {
-    const res = await getCaptcha()
+    const res = await getCaptcha(captchaKey.value)
     if (res.code === 200) {
       captchaKey.value = res.data.captchaKey
       captchaImage.value = res.data.captchaImage
+      form.captchaCode = ''
+      formRef.value?.clearValidate('captchaCode')
     }
   } catch {
-    ElMessage.error('验证码加载失败')
+    ElMessage.error('验证码加载失败，请点击重试')
+  } finally {
+    captchaLoading.value = false
   }
 }
 
 // 登录
 async function handleLogin() {
-  if (loading.value) return
+  if (loading.value || captchaLoading.value) return
   const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) return
+  if (!valid || loading.value || captchaLoading.value) return
 
   loading.value = true
   try {
@@ -126,10 +137,10 @@ async function handleLogin() {
       router.push('/')
     } else {
       ElMessage.error(res.message)
-      loadCaptcha() // 刷新验证码
+      await loadCaptcha() // 刷新验证码
     }
   } catch {
-    loadCaptcha()
+    await loadCaptcha()
   } finally {
     loading.value = false
   }

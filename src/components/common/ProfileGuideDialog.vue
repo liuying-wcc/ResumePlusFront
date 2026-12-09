@@ -6,9 +6,9 @@
     append-to-body
     :close-on-click-modal="false"
   >
-    <p class="guide-desc">
+    <el-text tag="p" class="component-text guide-desc">
       完善个人资料，让招聘方更了解你。也可以稍后在右上角头像处随时补全。
-    </p>
+    </el-text>
     <ProfileForm v-if="visible" @saved="handleDone" />
     <template #footer>
       <el-button @click="handleDone">暂不完善</el-button>

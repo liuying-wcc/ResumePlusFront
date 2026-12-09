@@ -1,15 +1,15 @@
 <template>
-  <div class="profile-page">
+  <AppBox class="profile-page">
     <ApplicantNav v-if="isApplicant" />
     <RecruiterNav v-else />
 
-    <div class="profile-body">
-      <div class="profile-card">
-        <h3 class="card-title">个人中心</h3>
+    <AppBox class="profile-body">
+      <AppBox class="profile-card">
+        <AppHeading as="h3" class="card-title">个人中心</AppHeading>
         <ProfileForm />
-      </div>
-    </div>
-  </div>
+      </AppBox>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>

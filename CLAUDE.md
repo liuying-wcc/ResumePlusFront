@@ -6,11 +6,11 @@ Vue、Vite、Element Plus、Pinia、Vue Router 与 Axios；Node 版本以 packag
 
 - [README](README.md)：安装、构建、API 代理及部署。
 - [页面与交互](docs/页面与交互.md)：页面索引、操作映射、前端结构和视觉。
-- 组合工作区 [API](../ResumePlus/docs/API.md) 与 [架构](../ResumePlus/docs/后端架构.md)：合同与唯一问题清单。
+- 组合工作区 [架构](../ResumePlus/docs/后端架构.md)：系统机制与唯一问题清单。
 
 ## 变更约定
 
-- 新增页面或操作只补页面文档对应表格；请求/响应合同改变才改 API。
+- 新增页面或操作只补页面文档对应表格；请求/响应变化影响页面行为时同步相关说明。
 - 本地交互、网络请求、模拟实现和未接入功能明确区分。
 - 同时检查 HTTP 状态与 JSON 业务 code；不要假设所有业务错误都由拦截器提示。
 - 请求前缀和代理以 src/api/config.js、vite.config.js 及环境配置为准，不在说明文件复制第二套配置。

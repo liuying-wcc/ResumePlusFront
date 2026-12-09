@@ -5,11 +5,13 @@ import 'element-plus/dist/index.css'
 import './assets/main.css'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 
+import BaseComponents from './components/base'
 import App from './App.vue'
 import router from './router'
 
 const app = createApp(App)
 
+app.use(BaseComponents)
 app.use(createPinia())
 app.use(router)
 app.use(ElementPlus, { locale: zhCn })

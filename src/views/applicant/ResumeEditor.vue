@@ -1,12 +1,12 @@
 <template>
-  <div class="editor-page">
+  <AppBox class="editor-page">
     <ToolBar />
 
-    <div v-loading="store.loading" class="editor-body">
+    <AppBox v-loading="store.loading" class="editor-body">
       <ModulePanel class="editor-left" />
       <PreviewCanvas class="editor-right" />
-    </div>
-  </div>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>
@@ -25,7 +25,7 @@ let metaTimer = null
 
 // 模块内容变化 → 防抖 500ms 自动保存有改动的模块
 watch(
-  () => store.modules,
+  () => store.content,
   () => {
     if (!store.hydrated) return
     clearTimeout(moduleTimer)

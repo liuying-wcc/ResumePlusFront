@@ -1,30 +1,28 @@
 <template>
   <ResumeRender
+    ref="renderer"
     v-if="data"
-    :basic="modules['1'] || {}"
-    :work="modules['2']?.items || []"
-    :edu="modules['3']?.items || []"
-    :education-honors="modules['3']?.honors || ''"
-    :project="modules['4']?.items || []"
-    :skill="modules['5']?.items || []"
-    :custom="modules['6']?.items || []"
+    v-bind="previewData"
     :template-config="data.templateConfig"
   />
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { readContent, contentProps } from '@/templates/content'
 import ResumeRender from '@/components/share/ResumeRender.vue'
 
 const data = ref(null)
-const modules = computed(() => data.value?.modules || {})
+const previewData = computed(() =>
+  contentProps(readContent(data.value?.modules || {}, data.value?.templateConfig?.sectionOrder)),
+)
+const renderer = ref(null)
 
 // 数据仅由后端在独立的 Playwright 页面中注入，不通过公开接口读取简历。
 window.__renderResume = async (payload) => {
   data.value = payload
   await nextTick()
-  await document.fonts.ready
-  await Promise.all(Array.from(document.images, (image) => image.decode()))
+  await renderer.value.whenReady()
 }
 
 onBeforeUnmount(() => {
@@ -39,6 +37,10 @@ onBeforeUnmount(() => {
 }
 
 @media print {
+  #vue-inspector-container,
+  #__vue-devtools-container__ {
+    display: none !important;
+  }
   html,
   body,
   #app {

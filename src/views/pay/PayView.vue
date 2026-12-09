@@ -1,40 +1,40 @@
 <template>
-  <div class="pay-page">
+  <AppBox class="pay-page">
     <ApplicantNav v-if="isApplicant" />
     <RecruiterNav v-else />
 
-    <div class="page-body">
+    <AppBox class="page-body">
       <!-- 我的权益 -->
-      <div v-if="privilege?.isVip" class="vip-banner">
-        <div class="vip-info">
-          <span class="vip-badge">已开通 {{ isApplicant ? '会员' : '企业版' }}</span>
-          <span v-if="privilege.aiCredits !== undefined" class="vip-credit">AI 额度：{{ privilege.aiCredits }}</span>
-          <span class="vip-expire">有效期至 {{ formatTime(privilege.expireTime) }}</span>
-        </div>
-      </div>
-      <div v-else class="vip-banner vip-none">
-        <span>您还不是会员，开通后可解锁更多权益</span>
-      </div>
+      <AppBox v-if="privilege?.isVip" class="vip-banner">
+        <AppBox class="vip-info">
+          <el-text class="component-text vip-badge">已开通 {{ isApplicant ? '会员' : '企业版' }}</el-text>
+          <el-text v-if="privilege.aiCredits !== undefined" class="component-text vip-credit">AI 额度：{{ privilege.aiCredits }}</el-text>
+          <el-text class="component-text vip-expire">有效期至 {{ formatTime(privilege.expireTime) }}</el-text>
+        </AppBox>
+      </AppBox>
+      <AppBox v-else class="vip-banner vip-none">
+        <el-text class="component-text">您还不是会员，开通后可解锁更多权益</el-text>
+      </AppBox>
 
-      <h2 class="page-title">选择套餐</h2>
-      <div v-loading="loading" class="product-grid">
-        <div v-for="p in products" :key="p.id" class="product-card">
-          <div class="product-name">{{ p.name }}</div>
-          <div class="product-price">
-            <span class="currency">¥</span><span class="amount">{{ p.actualPrice }}</span>
-            <span class="original">¥{{ p.originalPrice }}</span>
-          </div>
-          <div class="product-duration">{{ p.durationDays }} 天</div>
-          <div class="product-benefits">
-            <div v-for="b in benefits(p)" :key="b" class="benefit">✓ {{ b }}</div>
-          </div>
+      <AppHeading class="page-title">选择套餐</AppHeading>
+      <AppBox v-loading="loading" class="product-grid">
+        <AppBox v-for="p in products" :key="p.id" class="product-card">
+          <AppBox class="product-name">{{ p.name }}</AppBox>
+          <AppBox class="product-price">
+            <el-text class="component-text currency">¥</el-text><el-text class="component-text amount">{{ p.actualPrice }}</el-text>
+            <el-text class="component-text original">¥{{ p.originalPrice }}</el-text>
+          </AppBox>
+          <AppBox class="product-duration">{{ p.durationDays }} 天</AppBox>
+          <AppBox class="product-benefits">
+            <AppBox v-for="b in benefits(p)" :key="b" class="benefit">✓ {{ b }}</AppBox>
+          </AppBox>
           <el-button type="primary" class="buy-btn" :loading="buyingId === p.id" @click="handleBuy(p)">
             立即购买
           </el-button>
-        </div>
-      </div>
+        </AppBox>
+      </AppBox>
 
-      <h2 class="page-title">我的订单</h2>
+      <AppHeading class="page-title">我的订单</AppHeading>
       <el-table v-loading="orderLoading" :data="orders" empty-text="暂无订单" size="small">
         <el-table-column prop="orderNo" label="订单号" min-width="160" />
         <el-table-column prop="productName" label="套餐" min-width="120" />
@@ -52,8 +52,8 @@
           <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
         </el-table-column>
       </el-table>
-    </div>
-  </div>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>

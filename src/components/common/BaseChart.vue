@@ -1,5 +1,5 @@
 <template>
-  <div ref="el" class="base-chart" :style="{ height }"></div>
+  <AppBox ref="el" class="base-chart" :style="{ height }"></AppBox>
 </template>
 
 <script setup>

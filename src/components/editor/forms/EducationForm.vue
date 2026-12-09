@@ -1,16 +1,16 @@
 <template>
-  <div class="module-form">
-    <div v-for="(item, idx) in items" :key="idx" class="entry-card">
-      <div class="entry-header">
-        <span v-if="item.school?.trim()" class="entry-label">{{ item.school }}</span>
+  <AppBox class="module-form">
+    <AppBox v-for="(item, idx) in items" :key="idx" class="entry-card">
+      <AppBox class="entry-header">
+        <el-text v-if="item.school?.trim()" class="component-text entry-label">{{ item.school }}</el-text>
         <el-button text type="danger" @click="removeItem(idx)">删除</el-button>
-      </div>
+      </AppBox>
 
       <el-form label-position="top">
         <el-form-item label="学校名称">
           <el-input v-model="item.school" placeholder="学校名称" />
         </el-form-item>
-        <div class="education-details">
+        <AppBox class="education-details">
           <el-form-item label="专业" class="major-field">
             <el-input v-model="item.major" placeholder="专业名称" />
           </el-form-item>
@@ -24,34 +24,30 @@
               <el-option v-for="d in studyOptions" :key="d.code" :label="d.label" :value="d.label" />
             </el-select>
           </el-form-item>
-        </div>
+        </AppBox>
         <el-form-item label="在读时间">
-          <div class="date-row">
+          <AppBox class="date-row">
             <el-date-picker
               v-model="item.startDate"
               type="month"
               value-format="YYYY-MM"
               placeholder="入学时间"
             />
-            <span class="date-sep">至</span>
+            <el-text class="component-text date-sep">至</el-text>
             <el-date-picker
               v-model="item.endDate"
               type="month"
               value-format="YYYY-MM"
               placeholder="毕业时间"
             />
-          </div>
+          </AppBox>
         </el-form-item>
       </el-form>
-    </div>
+    </AppBox>
 
     <el-button class="add-entry" :icon="Plus" @click="addItem">添加教育经历</el-button>
-    <el-form label-position="top" class="education-honors">
-      <el-form-item label="荣誉奖项">
-        <RichTextEditor v-model="education.honors" placeholder="荣誉奖项" />
-      </el-form-item>
-    </el-form>
-  </div>
+
+  </AppBox>
 </template>
 
 <script setup>
@@ -59,12 +55,10 @@ import { computed, onMounted } from 'vue'
 import { Plus } from '@element-plus/icons-vue'
 import { useEditorStore } from '@/stores/editor'
 import { useDictStore } from '@/stores/dict'
-import RichTextEditor from '@/components/editor/RichTextEditor.vue'
 
 const store = useEditorStore()
 const dictStore = useDictStore()
 const items = computed(() => store.modules['3']?.items || [])
-const education = computed(() => store.modules['3'] || {})
 
 const studyOptions = computed(() => dictStore.dictOptions('study_type'))
 const degreeOptions = computed(() => dictStore.dictOptions('degree'))
@@ -154,7 +148,4 @@ function removeItem(idx) {
   border-style: dashed;
 }
 
-.education-honors {
-  margin-top: 24px;
-}
 </style>

@@ -16,5 +16,5 @@ export function createShare(resumeId, data) {
  * @returns {Promise<{code:number, data:{title:string, modules:object, templateConfig:object}}>}
  */
 export function queryShare(data) {
-  return request.post('/share/query', data)
+  return request.post('/share/query', data, { errorMode: 'inline' })
 }

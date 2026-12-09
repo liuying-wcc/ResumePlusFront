@@ -1,5 +1,5 @@
 <template>
-  <div class="kw-wrap">
+  <AppBox class="kw-wrap">
     <el-input
       :model-value="modelValue"
       :type="type"
@@ -10,16 +10,16 @@
       @focus="show = true"
       @blur="hide"
     />
-    <div v-if="show && visible.length" class="kw-pop">
-      <span
+    <AppBox v-if="show && visible.length" class="kw-pop">
+      <el-text
         v-for="k in visible"
         :key="k"
         class="kw-chip"
         @mousedown.prevent
         @click="pick(k)"
-      >{{ k }}</span>
-    </div>
-  </div>
+      >{{ k }}</el-text>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>

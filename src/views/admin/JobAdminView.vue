@@ -1,21 +1,38 @@
 <template>
-  <div class="admin-page">
-    <AdminNav />
+  <AppBox class="admin-content">
+    <AppBox class="page-body">
+      <AppBox class="page-header">
+        <AppBox>
+          <AppHeading as="h1" class="page-title">职位管理</AppHeading>
+          <el-text tag="p" class="component-text page-description">查看全站招聘职位，按招聘状态与职位类型快速定位。</el-text>
+        </AppBox>
+      </AppBox>
 
-    <div class="page-body">
-      <div class="page-header">
-        <h2 class="page-title">职位管理</h2>
-        <el-input v-model="keyword" placeholder="搜索职位" clearable style="width: 220px" @keyup.enter="load" @clear="load" />
-      </div>
+      <AdminFilterBar
+        v-model="filters"
+        :fields="filterFields"
+        search-label="职位名称"
+        placeholder="搜索职位名称"
+        @search="search"
+        @reset="reset"
+      />
+      <el-text tag="p" class="component-text admin-result-count" role="status">共 {{ total }} 条记录</el-text>
 
       <el-table v-loading="loading" :data="list" empty-text="暂无职位">
         <el-table-column prop="id" label="ID" width="70" />
         <el-table-column prop="title" label="职位名称" min-width="140" />
+        <el-table-column label="职位类型" width="110"
+          ><template #default="{ row }">{{
+            { 1: '应届生', 2: '社招', 3: '实习', 4: '兼职', 5: '海外' }[row.jobType] || '-'
+          }}</template></el-table-column
+        >
         <el-table-column prop="companyName" label="企业" min-width="140" />
         <el-table-column prop="salaryRange" label="薪资" width="110" />
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
+            <el-tag :type="statusTagType(row.status)" size="small">{{
+              statusText(row.status)
+            }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="更新时间" width="160">
@@ -30,40 +47,54 @@
         </el-table-column>
       </el-table>
 
-      <div v-if="total > pageSize" class="pagination-wrap">
-        <el-pagination v-model:current-page="page" :page-size="pageSize" :total="total" layout="prev, pager, next" @current-change="load" />
-      </div>
-    </div>
-  </div>
+      <AppBox v-if="total > pageSize" class="pagination-wrap">
+        <el-pagination
+          v-model:current-page="page"
+          :page-size="pageSize"
+          :total="total"
+          layout="prev, pager, next"
+          @current-change="load"
+        />
+      </AppBox>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
+import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
+import { useAdminList } from '@/composables/useAdminList'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import AdminNav from '@/components/admin/AdminNav.vue'
 import { getAdminJobs, updateAdminJobStatus } from '@/api/admin'
 
-const list = ref([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
-const loading = ref(false)
-const keyword = ref('')
+const { filters, list, total, page, pageSize, loading, load, search, reset } = useAdminList(
+  getAdminJobs,
+  { keyword: '', status: '', jobType: '' },
+)
+const filterFields = [
+  {
+    key: 'status',
+    label: '职位状态',
+    options: [
+      { value: 1, label: '招聘中' },
+      { value: 0, label: '已下架' },
+      { value: 2, label: '已暂停' },
+    ],
+  },
+  {
+    key: 'jobType',
+    label: '职位类型',
+    options: [
+      { value: 1, label: '应届生' },
+      { value: 2, label: '社招' },
+      { value: 3, label: '实习' },
+      { value: 4, label: '兼职' },
+      { value: 5, label: '海外' },
+    ],
+  },
+]
 
 onMounted(load)
-
-async function load() {
-  loading.value = true
-  try {
-    const res = await getAdminJobs({ keyword: keyword.value || undefined, page: page.value, size: pageSize.value })
-    if (res.code === 200) {
-      list.value = res.data.records
-      total.value = res.data.total
-    }
-  } finally {
-    loading.value = false
-  }
-}
 
 function statusText(s) {
   return { 0: '已下架', 1: '招聘中', 2: '已暂停' }[s] || '-'
@@ -76,7 +107,11 @@ function statusTagType(s) {
 async function toggle(row) {
   const next = row.status === 1 ? 0 : 1
   try {
-    await ElMessageBox.confirm(`确定${next === 0 ? '下架' : '恢复'}职位「${row.title}」吗？`, '确认操作', { type: 'warning' })
+    await ElMessageBox.confirm(
+      `确定${next === 0 ? '下架' : '恢复'}职位「${row.title}」吗？`,
+      '确认操作',
+      { type: 'warning' },
+    )
   } catch {
     return
   }
@@ -90,37 +125,3 @@ function formatTime(t) {
   return String(t).replace('T', ' ').slice(0, 16)
 }
 </script>
-
-<style scoped>
-.admin-page {
-  min-height: 100vh;
-  background: var(--color-background);
-}
-
-.page-body {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 24px;
-  background: #fff;
-  border-radius: 8px;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 22px;
-  color: var(--color-text);
-}
-
-.pagination-wrap {
-  display: flex;
-  justify-content: center;
-  margin-top: 16px;
-}
-</style>

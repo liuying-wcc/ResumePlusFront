@@ -1,20 +1,20 @@
 <template>
   <AuthShell>
-    <p class="auth-heading-kicker">START YOUR STORY</p>
-    <h2 class="auth-title">开启你的下一章</h2>
-    <p class="auth-subtitle">创建一个账号，让每一次职业选择更从容。</p>
+    <el-text tag="p" class="component-text auth-heading-kicker">START YOUR STORY</el-text>
+    <AppHeading class="auth-title">开启你的下一章</AppHeading>
+    <el-text tag="p" class="component-text auth-subtitle">创建一个账号，让每一次职业选择更从容。</el-text>
 
     <el-radio-group v-model="form.userType" class="role-picker" aria-label="选择注册身份">
       <el-radio-button :value="1">我是求职者</el-radio-button>
       <el-radio-button :value="2">我是招聘者</el-radio-button>
     </el-radio-group>
-    <p class="role-tip">
+    <el-text tag="p" class="component-text role-tip">
       {{
         form.userType === 1
           ? '制作简历、获取诊断建议，发现心仪的职位'
           : '展示企业、发布职位，遇见合适的人才'
       }}
-    </p>
+    </el-text>
     <el-form
       ref="formRef"
       :model="form"
@@ -53,35 +53,39 @@
         />
       </el-form-item>
       <el-form-item label="图形验证码" prop="captchaCode">
-        <div class="captcha-row">
+        <AppBox class="captcha-row">
           <el-input
             v-model="form.captchaCode"
             placeholder="请输入验证码"
             maxlength="4"
             autocomplete="off"
           />
-          <button
+          <el-button
             v-if="captchaImage"
-            class="captcha-refresh"
-            type="button"
+            class="component-action captcha-refresh"
+            native-type="button"
             aria-label="刷新图形验证码"
-            title="点击刷新验证码"
+            :disabled="captchaLoading || loading"
+            :aria-busy="captchaLoading"
+            :title="captchaLoading ? '验证码加载中…' : '点击刷新验证码'"
             @click="loadCaptcha"
           >
-            <img :src="captchaImage" class="captcha-img" alt="图形验证码" />
-          </button>
-          <el-button v-else plain @click="loadCaptcha">获取验证码</el-button>
-        </div>
+            <el-image fit="cover" :data-image-source="captchaImage" :src="captchaImage" class="captcha-img" alt="图形验证码" />
+          </el-button>
+          <el-button v-else plain :loading="captchaLoading" :disabled="loading" @click="loadCaptcha">
+            获取验证码
+          </el-button>
+        </AppBox>
       </el-form-item>
-      <el-button class="auth-submit" type="primary" native-type="submit" :loading="loading">
+      <el-button class="auth-submit" type="primary" native-type="submit" :loading="loading" :disabled="captchaLoading">
         {{ loading ? '注册中…' : '创建账号' }}
         <el-icon v-if="!loading"><Right /></el-icon>
       </el-button>
     </el-form>
-    <div class="auth-switch">
-      <span>已经有账号了？</span>
+    <AppBox class="auth-switch">
+      <el-text class="component-text">已经有账号了？</el-text>
       <RouterLink to="/auth/login">前往登录 ↗</RouterLink>
-    </div>
+    </AppBox>
   </AuthShell>
 </template>
 
@@ -99,6 +103,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 const formRef = ref(null)
 const loading = ref(false)
+const captchaLoading = ref(false)
 const captchaKey = ref('')
 const captchaImage = ref('')
 
@@ -133,22 +138,28 @@ const rules = {
 
 // 加载验证码
 async function loadCaptcha() {
+  if (captchaLoading.value) return
+  captchaLoading.value = true
   try {
-    const res = await getCaptcha()
+    const res = await getCaptcha(captchaKey.value)
     if (res.code === 200) {
       captchaKey.value = res.data.captchaKey
       captchaImage.value = res.data.captchaImage
+      form.captchaCode = ''
+      formRef.value?.clearValidate('captchaCode')
     }
   } catch {
-    ElMessage.error('验证码加载失败')
+    ElMessage.error('验证码加载失败，请点击重试')
+  } finally {
+    captchaLoading.value = false
   }
 }
 
 // 注册（成功后自动登录）
 async function handleRegister() {
-  if (loading.value) return
+  if (loading.value || captchaLoading.value) return
   const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) return
+  if (!valid || loading.value || captchaLoading.value) return
 
   loading.value = true
   try {
@@ -169,10 +180,10 @@ async function handleRegister() {
       router.push('/')
     } else {
       ElMessage.error(res.message)
-      loadCaptcha() // 刷新验证码
+      await loadCaptcha() // 刷新验证码
     }
   } catch {
-    loadCaptcha()
+    await loadCaptcha()
   } finally {
     loading.value = false
   }

@@ -1,5 +1,5 @@
 <template>
-  <div class="score-gauge">
+  <AppBox class="score-gauge">
     <el-progress
       type="circle"
       :percentage="score"
@@ -8,13 +8,13 @@
       :color="scoreColor"
     >
       <template #default="{ percentage }">
-        <div class="gauge-inner">
-          <span class="gauge-score">{{ percentage }}</span>
-          <span class="gauge-unit">分</span>
-        </div>
+        <AppBox class="gauge-inner">
+          <el-text class="component-text gauge-score">{{ percentage }}</el-text>
+          <el-text class="component-text gauge-unit">分</el-text>
+        </AppBox>
       </template>
     </el-progress>
-  </div>
+  </AppBox>
 </template>
 
 <script setup>

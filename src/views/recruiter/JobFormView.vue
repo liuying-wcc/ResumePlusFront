@@ -1,19 +1,19 @@
 <template>
-  <div class="job-form-page">
+  <AppBox class="job-form-page">
     <RecruiterNav />
 
-    <div class="page-body">
-      <div class="page-header">
-        <h2 class="page-title">{{ isEdit ? '编辑职位' : '发布职位' }}</h2>
+    <AppBox class="page-body">
+      <AppBox class="page-header">
+        <AppHeading class="page-title">{{ isEdit ? '编辑职位' : '发布职位' }}</AppHeading>
         <el-button :icon="Back" @click="$router.push('/recruiter/jobs')">返回</el-button>
-      </div>
+      </AppBox>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="job-form">
         <el-form-item label="职位名称" prop="title">
           <el-input v-model="form.title" placeholder="例如：Java 开发工程师" maxlength="100" />
         </el-form-item>
 
-        <div class="form-row">
+        <AppBox class="form-row">
           <el-form-item label="职能分类" prop="category">
             <el-input v-model="form.category" placeholder="后端开发 / 产品经理..." />
           </el-form-item>
@@ -26,18 +26,18 @@
               <el-option :value="5" label="海外" />
             </el-select>
           </el-form-item>
-        </div>
+        </AppBox>
 
-        <div class="form-row">
+        <AppBox class="form-row">
           <el-form-item label="薪资范围">
             <el-input v-model="form.salaryRange" placeholder="15k-25k" />
           </el-form-item>
           <el-form-item label="工作城市">
             <el-input v-model="form.city" placeholder="北京 / 上海 / 远程..." />
           </el-form-item>
-        </div>
+        </AppBox>
 
-        <div class="form-row">
+        <AppBox class="form-row">
           <el-form-item label="经验要求">
             <el-input v-model="form.experienceYear" placeholder="1-3年 / 3-5年 / 不限" />
           </el-form-item>
@@ -46,7 +46,7 @@
               <el-option v-for="d in degreeOptions" :key="d.code" :label="d.label" :value="d.label" />
             </el-select>
           </el-form-item>
-        </div>
+        </AppBox>
 
         <el-form-item label="职位描述">
           <el-input
@@ -67,14 +67,14 @@
         </el-form-item>
       </el-form>
 
-      <div class="form-actions">
+      <AppBox class="form-actions">
         <el-button @click="$router.push('/recruiter/jobs')">取消</el-button>
         <el-button type="primary" :loading="saving" @click="handleSave">
           {{ isEdit ? '保存修改' : '发布职位' }}
         </el-button>
-      </div>
-    </div>
-  </div>
+      </AppBox>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>

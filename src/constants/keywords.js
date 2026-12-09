@@ -1,7 +1,6 @@
 /**
  * 输入框关键词提示词库（前端展示用提示，非存储值）
  * - position：职位名（求职意向 / 期望职位）
- * - skills：技术栈（技能模块）
  * - workDesc：工作描述常用动词（STAR 起手）
  * - highlight：业绩/项目亮点常用表述
  * - summary：自我评价常用短语
@@ -10,11 +9,6 @@ export const KEYWORD_LIB = {
   position: [
     'Java 开发工程师', '前端开发工程师', '后端开发工程师', '全栈开发工程师', '测试工程师',
     '算法工程师', '数据分析师', '运维工程师', '架构师', '产品经理', '项目经理', 'UI 设计师',
-  ],
-  skills: [
-    'Java', 'Spring Boot', 'Spring Cloud', 'MySQL', 'Redis', 'Kafka', 'MyBatis',
-    'Vue', 'React', 'JavaScript', 'TypeScript', 'Node.js', 'Python', 'Go',
-    'Docker', 'Kubernetes', 'Linux', 'Git', '微服务', '分布式', '高并发', 'Elasticsearch',
   ],
   workDesc: [
     '负责', '主导', '参与', '搭建', '设计', '开发', '优化', '重构', '支撑',

@@ -1,34 +1,72 @@
 <template>
-  <div class="module-panel">
-    <div class="panel-header">
-      <h3 class="panel-title">简历内容</h3>
-    </div>
-
-    <el-tabs v-model="activeTab" tab-position="left" class="module-tabs">
-      <el-tab-pane label="基本信息" name="basic">
-        <BasicInfoForm />
-      </el-tab-pane>
-      <el-tab-pane label="工作经历" name="work">
-        <WorkForm />
-      </el-tab-pane>
-      <el-tab-pane label="教育经历" name="edu">
-        <EducationForm />
-      </el-tab-pane>
-      <el-tab-pane label="项目经历" name="project">
-        <ProjectForm />
-      </el-tab-pane>
-      <el-tab-pane label="专业技能" name="skill">
-        <SkillForm />
-      </el-tab-pane>
-      <el-tab-pane label="自定义模块" name="custom">
-        <CustomForm />
+  <AppBox class="module-panel">
+    <AppBox class="panel-header">
+      <AppHeading as="h3" class="panel-title">简历内容</AppHeading>
+      <el-button :disabled="!store.hydrated || store.structuralBusy" @click="openAdd"
+        >＋添加模块</el-button
+      >
+    </AppBox>
+    <el-tabs v-model="store.activeModule" tab-position="left" class="module-tabs">
+      <el-tab-pane label="基本信息" name="basic"><BasicInfoForm /></el-tab-pane>
+      <el-tab-pane v-for="row in store.orderedContent" :key="row.id" :name="moduleTab(row)">
+        <template #label
+          ><el-text class="component-text module-label" :title="moduleTitle(row)">{{
+            moduleTitle(row)
+          }}</el-text></template
+        >
+        <CustomForm v-if="row.moduleType === 6" :module-id="row.id" />
+        <component v-else :is="forms[row.moduleType]" />
       </el-tab-pane>
     </el-tabs>
-  </div>
+    <el-dialog
+      v-model="addVisible"
+      title="添加模块"
+      width="min(440px, 94vw)"
+      :close-on-click-modal="false"
+      :close-on-press-escape="!store.structuralBusy"
+      :show-close="!store.structuralBusy"
+      @opened="nameInput?.focus()"
+    >
+      <el-form label-position="top" @submit.prevent="addModule">
+        <el-form-item label="模块名称" :error="nameError">
+          <el-input
+            ref="nameInput"
+            v-model="newTitle"
+            placeholder="输入模块名称，1至30个字符"
+            @keyup.enter="addModule"
+          />
+        </el-form-item>
+        <AppBox class="name-suggestions">
+          <el-button
+            v-for="title in KW.customTitle"
+            :key="title"
+            size="small"
+            @click="newTitle = title"
+            >{{ title }}</el-button
+          >
+        </AppBox>
+      </el-form>
+      <template #footer
+        ><el-button :disabled="store.structuralBusy" @click="addVisible = false">取消</el-button
+        ><el-button
+          type="primary"
+          :loading="store.structuralBusy"
+          :disabled="!validName"
+          @click="addModule"
+          >创建</el-button
+        ></template
+      >
+    </el-dialog>
+  </AppBox>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { KEYWORD_LIB as KW } from '@/constants/keywords'
+import { ElMessage } from 'element-plus'
+import { moduleTab, moduleTitle } from '@/templates/content'
+import { useEditorStore } from '@/stores/editor'
+import HonorsForm from './forms/HonorsForm.vue'
 import BasicInfoForm from './forms/BasicInfoForm.vue'
 import WorkForm from './forms/WorkForm.vue'
 import EducationForm from './forms/EducationForm.vue'
@@ -36,10 +74,44 @@ import ProjectForm from './forms/ProjectForm.vue'
 import SkillForm from './forms/SkillForm.vue'
 import CustomForm from './forms/CustomForm.vue'
 
-const activeTab = ref('basic')
+const store = useEditorStore()
+const forms = { 2: WorkForm, 3: EducationForm, 4: ProjectForm, 5: SkillForm, 8: HonorsForm }
+const addVisible = ref(false),
+  newTitle = ref(''),
+  nameInput = ref(null)
+const validName = computed(() => newTitle.value.trim() && [...newTitle.value.trim()].length <= 30)
+const nameError = computed(() => (newTitle.value && !validName.value ? '请输入1至30个字符' : ''))
+function openAdd() {
+  newTitle.value = ''
+  addVisible.value = true
+}
+async function addModule() {
+  if (!validName.value || store.structuralBusy) return
+  try {
+    await store.addCustom(newTitle.value)
+    addVisible.value = false
+  } catch (error) {
+    ElMessage.error(error.message || '创建失败')
+  }
+}
 </script>
 
 <style scoped>
+.name-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.name-suggestions :deep(.el-button) {
+  margin: 0;
+}
+.module-label {
+  display: block;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .module-panel {
   container-name: resume-form;
   container-type: inline-size;
@@ -71,15 +143,15 @@ const activeTab = ref('basic')
 
 .module-tabs :deep(.el-tabs__header.is-left) {
   flex: 0 0 144px;
-  height: auto;
-  align-self: flex-start;
+  height: 100%;
+  align-self: stretch;
   margin-right: 0;
   padding: 0 8px 0 12px;
 }
 
 .module-tabs :deep(.el-tabs__nav-wrap.is-left),
 .module-tabs :deep(.el-tabs__nav-scroll) {
-  height: auto;
+  height: 100%;
 }
 
 .module-tabs :deep(.el-tabs__nav-wrap.is-left) {

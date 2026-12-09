@@ -8,7 +8,7 @@
     class="profile-form"
   >
     <el-form-item label="头像">
-      <div class="avatar-row">
+      <AppBox class="avatar-row">
         <el-avatar :size="72" :src="form.avatar || undefined" :icon="UserFilled" />
         <el-upload
           :show-file-list="false"
@@ -17,11 +17,11 @@
         >
           <el-button size="small" :loading="uploading">更换头像</el-button>
         </el-upload>
-      </div>
+      </AppBox>
     </el-form-item>
 
     <el-form-item label="用户名">
-      <span class="user-name">{{ form.userName || '-' }}</span>
+      <el-text class="component-text user-name">{{ form.userName || '-' }}</el-text>
     </el-form-item>
 
     <el-form-item label="性别" prop="gender">
@@ -33,7 +33,7 @@
     </el-form-item>
 
     <el-form-item label="出生日期" prop="birthDate">
-      <div class="birth-row">
+      <AppBox class="birth-row">
         <el-date-picker
           v-model="form.birthDate"
           type="date"
@@ -43,8 +43,8 @@
           :clearable="true"
           style="width: 180px"
         />
-        <span v-if="age" class="age-tip">{{ age }} 岁</span>
-      </div>
+        <el-text v-if="age" class="component-text age-tip">{{ age }} 岁</el-text>
+      </AppBox>
     </el-form-item>
 
     <el-form-item label="手机号" prop="phone">

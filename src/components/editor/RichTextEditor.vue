@@ -1,24 +1,24 @@
 <template>
-  <div class="rich-editor">
-    <div class="rt-toolbar" role="toolbar" aria-label="文本格式">
-      <button
+  <AppBox class="rich-editor">
+    <AppBox class="rt-toolbar" role="toolbar" aria-label="文本格式">
+      <el-button
         v-for="tool in tools"
         :key="tool.command"
-        type="button"
-        class="rt-tool"
+        native-type="button"
+        class="component-action rt-tool"
         :data-command="tool.command"
         :aria-label="tool.label"
         :title="tool.label"
         @mousedown.prevent="rememberSelection"
         @click="exec(tool.command)"
       >
-        <span v-if="tool.text">{{ tool.text }}</span>
-        <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path :d="tool.path" />
-        </svg>
-      </button>
-    </div>
-    <div
+        <el-text class="component-text" v-if="tool.text">{{ tool.text }}</el-text>
+        <AppGraphic v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <AppGraphic as="path" :d="tool.path" />
+        </AppGraphic>
+      </el-button>
+    </AppBox>
+    <AppBox
       ref="editable"
       class="rt-editable rich-content"
       contenteditable="true"
@@ -32,13 +32,15 @@
       @mouseup="rememberSelection"
       @paste.prevent="onPaste"
       @drop.prevent
-    ></div>
-  </div>
+    ></AppBox>
+  </AppBox>
 </template>
 
 <script setup>
 import { ref, watch, onMounted } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import { sanitizeHtml, hasRichText } from '@/utils/sanitize'
+import { prepareRichTextPaste } from '@/utils/richTextClipboard'
 import '@/assets/rich-text.css'
 
 const props = defineProps({
@@ -93,11 +95,14 @@ function onInput() {
   rememberSelection()
 }
 
-function exec(command) {
+async function exec(command) {
   restoreSelection()
   if (command === 'createLink') {
-    const url = window.prompt('链接地址', 'https://')?.trim()
-    if (!url || !/^(https?:\/\/|mailto:|tel:)/i.test(url)) return
+    let url
+    try {
+      const result = await ElMessageBox.prompt('链接地址', '插入链接', { inputValue: 'https://', inputPattern: /^(https?:\/\/|mailto:|tel:)/i, inputErrorMessage: '请输入有效的链接地址' })
+      url = result.value.trim()
+    } catch { return }
     restoreSelection()
     document.execCommand(command, false, url)
   } else {
@@ -109,11 +114,9 @@ function exec(command) {
 function onPaste(event) {
   const html = event.clipboardData?.getData('text/html')
   const text = event.clipboardData?.getData('text/plain') || ''
-  if (html) {
-    document.execCommand('insertHTML', false, sanitizeHtml(html))
-  } else {
-    document.execCommand('insertText', false, text)
-  }
+  const paste = prepareRichTextPaste(html, text)
+  if (!paste.value) return
+  document.execCommand(paste.command, false, paste.value)
   onInput()
 }
 

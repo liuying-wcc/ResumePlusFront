@@ -1,104 +1,121 @@
 <template>
-  <nav class="admin-nav workspace-nav" aria-label="主导航">
-    <div class="nav-left">
-      <RouterLink class="brand" to="/admin/dashboard" aria-label="ResumePlus 首页"
-        ><BrandLogo /><span class="admin-label">管理后台</span></RouterLink
-      >
-      <el-button
-        text
-        :class="{ active: isActive('/admin/dashboard') }"
-        :aria-current="isActive('/admin/dashboard') ? 'page' : undefined"
-        @click="go('/admin/dashboard')"
-        >仪表盘</el-button
-      >
-      <el-button
-        v-if="can([0, 1])"
-        text
-        :class="{ active: isActive('/admin/users') }"
-        :aria-current="isActive('/admin/users') ? 'page' : undefined"
-        @click="go('/admin/users')"
-        >用户管理</el-button
-      >
-      <el-button
-        v-if="can([0, 2])"
-        text
-        :class="{ active: isActive('/admin/companies') }"
-        :aria-current="isActive('/admin/companies') ? 'page' : undefined"
-        @click="go('/admin/companies')"
-        >企业审核</el-button
-      >
-      <el-button
-        v-if="can([0, 2])"
-        text
-        :class="{ active: isActive('/admin/jobs') }"
-        :aria-current="isActive('/admin/jobs') ? 'page' : undefined"
-        @click="go('/admin/jobs')"
-        >职位管理</el-button
-      >
-      <el-button
-        v-if="can([0, 1])"
-        text
-        :class="{ active: isActive('/admin/templates') }"
-        :aria-current="isActive('/admin/templates') ? 'page' : undefined"
-        @click="go('/admin/templates')"
-        >模板管理</el-button
-      >
-      <el-button
-        v-if="can([0, 1])"
-        text
-        :class="{ active: isActive('/admin/dicts') }"
-        :aria-current="isActive('/admin/dicts') ? 'page' : undefined"
-        @click="go('/admin/dicts')"
-        >字典管理</el-button
-      >
-      <el-button
-        v-if="can([0])"
-        text
-        :class="{ active: isActive('/admin/admins') }"
-        :aria-current="isActive('/admin/admins') ? 'page' : undefined"
-        @click="go('/admin/admins')"
-        >管理员管理</el-button
-      >
-    </div>
-    <div class="nav-right">
-      <el-button text :icon="SwitchButton" @click="handleLogout">退出</el-button>
-    </div>
-  </nav>
+  <AppBox class="admin-workspace">
+    <el-link :underline="false" class="admin-skip" href="#admin-main">跳至主要内容</el-link>
+    <AppBox as="header" class="admin-header">
+      <RouterLink class="admin-brand" to="/admin/dashboard" aria-label="ResumePlus 首页"
+        ><BrandLogo
+      /></RouterLink>
+      <AppBox class="admin-header-actions">
+        <RouterLink
+          class="admin-account"
+          to="/admin/profile"
+          :aria-current="route.path === '/admin/profile' ? 'page' : undefined"
+        >
+          <el-avatar
+            :size="36"
+            :src="authStore.userInfo?.avatar || undefined"
+            :icon="UserFilled"
+            aria-hidden="true"
+          />
+          <el-text class="component-text admin-account-copy"
+            ><el-text class="component-text" tag="strong">{{ authStore.userInfo?.userName || '管理员' }}</el-text
+            ><el-text class="component-text" tag="small">{{ roleName }}</el-text></el-text
+          >
+          <el-text class="component-text admin-profile-label">个人信息</el-text>
+          <el-icon aria-hidden="true"><ArrowRight /></el-icon>
+        </RouterLink>
+        <el-button text :icon="SwitchButton" :loading="loggingOut" @click="handleLogout"
+          >退出</el-button
+        >
+      </AppBox>
+    </AppBox>
+    <AppBox as="aside" class="admin-sidebar">
+      <AppBox class="admin-menu-heading">工作空间</AppBox>
+      <AppBox as="nav" aria-label="后台功能菜单">
+        <RouterLink
+          v-for="item in visibleMenus"
+          :key="item.path"
+          :to="item.path"
+          class="admin-menu-link"
+          :class="{ active: route.path === item.path }"
+          :aria-current="route.path === item.path ? 'page' : undefined"
+        >
+          <el-icon aria-hidden="true"><component :is="item.icon" /></el-icon
+          ><el-text class="component-text">{{ item.label }}</el-text>
+          <el-text v-if="route.path === item.path" class="component-text admin-menu-indicator" aria-hidden="true" />
+        </RouterLink>
+      </AppBox>
+      <AppBox class="admin-sidebar-account">
+        <el-icon aria-hidden="true"><Lock /></el-icon><el-text class="component-text">{{ roleName }}</el-text>
+      </AppBox>
+    </AppBox>
+    <AppBox as="main" id="admin-main" ref="mainRef" class="admin-main" tabindex="-1"><RouterView /></AppBox>
+  </AppBox>
 </template>
 
 <script setup>
-import BrandLogo from '@/components/common/BrandLogo.vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { SwitchButton } from '@element-plus/icons-vue'
+import {
+  ArrowRight,
+  SwitchButton,
+  UserFilled,
+  Odometer,
+  User,
+  OfficeBuilding,
+  Suitcase,
+  Document,
+  Collection,
+  Avatar,
+  Lock,
+} from '@element-plus/icons-vue'
+import BrandLogo from '@/components/common/BrandLogo.vue'
 import { useAuthStore } from '@/stores/auth'
 import { logout as logoutApi } from '@/api/auth'
+import '@/assets/admin.css'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
-
-function isActive(path) {
-  return route.path.startsWith(path)
-}
-
-function go(path) {
-  router.push(path)
-}
-
-/** 当前管理员职能是否在允许列表内（0=超级恒放行） */
-function can(roles) {
-  const type = authStore.userInfo?.adminType
-  if (type === 0) return true
-  return roles.includes(type)
-}
+const mainRef = ref(null)
+const loggingOut = ref(false)
+const roleName = computed(
+  () =>
+    ({ 0: '超级管理员', 1: '内容运营', 2: '审核专员', 3: '数据分析师' })[
+      authStore.userInfo?.adminType
+    ] || '管理员',
+)
+const menus = [
+  { path: '/admin/dashboard', label: '仪表盘', icon: Odometer, roles: [0, 1, 2, 3] },
+  { path: '/admin/users', label: '用户管理', icon: User, roles: [0, 1] },
+  { path: '/admin/companies', label: '企业审核', icon: OfficeBuilding, roles: [0, 2] },
+  { path: '/admin/jobs', label: '职位管理', icon: Suitcase, roles: [0, 2] },
+  { path: '/admin/templates', label: '模板管理', icon: Document, roles: [0, 1] },
+  { path: '/admin/dicts', label: '字典管理', icon: Collection, roles: [0, 1] },
+  { path: '/admin/admins', label: '管理员管理', icon: Avatar, roles: [0] },
+]
+const visibleMenus = computed(() =>
+  menus.filter((item) => item.roles.includes(Number(authStore.userInfo?.adminType))),
+)
+watch(
+  () => route.path,
+  async () => {
+    await nextTick()
+    mainRef.value?.focus({ preventScroll: true })
+  },
+)
 
 async function handleLogout() {
-  // 先服务端注销（拉黑 Access Token + 删 Refresh Token 会话），失败不阻断本地登出
-  const refreshToken = localStorage.getItem('refreshToken')
-  if (localStorage.getItem('token') || refreshToken) {
-    await logoutApi({ refreshToken }).catch(() => {})
+  if (loggingOut.value) return
+  loggingOut.value = true
+  try {
+    const refreshToken = localStorage.getItem('refreshToken')
+    if (localStorage.getItem('token') || refreshToken)
+      await logoutApi({ refreshToken }).catch(() => {})
+    authStore.logout()
+    router.push('/auth/login')
+  } finally {
+    loggingOut.value = false
   }
-  authStore.logout()
-  router.push('/auth/login')
 }
 </script>

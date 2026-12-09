@@ -1,10 +1,10 @@
 <template>
-  <div class="module-form">
-    <div v-for="(item, idx) in items" :key="idx" class="entry-card">
-      <div class="entry-header">
-        <span v-if="item.name?.trim()" class="entry-label">{{ item.name }}</span>
+  <AppBox class="module-form">
+    <AppBox v-for="(item, idx) in items" :key="idx" class="entry-card">
+      <AppBox class="entry-header">
+        <el-text v-if="item.name?.trim()" class="component-text entry-label">{{ item.name }}</el-text>
         <el-button text type="danger" @click="removeItem(idx)">删除</el-button>
-      </div>
+      </AppBox>
 
       <el-form label-position="top">
         <el-form-item label="项目名称">
@@ -20,17 +20,17 @@
           <RichTextEditor v-model="item.description" placeholder="项目描述" />
         </el-form-item>
         <el-form-item label="项目亮点">
-          <div v-for="(h, i) in (item.highlights || [])" :key="i" class="list-line">
+          <AppBox v-for="(h, i) in (item.highlights || [])" :key="i" class="list-line">
             <KeywordInput v-model="item.highlights[i]" :suggestions="KW.highlight" placeholder="例如：支撑 10W+ 用户，日请求量 200W" />
             <el-button text type="danger" :icon="Delete" @click="item.highlights.splice(i, 1)" />
-          </div>
+          </AppBox>
           <el-button size="small" :icon="Plus" @click="addHighlight(item)">添加亮点</el-button>
         </el-form-item>
       </el-form>
-    </div>
+    </AppBox>
 
     <el-button class="add-entry" :icon="Plus" @click="addItem">添加项目经历</el-button>
-  </div>
+  </AppBox>
 </template>
 
 <script setup>

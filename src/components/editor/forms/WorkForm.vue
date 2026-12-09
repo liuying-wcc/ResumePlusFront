@@ -1,10 +1,10 @@
 <template>
-  <div class="module-form">
-    <div v-for="(item, idx) in items" :key="idx" class="entry-card">
-      <div class="entry-header">
-        <span v-if="item.company?.trim()" class="entry-label">{{ item.company }}</span>
+  <AppBox class="module-form">
+    <AppBox v-for="(item, idx) in items" :key="idx" class="entry-card">
+      <AppBox class="entry-header">
+        <el-text v-if="item.company?.trim()" class="component-text entry-label">{{ item.company }}</el-text>
         <el-button text type="danger" @click="removeItem(idx)">删除</el-button>
-      </div>
+      </AppBox>
 
       <el-form label-position="top">
         <el-form-item label="公司名称">
@@ -14,30 +14,30 @@
           <el-input v-model="item.position" placeholder="Java 开发工程师" />
         </el-form-item>
         <el-form-item label="在职时间">
-          <div class="date-row">
+          <AppBox class="date-row">
             <el-date-picker
               v-model="item.startDate"
               type="month"
               value-format="YYYY-MM"
               placeholder="开始时间"
             />
-            <span class="date-sep">至</span>
+            <el-text class="component-text date-sep">至</el-text>
             <el-date-picker
               v-model="item.endDate"
               type="month"
               value-format="YYYY-MM"
               placeholder="结束时间"
             />
-          </div>
+          </AppBox>
         </el-form-item>
         <el-form-item label="工作描述">
           <RichTextEditor v-model="item.description" placeholder="工作描述" />
         </el-form-item>
       </el-form>
-    </div>
+    </AppBox>
 
     <el-button class="add-entry" :icon="Plus" @click="addItem">添加工作经历</el-button>
-  </div>
+  </AppBox>
 </template>
 
 <script setup>

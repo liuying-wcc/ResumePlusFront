@@ -1,6 +1,6 @@
 <template>
-  <nav class="recruiter-nav workspace-nav" aria-label="主导航">
-    <div class="nav-left">
+  <AppBox as="nav" class="recruiter-nav workspace-nav" aria-label="主导航">
+    <AppBox class="nav-left">
       <RouterLink class="brand" to="/recruiter/jobs" aria-label="ResumePlus 首页"
         ><BrandLogo
       /></RouterLink>
@@ -28,8 +28,8 @@
       >
         简历接收箱
       </el-button>
-    </div>
-    <div class="nav-mid">
+    </AppBox>
+    <AppBox class="nav-mid">
       <el-button
         text
         :class="{ active: isActive('/pay') }"
@@ -37,25 +37,25 @@
         @click="go('/pay')"
         >会员</el-button
       >
-    </div>
-    <div class="nav-right">
+    </AppBox>
+    <AppBox class="nav-right">
       <el-badge :value="unread" :hidden="unread === 0" :max="99" :offset="[-2, 2]">
         <el-button text :icon="ChatDotRound" @click="go('/msg/center')">消息</el-button>
       </el-badge>
       <el-tooltip content="个人中心" placement="bottom">
-        <button class="avatar-button" aria-label="个人中心" @click="go('/profile')">
+        <el-button class="component-action avatar-button" aria-label="个人中心" @click="go('/profile')">
           <el-avatar
             :size="32"
             class="nav-avatar"
             :src="authStore.userInfo?.avatar || undefined"
             :icon="UserFilled"
           />
-        </button>
+        </el-button>
       </el-tooltip>
       <el-button text :icon="SwitchButton" @click="handleLogout">退出</el-button>
       <ProfileGuideDialog />
-    </div>
-  </nav>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>

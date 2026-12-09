@@ -140,7 +140,7 @@ function tryRefresh(failedToken, expectedSession) {
 
 async function handle401(config, message) {
   if (!config || isPublicAuthApi(config.url)) {
-    throw new Error(message || '认证失败')
+    throw responseError({ code: 401, message: message || '认证失败' }, config)
   }
   const expectedSession = config.__authSession
   ensureSession(expectedSession)
@@ -180,31 +180,52 @@ request.interceptors.request.use(
   (error) => Promise.reject(error),
 )
 
-// 响应拦截器：统一处理错误
+// 所有业务失败都 reject，避免页面继续走“保存/支付成功”分支。
+function responseError(data, config, response) {
+  const error = new Error(data?.message || '请求失败，请稍后重试')
+  error.code = data?.code
+  error.data = data?.data
+  error.response = response
+  error.config = config
+  if (config?.errorMode !== 'inline') {
+    ElMessage.error({ message: error.message, grouping: true })
+    error.handled = true
+  }
+  return error
+}
+
+async function responseData(response) {
+  const data = response?.data
+  // PDF 接口的失败也是 JSON，但 Axios 按请求配置将其接成 Blob。
+  if (typeof Blob !== 'undefined' && data instanceof Blob && /json/i.test(data.type)) {
+    try { return JSON.parse(await data.text()) } catch { return null }
+  }
+  return data
+}
+
+// 响应拦截器：统一处理 HTTP 状态与业务码。
 request.interceptors.response.use(
-  (response) => {
+  async (response) => {
+    const data = await responseData(response)
     // 后端 HTTP 200 但业务 code=401（登录态失效）→ 先尝试静默刷新再重放
-    if (response.data?.code === 401) {
-      return handle401(response.config, response.data?.message)
+    if (data?.code === 401) {
+      return handle401(response.config, data?.message)
     }
-    return response.data
+    if (data && typeof data.code === 'number' && data.code !== 200) {
+      throw responseError(data, response.config, response)
+    }
+    return data
   },
-  (error) => {
+  async (error) => {
+    if (error.sessionChanged) throw error
     const status = error.response?.status
-    const data = error.response?.data
+    const data = await responseData(error.response)
     const message = data?.message || error.message
 
-    if (status === 401 || data?.code === 401) {
+    if (data?.code === 401 || (status === 401 && !data?.code)) {
       return handle401(error.config, message)
-    } else if (status === 403) {
-      ElMessage.error('权限不足')
-    } else if (status === 500) {
-      ElMessage.error('服务器异常，请稍后重试')
-    } else if (message) {
-      ElMessage.error(message)
     }
-
-    return Promise.reject(error)
+    throw responseError({ code: data?.code, data: data?.data, message }, error.config, error.response)
   },
 )
 

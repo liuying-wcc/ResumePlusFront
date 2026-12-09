@@ -2,6 +2,12 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
   {
+    path: '/templates',
+    name: 'templateGallery',
+    component: () => import('../views/TemplateGalleryView.vue'),
+    meta: { public: true },
+  },
+  {
     path: '/',
     redirect: () => homeForUserType(),
   },
@@ -100,46 +106,60 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: '/admin/dashboard',
-    name: 'adminDashboard',
-    component: () => import('../views/admin/DashboardView.vue'),
+    path: '/admin',
+    component: () => import('../components/admin/AdminNav.vue'),
     meta: { requiresAuth: true },
-  },
-  {
-    path: '/admin/users',
-    name: 'adminUsers',
-    component: () => import('../views/admin/UserManageView.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/admin/companies',
-    name: 'adminCompanies',
-    component: () => import('../views/admin/CompanyReviewView.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/admin/jobs',
-    name: 'adminJobs',
-    component: () => import('../views/admin/JobAdminView.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/admin/templates',
-    name: 'adminTemplates',
-    component: () => import('../views/admin/TemplateManageView.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/admin/dicts',
-    name: 'adminDicts',
-    component: () => import('../views/admin/DictManageView.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/admin/admins',
-    name: 'adminAdmins',
-    component: () => import('../views/admin/AdminManageView.vue'),
-    meta: { requiresAuth: true, adminOnly: true },
+    redirect: '/admin/dashboard',
+    children: [
+      {
+        path: 'dashboard',
+        name: 'adminDashboard',
+        component: () => import('../views/admin/DashboardView.vue'),
+        meta: { adminTypes: [0, 1, 2, 3] },
+      },
+      {
+        path: 'users',
+        name: 'adminUsers',
+        component: () => import('../views/admin/UserManageView.vue'),
+        meta: { adminTypes: [0, 1] },
+      },
+      {
+        path: 'companies',
+        name: 'adminCompanies',
+        component: () => import('../views/admin/CompanyReviewView.vue'),
+        meta: { adminTypes: [0, 2] },
+      },
+      {
+        path: 'jobs',
+        name: 'adminJobs',
+        component: () => import('../views/admin/JobAdminView.vue'),
+        meta: { adminTypes: [0, 2] },
+      },
+      {
+        path: 'templates',
+        name: 'adminTemplates',
+        component: () => import('../views/admin/TemplateManageView.vue'),
+        meta: { adminTypes: [0, 1] },
+      },
+      {
+        path: 'dicts',
+        name: 'adminDicts',
+        component: () => import('../views/admin/DictManageView.vue'),
+        meta: { adminTypes: [0, 1] },
+      },
+      {
+        path: 'admins',
+        name: 'adminAdmins',
+        component: () => import('../views/admin/AdminManageView.vue'),
+        meta: { adminTypes: [0] },
+      },
+      {
+        path: 'profile',
+        name: 'adminProfile',
+        component: () => import('../views/admin/ProfileView.vue'),
+        meta: { adminTypes: [0, 1, 2, 3] },
+      },
+    ],
   },
 ]
 
@@ -173,10 +193,10 @@ router.beforeEach((to) => {
   if (required && userType !== required) {
     return homeForUserType()
   }
-  // 管理员管理页仅超级管理员可进
-  if (to.meta.adminOnly) {
+  if (to.path === '/profile' && userType === 3) return '/admin/profile'
+  if (to.meta.adminTypes) {
     const adminType = Number(JSON.parse(localStorage.getItem('userInfo') || '{}')?.adminType)
-    if (adminType !== 0) return { path: '/admin/dashboard' }
+    if (!to.meta.adminTypes.includes(adminType)) return '/admin/dashboard'
   }
 })
 

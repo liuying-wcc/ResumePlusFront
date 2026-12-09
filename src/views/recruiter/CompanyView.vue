@@ -1,12 +1,12 @@
 <template>
-  <div class="company-page">
+  <AppBox class="company-page">
     <RecruiterNav />
 
-    <div class="page-body">
-      <div class="page-header">
-        <h2 class="page-title">企业信息</h2>
+    <AppBox class="page-body">
+      <AppBox class="page-header">
+        <AppHeading class="page-title">企业信息</AppHeading>
         <el-tag :type="statusTagType" size="large" effect="dark">{{ statusText }}</el-tag>
-      </div>
+      </AppBox>
 
       <!-- 驳回提示 -->
       <el-alert
@@ -30,7 +30,7 @@
           <el-input v-model="form.companyName" placeholder="企业全称" maxlength="100" />
         </el-form-item>
 
-        <div class="form-row">
+        <AppBox class="form-row">
           <el-form-item label="所属行业" required>
             <el-select v-model="form.industry" placeholder="选择行业" filterable style="width: 100%">
               <el-option v-for="d in dictOptions('industry')" :key="d.code" :label="d.label" :value="d.code" />
@@ -41,7 +41,7 @@
               <el-option v-for="d in dictOptions('company_scale')" :key="d.code" :label="d.label" :value="d.code" />
             </el-select>
           </el-form-item>
-        </div>
+        </AppBox>
 
         <el-form-item label="企业性质">
           <el-select v-model="form.companyType" placeholder="选择企业性质" style="width: 100%">
@@ -71,7 +71,7 @@
         </el-form-item>
       </el-form>
 
-      <div class="form-actions">
+      <AppBox class="form-actions">
         <template v-if="canEdit">
           <el-button :loading="saving" @click="saveDraft">保存草稿</el-button>
           <el-button type="primary" :loading="submitting" @click="handleSubmit">
@@ -81,9 +81,9 @@
         <el-button v-else-if="company?.authStatus === 2" type="success" disabled>
           已认证企业可正常发布职位
         </el-button>
-      </div>
-    </div>
-  </div>
+      </AppBox>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>

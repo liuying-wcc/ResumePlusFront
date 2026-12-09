@@ -1,10 +1,10 @@
 <template>
-  <div class="toolbar">
-    <div class="toolbar-left">
+  <AppBox class="toolbar">
+    <AppBox class="toolbar-left">
       <el-button text :icon="ArrowLeft" @click="goBack">返回</el-button>
-      <div class="title-wrap">
-        <div class="title-field">
-          <span class="title-measure" aria-hidden="true">{{ store.meta.title || '简历名称' }}</span>
+      <AppBox class="title-wrap">
+        <AppBox class="title-field">
+          <el-text class="component-text title-measure" aria-hidden="true">{{ store.meta.title || '简历名称' }}</el-text>
           <el-input
             ref="titleInput"
             v-model="store.meta.title"
@@ -16,44 +16,71 @@
             @blur="saveTitle"
             @keyup.enter="titleInput?.blur()"
           />
-        </div>
-        <el-button class="edit-title-btn" text :icon="EditPen" aria-label="修改简历名称" title="修改简历名称" @click="editTitle" />
-        <span v-if="store.titleError" id="resume-title-error" class="title-error">{{ store.titleError }}</span>
-      </div>
-      <span class="save-status" :class="savePhase" role="status" aria-live="polite" aria-atomic="true">
-        <el-icon v-if="savePhase === 'saving' || savePhase === 'loading'" class="is-loading"><Loading /></el-icon>
+        </AppBox>
+        <el-button
+          class="edit-title-btn"
+          text
+          :icon="EditPen"
+          aria-label="修改简历名称"
+          title="修改简历名称"
+          @click="editTitle"
+        />
+        <el-text v-if="store.titleError" id="resume-title-error" class="component-text title-error">{{
+          store.titleError
+        }}</el-text>
+      </AppBox>
+      <el-text
+        class="save-status"
+        :class="savePhase"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <el-icon v-if="savePhase === 'saving' || savePhase === 'loading'" class="is-loading"
+          ><Loading
+        /></el-icon>
         <el-icon v-else-if="savePhase === 'saved'"><CircleCheck /></el-icon>
         <el-icon v-else-if="savePhase === 'error'"><WarningFilled /></el-icon>
         <el-icon v-else><Clock /></el-icon>
-        <span>{{ saveStatusText }}</span>
-      </span>
-    </div>
+        <el-text class="component-text">{{ saveStatusText }}</el-text>
+      </el-text>
+      <el-button v-if="store.saveError" text type="danger" @click="store.flushPendingSaves()"
+        >重试保存</el-button
+      >
+    </AppBox>
 
-    <div class="toolbar-right">
+    <AppBox class="toolbar-right">
+      <EditorControls class="toolbar-controls" />
+      <el-text class="component-text toolbar-divider" aria-hidden="true" />
       <el-button :icon="Cpu" @click="aiVisible = true">AI 诊断</el-button>
       <el-button :icon="Share" @click="openShareDialog">分享</el-button>
       <el-button type="primary" :icon="Download" @click="handleExport">导出 PDF</el-button>
 
-      <el-dropdown @command="handleSwitchTemplate">
-        <el-button :icon="MagicStick">
-          {{ store.currentTemplateName || '切换模板' }}
-          <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-        </el-button>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item
-              v-for="t in store.templates"
-              :key="t.id"
-              :command="t.id"
-              :disabled="t.isPremium && !store.canUseAllTemplates"
-            >
-              {{ t.name }}
-              <el-tag v-if="t.isPremium" size="small" type="warning" class="vip-tag">VIP</el-tag>
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
-    </div>
+      <el-button :icon="MagicStick" @click="openTemplatePicker">{{
+        store.currentTemplateName || '切换模板'
+      }}</el-button>
+    </AppBox>
+
+    <el-dialog
+      v-model="templatePickerVisible"
+      title="选择简历模板"
+      width="min(1020px, 96vw)"
+      destroy-on-close
+    >
+      <el-text tag="p" class="component-text template-picker-intro">预览当前简历套用不同模板的效果，确认后保存。</el-text>
+      <TemplatePicker
+        v-model="selectedTemplate"
+        :templates="store.templates"
+        :can-use-all="store.canUseAllTemplates"
+        :resume-data="previewData"
+      />
+      <template #footer
+        ><el-button @click="templatePickerVisible = false">取消</el-button
+        ><el-button type="primary" :loading="switchingTemplate" @click="confirmTemplate"
+          >应用模板</el-button
+        ></template
+      >
+    </el-dialog>
 
     <!-- 分享弹窗 -->
     <el-dialog
@@ -85,15 +112,15 @@
 
       <!-- 生成后 -->
       <template v-else>
-        <p class="share-hint">复制链接发送给面试官：</p>
+        <el-text tag="p" class="component-text share-hint">复制链接发送给面试官：</el-text>
         <el-input :model-value="shareResult.url" readonly>
           <template #append>
             <el-button :icon="CopyDocument" @click="copyLink">复制</el-button>
           </template>
         </el-input>
-        <p v-if="shareResult.expireTime" class="expire-hint">
+        <el-text tag="p" v-if="shareResult.expireTime" class="component-text expire-hint">
           有效期至 {{ String(shareResult.expireTime).replace('T', ' ').slice(0, 16) }}
-        </p>
+        </el-text>
       </template>
 
       <template #footer>
@@ -107,7 +134,7 @@
 
     <!-- AI 诊断面板 -->
     <AIDiagnosisPanel v-model="aiVisible" />
-  </div>
+  </AppBox>
 </template>
 
 <script setup>
@@ -116,7 +143,6 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   ArrowLeft,
-  ArrowDown,
   MagicStick,
   Loading,
   Share,
@@ -132,15 +158,38 @@ import { useEditorStore } from '@/stores/editor'
 import { exportResume } from '@/api/resume'
 import { createShare } from '@/api/share'
 import AIDiagnosisPanel from './AIDiagnosisPanel.vue'
+import TemplatePicker from '@/components/resume/TemplatePicker.vue'
+import EditorControls from './EditorControls.vue'
 
 const router = useRouter()
 const store = useEditorStore()
 const titleInput = ref(null)
+const templatePickerVisible = ref(false)
+const selectedTemplate = ref(null)
+const switchingTemplate = ref(false)
+const previewData = computed(() => store.previewData)
+function openTemplatePicker() {
+  selectedTemplate.value = store.meta.templateId
+  templatePickerVisible.value = true
+}
+async function confirmTemplate() {
+  if (!selectedTemplate.value) return
+  switchingTemplate.value = true
+  try {
+    await handleSwitchTemplate(selectedTemplate.value)
+  } catch (error) {
+    ElMessage.error(error.message || '模板切换失败')
+  } finally {
+    switchingTemplate.value = false
+  }
+}
 const now = ref(Date.now())
 let clockTimer = null
 
 onMounted(() => {
-  clockTimer = setInterval(() => { now.value = Date.now() }, 15000)
+  clockTimer = setInterval(() => {
+    now.value = Date.now()
+  }, 15000)
 })
 onBeforeUnmount(() => clearInterval(clockTimer))
 
@@ -178,14 +227,22 @@ function saveTitle() {
 }
 
 async function goBack() {
-  if (!store.hydrated || !store.dirty || await store.flushPendingSaves()) {
+  if (!store.hydrated || !store.dirty || (await store.flushPendingSaves())) {
     router.push('/applicant/resumes')
   }
 }
 
 async function handleSwitchTemplate(templateId) {
-  if (templateId === store.meta.templateId) return
-  if (await store.switchTemplate(templateId)) ElMessage.success('模板已切换')
+  if (templateId === store.meta.templateId) {
+    templatePickerVisible.value = false
+    return
+  }
+  if (await store.switchTemplate(templateId)) {
+    ElMessage.success('模板已切换')
+    templatePickerVisible.value = false
+  } else {
+    ElMessage.error(store.saveError || '模板未保存，请重试')
+  }
 }
 
 // ==================== 导出 PDF ====================
@@ -256,15 +313,21 @@ async function copyLink() {
 </script>
 
 <style scoped>
+.template-picker-intro {
+  margin: 0 0 16px;
+  color: var(--color-text-secondary, #526170);
+  line-height: 1.7;
+}
 .toolbar {
-  height: 60px;
+  min-height: 60px;
+  flex-wrap: wrap;
   flex-shrink: 0;
   background: #fff;
   border-bottom: 1px solid var(--color-border);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 16px;
+  padding: 10px 16px;
   gap: 16px;
 }
 
@@ -328,12 +391,28 @@ async function copyLink() {
   font-size: 16px;
 }
 
+.toolbar-controls {
+  flex: 0 0 auto;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 24px;
+  flex-shrink: 0;
+  background: var(--color-border);
+}
+
 .toolbar-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
   flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.toolbar-right > .el-button {
+  margin-left: 0;
 }
 
 .save-status {
@@ -382,7 +461,7 @@ async function copyLink() {
   color: var(--color-text-muted);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1600px) {
   .toolbar {
     height: auto;
     min-height: 72px;
@@ -394,11 +473,28 @@ async function copyLink() {
   }
   .toolbar-right {
     width: 100%;
-    flex-wrap: wrap;
     gap: 8px;
   }
+  .toolbar-controls {
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 1200px) {
   .toolbar-right > .el-button {
-    margin-left: 0;
+    padding-inline: 8px;
+  }
+  .toolbar-controls {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 1050px) {
+  .toolbar-right {
+    flex-wrap: wrap;
+  }
+  .toolbar-divider {
+    display: none;
   }
 }
 

@@ -2,7 +2,7 @@ import request from './request'
 
 /**
  * 公开模板列表（新建简历选模板用）
- * @returns {Promise<{code:number, data:Array<{id:number, name:string, thumbnail:string, category:string, isPremium:boolean}>}>}
+ * @returns {Promise<{code:number, data:Array<{id:number, name:string, thumbnail:string, category:string, isPremium:boolean, configJson:object}>}>}
  */
 export function getTemplates() {
   return request.get('/common/templates')

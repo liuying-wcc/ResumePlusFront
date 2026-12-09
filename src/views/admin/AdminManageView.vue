@@ -1,12 +1,10 @@
 <template>
-  <div class="admin-page">
-    <AdminNav />
-
-    <div class="page-body">
-      <div class="page-header">
-        <h2 class="page-title">管理员管理</h2>
+  <AppBox class="admin-content">
+    <AppBox class="page-body">
+      <AppBox class="page-header">
+        <AppHeading as="h1" class="page-title">管理员管理</AppHeading>
         <el-button type="primary" :icon="Plus" @click="openCreate">创建管理员</el-button>
-      </div>
+      </AppBox>
 
       <el-alert
         type="info"
@@ -16,7 +14,15 @@
         class="tip-alert"
       />
 
-      <el-table v-loading="loading" :data="list" empty-text="暂无管理员">
+      <AdminFilterBar
+        v-model="filters"
+        :fields="filterFields"
+        search-label="管理员"
+        placeholder="搜索登录名或显示名"
+        @reset="resetFilters"
+      />
+      <el-text tag="p" class="component-text admin-result-count" role="status">共 {{ filteredList.length }} 位管理员</el-text>
+      <el-table v-loading="loading" :data="filteredList" empty-text="暂无管理员">
         <el-table-column prop="id" label="ID" width="70" />
         <el-table-column prop="username" label="登录名" min-width="120" />
         <el-table-column prop="realName" label="显示名" min-width="120">
@@ -24,7 +30,9 @@
         </el-table-column>
         <el-table-column label="职能" width="140">
           <template #default="{ row }">
-            <el-tag :type="typeTag(row.adminType)" size="small">{{ typeText(row.adminType) }}</el-tag>
+            <el-tag :type="typeTag(row.adminType)" size="small">{{
+              typeText(row.adminType)
+            }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" width="170">
@@ -33,13 +41,18 @@
         <el-table-column label="操作" width="150">
           <template #default="{ row }">
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" :disabled="row.userId === myId" @click="handleDelete(row)">
+            <el-button
+              link
+              type="danger"
+              :disabled="row.userId === myId"
+              @click="handleDelete(row)"
+            >
               删除
             </el-button>
           </template>
         </el-table-column>
       </el-table>
-    </div>
+    </AppBox>
 
     <!-- 创建/编辑弹窗 -->
     <el-dialog v-model="dialogVisible" :title="editing ? '编辑管理员' : '创建管理员'" width="460px">
@@ -64,23 +77,23 @@
             <el-option v-for="t in typeOptions" :key="t.value" :label="t.label" :value="t.value" />
           </el-select>
         </el-form-item>
-        <p v-if="editing && form.adminType !== 0" class="form-tip">
+        <el-text tag="p" v-if="editing && form.adminType !== 0" class="component-text form-tip">
           保存后该管理员将只能访问其职能对应的后台模块
-        </p>
+        </el-text>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
-  </div>
+  </AppBox>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { Plus } from '@element-plus/icons-vue'
-import AdminNav from '@/components/admin/AdminNav.vue'
 import { getAdmins, createAdmin, updateAdmin, deleteAdmin } from '@/api/admin'
 import { useAuthStore } from '@/stores/auth'
 
@@ -94,12 +107,32 @@ const typeOptions = [
   { value: 3, label: '数据分析师（仅查看仪表盘）' },
 ]
 
-const typeText = (t) => ({ 0: '超级管理员', 1: '内容运营', 2: '审核专员', 3: '数据分析师' }[t] || '-')
-const typeTag = (t) => ({ 0: 'danger', 1: 'warning', 2: 'success', 3: 'info' }[t] || 'info')
+const typeText = (t) =>
+  ({ 0: '超级管理员', 1: '内容运营', 2: '审核专员', 3: '数据分析师' })[t] || '-'
+const typeTag = (t) => ({ 0: 'danger', 1: 'warning', 2: 'success', 3: 'info' })[t] || 'info'
 
 const loading = ref(false)
 const saving = ref(false)
 const list = ref([])
+const filters = ref({ keyword: '', adminType: '' })
+const filterFields = [{ key: 'adminType', label: '管理员职能', options: typeOptions }]
+const filteredList = computed(() =>
+  list.value.filter((item) => {
+    const keyword = filters.value.keyword.trim().toLowerCase()
+    return (
+      (!keyword ||
+        [item.username, item.realName].some((value) =>
+          String(value || '')
+            .toLowerCase()
+            .includes(keyword),
+        )) &&
+      (filters.value.adminType === '' || item.adminType === filters.value.adminType)
+    )
+  }),
+)
+function resetFilters() {
+  filters.value = { keyword: '', adminType: '' }
+}
 const dialogVisible = ref(false)
 const editing = ref(false)
 const formRef = ref(null)
@@ -158,9 +191,7 @@ async function handleSave() {
       realName: form.realName || undefined,
       adminType: form.adminType,
     }
-    const res = editing.value
-      ? await updateAdmin(form.id, payload)
-      : await createAdmin(payload)
+    const res = editing.value ? await updateAdmin(form.id, payload) : await createAdmin(payload)
     if (res.code === 200) {
       ElMessage.success('保存成功')
       dialogVisible.value = false
@@ -174,7 +205,9 @@ async function handleSave() {
 async function handleDelete(row) {
   try {
     await ElMessageBox.confirm(`确定删除管理员「${row.username}」吗？`, '删除确认', {
-      type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消',
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
     })
   } catch {
     return
@@ -191,30 +224,6 @@ function formatTime(t) {
 </script>
 
 <style scoped>
-.admin-page {
-  min-height: 100vh;
-  background: var(--color-background);
-}
-
-.page-body {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 22px;
-  color: var(--color-text);
-}
-
 .tip-alert {
   margin-bottom: 16px;
 }

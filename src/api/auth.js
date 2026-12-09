@@ -2,10 +2,13 @@ import request, { authRequest } from './request'
 
 /**
  * 获取验证码
+ * @param {string} [oldCaptchaKey] - 刷新时需要作废的旧验证码 key
  * @returns {Promise<{code: number, data: {captchaKey: string, captchaImage: string}}>}
  */
-export function getCaptcha() {
-  return request.get('/auth/captcha')
+export function getCaptcha(oldCaptchaKey) {
+  return request.get('/auth/captcha', {
+    params: oldCaptchaKey ? { oldCaptchaKey } : undefined,
+  })
 }
 
 /**

@@ -1,48 +1,48 @@
 <template>
   <el-dialog v-model="visible" title="AI 诊断" width="min(680px, 92vw)" top="6vh">
-    <div v-if="loading" v-loading="loading" class="loading-box"></div>
+    <AppBox v-if="loading" v-loading="loading" class="loading-box"></AppBox>
 
     <template v-else-if="data">
-      <div class="diag-head">
+      <AppBox class="diag-head">
         <ScoreGauge :score="data.totalScore || 0" />
-        <div class="diag-summary">
-          <div class="score-text">
-            综合评分 <b>{{ data.totalScore }}</b> 分
-          </div>
-          <div class="score-tip">{{ scoreLevel }}</div>
-        </div>
-      </div>
+        <AppBox class="diag-summary">
+          <AppBox class="score-text">
+            综合评分 <el-text class="component-text" tag="b">{{ data.totalScore }}</el-text> 分
+          </AppBox>
+          <AppBox class="score-tip">{{ scoreLevel }}</AppBox>
+        </AppBox>
+      </AppBox>
 
       <!-- 维度评分 -->
-      <div class="dims">
-        <div v-for="d in (data.dimensionScore?.dimensions || [])" :key="d.code" class="dim-row">
-          <span class="dim-label">{{ d.label }}</span>
+      <AppBox class="dims">
+        <AppBox v-for="d in (data.dimensionScore?.dimensions || [])" :key="d.code" class="dim-row">
+          <el-text class="component-text dim-label">{{ d.label }}</el-text>
           <el-progress
             :percentage="d.score || 0"
             :stroke-width="10"
             :color="barColor(d.score)"
             style="flex: 1"
           />
-          <span class="dim-score">{{ d.score }}</span>
-        </div>
-      </div>
+          <el-text class="component-text dim-score">{{ d.score }}</el-text>
+        </AppBox>
+      </AppBox>
 
       <!-- 改进建议 -->
-      <div class="section-block">
-        <div class="section-title">改进建议</div>
-        <div v-for="(a, i) in (data.advices?.advices || [])" :key="i" class="advice-item" :class="a.level">
-          <div class="advice-problem">
+      <AppBox class="section-block">
+        <AppBox class="section-title">改进建议</AppBox>
+        <AppBox v-for="(a, i) in (data.advices?.advices || [])" :key="i" class="advice-item" :class="a.level">
+          <AppBox class="advice-problem">
             <el-tag size="small" :type="levelTagType(a.level)" effect="light">{{ levelText(a.level) }}</el-tag>
             {{ a.problem }}
-          </div>
-          <div class="advice-suggestion">→ {{ a.suggestion }}</div>
-        </div>
-        <p v-if="!data.advices?.advices?.length" class="no-advice">暂无建议，简历已经很完善了 👍</p>
-      </div>
+          </AppBox>
+          <AppBox class="advice-suggestion">→ {{ a.suggestion }}</AppBox>
+        </AppBox>
+        <el-text tag="p" v-if="!data.advices?.advices?.length" class="component-text no-advice">暂无建议，简历已经很完善了 👍</el-text>
+      </AppBox>
 
       <!-- AI 润色 -->
-      <div class="section-block">
-        <div class="section-title">AI 润色</div>
+      <AppBox class="section-block">
+        <AppBox class="section-title">AI 润色</AppBox>
         <el-input
           v-model="polishTextInput"
           type="textarea"
@@ -52,13 +52,13 @@
         <el-button type="primary" size="small" class="polish-btn" :loading="polishing" @click="handlePolish">
           润色
         </el-button>
-        <div v-if="polishResult" class="polish-result">
-          <div class="polished"><b>润色后：</b>{{ polishResult.polished || '（请先输入文本）' }}</div>
-          <ul class="suggestions">
-            <li v-for="(s, i) in polishResult.suggestions || []" :key="i">{{ s }}</li>
-          </ul>
-        </div>
-      </div>
+        <AppBox v-if="polishResult" class="polish-result">
+          <AppBox class="polished"><el-text class="component-text" tag="b">润色后：</el-text>{{ polishResult.polished || '（请先输入文本）' }}</AppBox>
+          <AppList class="suggestions">
+            <AppListItem v-for="(s, i) in polishResult.suggestions || []" :key="i">{{ s }}</AppListItem>
+          </AppList>
+        </AppBox>
+      </AppBox>
     </template>
 
     <template v-else>

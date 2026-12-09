@@ -10,7 +10,7 @@ export function getResumes(params) {
 }
 
 /**
- * 新建简历（自动初始化 6 个空模块）
+ * 新建简历并初始化内置模块
  * @param {object} data - { title, templateId, targetJob, industry }
  * @returns {Promise<{code:number, data:number}>} 新简历 ID
  */
@@ -62,10 +62,20 @@ export function setTopResume(id, isTop) {
 /**
  * 更新简历内容模块（自动保存）
  * @param {number} id
- * @param {object} data - { moduleType: number, moduleData: object }
+ * @param {number|string} contentId - 独立模块 ID
+ * @param {object} data - 当前模块内容
  */
-export function updateContent(id, data) {
-  return request.put(`/applicant/resumes/${id}/content`, data)
+export function updateContent(id, contentId, data) {
+  return request.put(`/applicant/resumes/${id}/content/${contentId}`, { moduleData: data })
+}
+export function createContent(id, title) {
+  return request.post(`/applicant/resumes/${id}/content`, { moduleType: 6, moduleData: { title, content: '' } })
+}
+export function deleteContent(id, contentId) {
+  return request.delete(`/applicant/resumes/${id}/content/${contentId}`)
+}
+export function reorderContent(id, ids) {
+  return request.put(`/applicant/resumes/${id}/content/order`, ids)
 }
 
 /**

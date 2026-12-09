@@ -1,17 +1,17 @@
 <template>
-  <div class="track-page">
+  <AppBox class="track-page">
     <ApplicantNav />
 
-    <div class="page-body">
-      <div class="page-header">
-        <div>
-          <p class="eyebrow">EVERY STEP COUNTS</p>
-          <h1 class="page-title">每一次投递，都有迹可循。</h1>
-          <p class="section-description">关注回应与面试安排，从容准备下一步。</p>
-        </div>
-      </div>
+    <AppBox class="page-body">
+      <AppBox class="page-header">
+        <AppBox>
+          <el-text tag="p" class="component-text eyebrow">EVERY STEP COUNTS</el-text>
+          <AppHeading as="h1" class="page-title">每一次投递，都有迹可循。</AppHeading>
+          <el-text tag="p" class="component-text section-description">关注回应与面试安排，从容准备下一步。</el-text>
+        </AppBox>
+      </AppBox>
 
-      <div v-loading="loading">
+      <AppBox v-loading="loading">
         <el-empty
           v-if="!loading && list.length === 0"
           description="还没有投递记录，去职位广场看看吧"
@@ -19,20 +19,20 @@
           <el-button type="primary" @click="$router.push('/applicant/jobs')">去职位广场</el-button>
         </el-empty>
 
-        <div v-else class="track-list">
-          <div v-for="app in list" :key="app.id" class="track-card" @click="openDetail(app.id)">
-            <div class="track-head">
-              <span class="track-job">{{ app.jobTitle }}</span>
+        <AppBox v-else class="track-list">
+          <AppBox v-for="app in list" :key="app.id" class="track-card" @click="openDetail(app.id)">
+            <AppBox class="track-head">
+              <el-text class="component-text track-job">{{ app.jobTitle }}</el-text>
               <el-tag :type="statusTagType(app.status)" size="small">{{
                 statusText(app.status)
               }}</el-tag>
-            </div>
-            <div class="track-company">{{ app.companyName }}</div>
-            <div class="track-time">投递于 {{ formatTime(app.createTime) }}</div>
-          </div>
-        </div>
+            </AppBox>
+            <AppBox class="track-company">{{ app.companyName }}</AppBox>
+            <AppBox class="track-time">投递于 {{ formatTime(app.createTime) }}</AppBox>
+          </AppBox>
+        </AppBox>
 
-        <div v-if="total > pageSize" class="pagination-wrap">
+        <AppBox v-if="total > pageSize" class="pagination-wrap">
           <el-pagination
             v-model:current-page="page"
             :page-size="pageSize"
@@ -40,9 +40,9 @@
             layout="prev, pager, next"
             @current-change="load"
           />
-        </div>
-      </div>
-    </div>
+        </AppBox>
+      </AppBox>
+    </AppBox>
 
     <!-- 投递详情 -->
     <el-dialog v-model="detailVisible" title="投递详情" width="min(520px, 92vw)">
@@ -56,32 +56,32 @@
             }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item v-if="detail.feedbackMsg" label="反馈">
-            <span class="feedback-text">{{ detail.feedbackMsg }}</span>
+            <el-text class="component-text feedback-text">{{ detail.feedbackMsg }}</el-text>
           </el-descriptions-item>
         </el-descriptions>
 
-        <div class="interview-block">
-          <div class="block-title">面试安排</div>
+        <AppBox class="interview-block">
+          <AppBox class="block-title">面试安排</AppBox>
           <template v-if="detail.interviews?.length">
-            <div v-for="iv in detail.interviews" :key="iv.id" class="interview-item">
+            <AppBox v-for="iv in detail.interviews" :key="iv.id" class="interview-item">
               <el-icon class="cal-icon"><Calendar /></el-icon>
-              <div>
-                <div>{{ formatTime(iv.interviewTime) }} · {{ iv.location || '待定' }}</div>
-                <div class="interview-sub">
+              <AppBox>
+                <AppBox>{{ formatTime(iv.interviewTime) }} · {{ iv.location || '待定' }}</AppBox>
+                <AppBox class="interview-sub">
                   {{ iv.interviewer || '面试官待定' }}
                   <el-tag size="small" :type="ivStatusTagType(iv.status)">{{
                     ivStatusText(iv.status)
                   }}</el-tag>
-                  <span v-if="iv.remark" class="iv-remark">{{ iv.remark }}</span>
-                </div>
-              </div>
-            </div>
+                  <el-text v-if="iv.remark" class="component-text iv-remark">{{ iv.remark }}</el-text>
+                </AppBox>
+              </AppBox>
+            </AppBox>
           </template>
-          <p v-else class="no-interview">暂无面试安排</p>
-        </div>
+          <el-text tag="p" v-else class="component-text no-interview">暂无面试安排</el-text>
+        </AppBox>
       </template>
     </el-dialog>
-  </div>
+  </AppBox>
 </template>
 
 <script setup>

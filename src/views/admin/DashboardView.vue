@@ -1,45 +1,43 @@
 <template>
-  <div class="admin-page">
-    <AdminNav />
+  <AppBox class="admin-content">
+    <AppBox class="page-body">
+      <AppBox class="page-header">
+        <AppHeading as="h1" class="page-title">运营仪表盘</AppHeading>
+        <el-text class="component-text page-sub">数据实时统计 · 近 14 天趋势</el-text>
+      </AppBox>
 
-    <div class="page-body">
-      <div class="page-header">
-        <h2 class="page-title">运营仪表盘</h2>
-        <span class="page-sub">数据实时统计 · 近 14 天趋势</span>
-      </div>
-
-      <div v-loading="loading" class="dash-body">
+      <AppBox v-loading="loading" class="dash-body">
         <!-- KPI 卡片 -->
-        <div class="kpi-grid">
-          <div v-for="s in kpis" :key="s.label" class="kpi-card">
-            <div class="kpi-value" :style="{ color: s.color }">{{ s.value }}</div>
-            <div class="kpi-label">{{ s.label }}</div>
-          </div>
-        </div>
+        <AppBox class="kpi-grid">
+          <AppBox v-for="s in kpis" :key="s.label" class="kpi-card">
+            <AppBox class="kpi-value" :style="{ color: s.color }">{{ s.value }}</AppBox>
+            <AppBox class="kpi-label">{{ s.label }}</AppBox>
+          </AppBox>
+        </AppBox>
 
         <!-- 趋势 + 分布 -->
-        <div class="chart-row">
-          <div class="panel chart-main">
-            <div class="panel-title">近 14 天注册 / 投递趋势</div>
+        <AppBox class="chart-row">
+          <AppBox class="panel chart-main">
+            <AppBox class="panel-title">近 14 天注册 / 投递趋势</AppBox>
             <BaseChart :option="trendOption" height="300px" />
-          </div>
-          <div class="panel chart-side">
-            <div class="panel-title">职位类型分布</div>
+          </AppBox>
+          <AppBox class="panel chart-side">
+            <AppBox class="panel-title">职位类型分布</AppBox>
             <BaseChart :option="jobTypeOption" height="300px" />
-          </div>
-        </div>
+          </AppBox>
+        </AppBox>
 
-        <div class="chart-row">
-          <div class="panel">
-            <div class="panel-title">投递状态分布</div>
+        <AppBox class="chart-row">
+          <AppBox class="panel">
+            <AppBox class="panel-title">投递状态分布</AppBox>
             <BaseChart :option="statusOption" height="260px" />
-          </div>
-          <div class="panel">
-            <div class="panel-title">职位城市 TOP</div>
+          </AppBox>
+          <AppBox class="panel">
+            <AppBox class="panel-title">职位城市 TOP</AppBox>
             <BaseChart :option="cityOption" height="260px" />
-          </div>
-          <div class="panel">
-            <div class="panel-title">最新注册用户</div>
+          </AppBox>
+          <AppBox class="panel">
+            <AppBox class="panel-title">最新注册用户</AppBox>
             <el-table :data="data?.recentUsers || []" size="small" max-height="260">
               <el-table-column prop="username" label="用户名" min-width="90" />
               <el-table-column label="角色" width="80">
@@ -49,12 +47,12 @@
                 <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
               </el-table-column>
             </el-table>
-          </div>
-        </div>
+          </AppBox>
+        </AppBox>
 
         <!-- 最新投递 -->
-        <div class="panel">
-          <div class="panel-title">最新投递</div>
+        <AppBox class="panel">
+          <AppBox class="panel-title">最新投递</AppBox>
           <el-table :data="data?.recentApplications || []" size="small">
             <el-table-column prop="username" label="求职者" min-width="100" />
             <el-table-column prop="jobTitle" label="职位" min-width="140" />
@@ -70,15 +68,14 @@
               <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
             </el-table-column>
           </el-table>
-        </div>
-      </div>
-    </div>
-  </div>
+        </AppBox>
+      </AppBox>
+    </AppBox>
+  </AppBox>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import AdminNav from '@/components/admin/AdminNav.vue'
 import BaseChart from '@/components/common/BaseChart.vue'
 import { getDashboard } from '@/api/admin'
 
@@ -124,10 +121,19 @@ const kpis = computed(() => {
 const trendOption = computed(() => {
   const trend = data.value?.trend || []
   return {
-    tooltip: { trigger: 'axis' },
-    legend: { data: ['注册用户', '投递数'] },
-    grid: { left: 40, right: 20, top: 40, bottom: 30 },
-    xAxis: { type: 'category', data: trend.map((t) => t.date.slice(5)) },
+    tooltip: { trigger: 'axis', confine: true },
+    legend: {
+      data: ['注册用户', '投递数'],
+      top: 0,
+      bottom: 'auto',
+      textStyle: { color: colors.muted },
+    },
+    grid: { left: 12, right: 16, top: 48, bottom: 12, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: trend.map((t) => t.date.slice(5)),
+      axisLabel: { hideOverlap: true },
+    },
     yAxis: { type: 'value', minInterval: 1 },
     series: [
       {
@@ -224,30 +230,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.admin-page {
-  min-height: 100vh;
-  background: var(--color-background);
-}
-
-.page-body {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 22px;
-  color: var(--color-text);
-}
-
 .page-sub {
   font-size: 13px;
   color: var(--color-text-muted);

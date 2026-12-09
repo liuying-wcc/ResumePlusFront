@@ -24,6 +24,11 @@ export function getMyInterviews(id) {
 
 // ==================== 招聘者 ====================
 
+/** 招聘者投递详情（含快照和面试） */
+export function getRecruiterApplicationDetail(id) {
+  return request.get(`/recruiter/applications/${id}`)
+}
+
 /** 简历接收箱 */
 export function getInbox(params) {
   return request.get('/recruiter/applications/inbox', { params })
