@@ -10,7 +10,6 @@ import {
 } from '@/api/resume'
 import { API_BASE_URL } from '@/api/config'
 import { getTemplates, getTemplateDetail } from '@/api/template'
-import { getMyPrivilege } from '@/api/pay'
 import { resolveResumeConfig, normalizeTemplateConfig } from '@/templates/config'
 import { moduleTab, contentProps } from '@/templates/content'
 
@@ -51,7 +50,7 @@ export const useEditorStore = defineStore('editor', () => {
   const orderError = ref('')
   const orderRevision = ref(0)
   const savedOrderRevision = ref(0)
-  let orderQueue = Promise.resolve()
+  let orderQueue = Promise.resolve(true)
   const savedBodies = new Map()
   const deleting = new Set()
   const templates = ref([])
@@ -59,10 +58,6 @@ export const useEditorStore = defineStore('editor', () => {
   const activeModule = ref('basic')
   const documentConfig = computed(() =>
     resolveResumeConfig(currentTemplate.value?.configJson, modules.value[1]?.presentation),
-  )
-  const privilege = ref(null)
-  const canUseAllTemplates = computed(
-    () => !!privilege.value?.isVip && privilege.value?.templateAccess === 'all',
   )
   const currentTemplateName = computed(() => currentTemplate.value?.name || '')
   const loading = ref(false)
@@ -138,7 +133,7 @@ export const useEditorStore = defineStore('editor', () => {
       modulesError: '',
       metaError: '',
     })
-    orderQueue = Promise.resolve()
+    orderQueue = Promise.resolve(true)
     deleting.clear()
     structuralBusy.value = false
     queued.modules = null
@@ -175,7 +170,6 @@ export const useEditorStore = defineStore('editor', () => {
       await Promise.all([
         loadTemplates(),
         applyTemplate(data.templateId, currentSession),
-        loadPrivilege(),
       ])
       if (currentSession === session) hydrated.value = true
     } finally {
@@ -185,14 +179,6 @@ export const useEditorStore = defineStore('editor', () => {
 
   async function loadTemplates() {
     templates.value = requireSuccess(await getTemplates())
-  }
-
-  async function loadPrivilege() {
-    try {
-      privilege.value = requireSuccess(await getMyPrivilege())
-    } catch {
-      privilege.value = null
-    }
   }
 
   async function applyTemplate(templateId, currentSession = session) {
@@ -456,8 +442,6 @@ export const useEditorStore = defineStore('editor', () => {
     modules,
     templates,
     currentTemplate,
-    privilege,
-    canUseAllTemplates,
     activeModule,
     documentConfig,
     setPresentation,

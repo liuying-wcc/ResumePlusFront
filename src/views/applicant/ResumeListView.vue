@@ -144,7 +144,7 @@
         </el-form-item>
 
         <el-form-item label="选择模板" prop="templateId">
-          <TemplatePicker v-model="createForm.templateId" v-loading="templateLoading" :templates="templates" :can-use-all="canUseAllTemplates" />
+          <TemplatePicker v-model="createForm.templateId" v-loading="templateLoading" :templates="templates" />
         </el-form-item>
       </el-form>
 
@@ -170,7 +170,6 @@ import {
 import { useResumeStore } from '@/stores/resume'
 import { useAuthStore } from '@/stores/auth'
 import { getTemplates } from '@/api/template'
-import { getMyPrivilege } from '@/api/pay'
 import ApplicantNav from '@/components/applicant/ApplicantNav.vue'
 import TemplatePicker from '@/components/resume/TemplatePicker.vue'
 
@@ -204,7 +203,7 @@ async function handleCommand(cmd, resume) {
       ElMessage.success(nextTop ? '已置顶' : '已取消置顶')
       store.fetchResumes()
     } catch {
-      /* 拦截器已提示（如非会员置顶被拒） */
+      /* 拦截器已提示 */
     }
   } else if (cmd === 'duplicate') {
     const newId = await store.copyResume(resume.id)
@@ -239,24 +238,6 @@ const creating = ref(false)
 const createFormRef = ref(null)
 const templates = ref([])
 const templateLoading = ref(false)
-const canUseAllTemplates = ref(false)
-
-/** VIP 且解锁全部模板才可用 premium 模板 */
-function isTemplateLocked(t) {
-  return !!t.isPremium && !canUseAllTemplates.value
-}
-
-async function loadPrivilege() {
-  try {
-    const res = await getMyPrivilege()
-    if (res.code === 200) {
-      canUseAllTemplates.value = !!res.data?.isVip && res.data?.templateAccess === 'all'
-    }
-  } catch {
-    /* 拦截器已提示 */
-  }
-}
-
 const createForm = reactive({
   title: '',
   templateId: null,
@@ -284,7 +265,7 @@ async function loadTemplates() {
 function openCreateDialog() {
   const userName = authStore.userInfo?.userName
   createForm.title = userName ? `${userName}的简历` : ''
-  const first = templates.value.find((t) => !isTemplateLocked(t))
+  const first = templates.value[0]
   createForm.templateId = first?.id ?? null
   createDialogVisible.value = true
 }
@@ -313,7 +294,6 @@ async function handleCreate() {
 
 // 打开弹窗前加载模板（进页面也提前拉一次，保证弹窗秒开）
 loadTemplates()
-loadPrivilege()
 </script>
 
 <style scoped>
@@ -844,24 +824,8 @@ loadPrivilege()
   border-color: var(--color-primary);
 }
 
-.template-option.locked {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
 
-.template-option.locked:hover {
-  border-color: var(--color-border);
-}
 
-.locked-mask {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  font-size: 14px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 4px;
-  padding: 0 5px;
-}
 
 .template-thumb {
   position: relative;
@@ -885,11 +849,6 @@ loadPrivilege()
   color: var(--color-text-muted);
 }
 
-.premium-tag {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-}
 
 .template-name {
   margin-top: 8px;

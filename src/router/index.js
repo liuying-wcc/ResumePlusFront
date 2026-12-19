@@ -2,12 +2,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
   {
-    path: '/templates',
-    name: 'templateGallery',
-    component: () => import('../views/TemplateGalleryView.vue'),
-    meta: { public: true },
-  },
-  {
     path: '/',
     redirect: () => homeForUserType(),
   },
@@ -61,12 +55,6 @@ const routes = [
     path: '/msg/center',
     name: 'messageCenter',
     component: () => import('../views/common/MessageCenterView.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/pay',
-    name: 'pay',
-    component: () => import('../views/pay/PayView.vue'),
     meta: { requiresAuth: true },
   },
   {
@@ -160,6 +148,12 @@ const routes = [
         meta: { adminTypes: [0, 1, 2, 3] },
       },
     ],
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('../views/NotFoundView.vue'),
+    meta: { public: true },
   },
 ]
 

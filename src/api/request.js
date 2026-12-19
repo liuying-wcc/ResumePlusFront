@@ -180,7 +180,7 @@ request.interceptors.request.use(
   (error) => Promise.reject(error),
 )
 
-// 所有业务失败都 reject，避免页面继续走“保存/支付成功”分支。
+// 所有业务失败都 reject，避免页面继续走“保存成功”分支。
 function responseError(data, config, response) {
   const error = new Error(data?.message || '请求失败，请稍后重试')
   error.code = data?.code
@@ -196,6 +196,12 @@ function responseError(data, config, response) {
 
 async function responseData(response) {
   const data = response?.data
+  // SSE 在首字节前仍可能收到标准 JSON 鉴权或业务错误。
+  if (response?.config?.responseType === 'stream' && data?.getReader) {
+    const type = response.headers?.['content-type'] || ''
+    if (response.status === 200 && /^text\/event-stream/i.test(type)) return data
+    try { return await new Response(data).json() } catch { return null }
+  }
   // PDF 接口的失败也是 JSON，但 Axios 按请求配置将其接成 Blob。
   if (typeof Blob !== 'undefined' && data instanceof Blob && /json/i.test(data.type)) {
     try { return JSON.parse(await data.text()) } catch { return null }

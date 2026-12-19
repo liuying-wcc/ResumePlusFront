@@ -24,13 +24,6 @@
             row.configJson?.audience || '通用求职'
           }}</template></el-table-column
         >
-        <el-table-column label="权限" width="90"
-          ><template #default="{ row }"
-            ><el-tag :type="row.isPremium ? 'warning' : 'info'">{{
-              row.isPremium ? 'VIP' : '免费'
-            }}</el-tag></template
-          ></el-table-column
-        >
         <el-table-column label="操作" width="150"
           ><template #default="{ row }"
             ><el-button link type="primary" @click="openEdit(row)">编辑</el-button
@@ -63,8 +56,7 @@
               ><el-input v-model="form.name" maxlength="50"
             /></el-form-item>
             <AppBox class="form-row">
-              <el-form-item label="分类"><el-input v-model="form.category" /></el-form-item
-              ><el-form-item label="付费模板"><el-switch v-model="form.isPremium" /></el-form-item>
+              <el-form-item label="分类"><el-input v-model="form.category" /></el-form-item>
             </AppBox>
             <el-form-item label="一句话特点"
               ><el-input
@@ -178,7 +170,7 @@ const list = ref([]),
   dialogVisible = ref(false),
   saving = ref(false),
   editingId = ref(null)
-const filters = ref({ keyword: '', category: '', isPremium: '' })
+const filters = ref({ keyword: '', category: '' })
 const filterFields = computed(() => [
   {
     key: 'category',
@@ -187,14 +179,6 @@ const filterFields = computed(() => [
       value,
       label: value,
     })),
-  },
-  {
-    key: 'isPremium',
-    label: '使用权限',
-    options: [
-      { value: false, label: '免费' },
-      { value: true, label: 'VIP' },
-    ],
   },
 ])
 const filteredList = computed(() =>
@@ -207,17 +191,16 @@ const filteredList = computed(() =>
             .toLowerCase()
             .includes(keyword),
         )) &&
-      (!filters.value.category || item.category === filters.value.category) &&
-      (filters.value.isPremium === '' || !!item.isPremium === filters.value.isPremium)
+      (!filters.value.category || item.category === filters.value.category)
     )
   }),
 )
 function resetFilters() {
-  filters.value = { keyword: '', category: '', isPremium: '' }
+  filters.value = { keyword: '', category: '' }
 }
 const configJsonText = ref('{}'),
   presetKey = ref('classic-pro')
-const form = reactive({ name: '', category: '', thumbnail: '', isPremium: false })
+const form = reactive({ name: '', category: '', thumbnail: '' })
 const layoutLabels = {
   single: '标准单栏',
   sidebar: '精致双栏',
@@ -265,7 +248,6 @@ function applyPreset(key) {
     Object.assign(form, {
       name: preset.name,
       category: preset.category,
-      isPremium: preset.isPremium,
     })
 }
 function openCreate() {
@@ -282,7 +264,6 @@ async function openEdit(row) {
       name: row.name,
       category: row.category || '',
       thumbnail: row.thumbnail || '',
-      isPremium: !!row.isPremium,
     })
     configJsonText.value = JSON.stringify(res.data.configJson || {}, null, 2)
     presetKey.value = res.data.configJson?.templateKey || 'classic-pro'

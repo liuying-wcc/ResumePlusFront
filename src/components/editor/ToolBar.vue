@@ -2,7 +2,7 @@
   <AppBox class="toolbar">
     <AppBox class="toolbar-left">
       <el-button text :icon="ArrowLeft" @click="goBack">返回</el-button>
-      <AppBox class="title-wrap">
+      <AppBox class="title-wrap" :inert="readOnly">
         <AppBox class="title-field">
           <el-text class="component-text title-measure" aria-hidden="true">{{ store.meta.title || '简历名称' }}</el-text>
           <el-input
@@ -44,25 +44,25 @@
         <el-icon v-else><Clock /></el-icon>
         <el-text class="component-text">{{ saveStatusText }}</el-text>
       </el-text>
-      <el-button v-if="store.saveError" text type="danger" @click="store.flushPendingSaves()"
+      <el-button v-if="store.saveError && !readOnly" text type="danger" @click="store.flushPendingSaves()"
         >重试保存</el-button
       >
     </AppBox>
 
     <AppBox class="toolbar-right">
-      <EditorControls class="toolbar-controls" />
+      <EditorControls v-if="!readOnly" class="toolbar-controls" />
       <el-text class="component-text toolbar-divider" aria-hidden="true" />
-      <el-button :icon="Cpu" @click="aiVisible = true">AI 诊断</el-button>
       <el-button :icon="Share" @click="openShareDialog">分享</el-button>
       <el-button type="primary" :icon="Download" @click="handleExport">导出 PDF</el-button>
 
-      <el-button :icon="MagicStick" @click="openTemplatePicker">{{
+      <el-button :disabled="readOnly" :icon="MagicStick" @click="openTemplatePicker">{{
         store.currentTemplateName || '切换模板'
       }}</el-button>
     </AppBox>
 
     <el-dialog
       v-model="templatePickerVisible"
+      :inert="readOnly"
       title="选择简历模板"
       width="min(1020px, 96vw)"
       destroy-on-close
@@ -71,7 +71,6 @@
       <TemplatePicker
         v-model="selectedTemplate"
         :templates="store.templates"
-        :can-use-all="store.canUseAllTemplates"
         :resume-data="previewData"
       />
       <template #footer
@@ -132,13 +131,12 @@
       </template>
     </el-dialog>
 
-    <!-- AI 诊断面板 -->
-    <AIDiagnosisPanel v-model="aiVisible" />
   </AppBox>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+const toolbarProps = defineProps({ readOnly: Boolean })
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
@@ -148,7 +146,6 @@ import {
   Share,
   Download,
   CopyDocument,
-  Cpu,
   EditPen,
   CircleCheck,
   WarningFilled,
@@ -157,7 +154,6 @@ import {
 import { useEditorStore } from '@/stores/editor'
 import { exportResume } from '@/api/resume'
 import { createShare } from '@/api/share'
-import AIDiagnosisPanel from './AIDiagnosisPanel.vue'
 import TemplatePicker from '@/components/resume/TemplatePicker.vue'
 import EditorControls from './EditorControls.vue'
 
@@ -165,9 +161,13 @@ const router = useRouter()
 const store = useEditorStore()
 const titleInput = ref(null)
 const templatePickerVisible = ref(false)
+watch(() => toolbarProps.readOnly, (locked) => {
+  if (locked) templatePickerVisible.value = false
+})
 const selectedTemplate = ref(null)
 const switchingTemplate = ref(false)
 const previewData = computed(() => store.previewData)
+
 function openTemplatePicker() {
   selectedTemplate.value = store.meta.templateId
   templatePickerVisible.value = true
@@ -267,7 +267,6 @@ async function handleExport() {
 
 // ==================== 分享 ====================
 
-const aiVisible = ref(false)
 const shareDialogVisible = ref(false)
 const sharing = ref(false)
 const shareResult = ref(null)
@@ -445,9 +444,6 @@ async function copyLink() {
   color: var(--color-danger);
 }
 
-.vip-tag {
-  margin-left: 4px;
-}
 
 .share-hint {
   margin: 0 0 8px;

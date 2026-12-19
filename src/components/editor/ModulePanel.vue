@@ -1,11 +1,11 @@
 <template>
-  <AppBox class="module-panel">
-    <AppBox class="panel-header">
-      <AppHeading as="h3" class="panel-title">简历内容</AppHeading>
+  <div class="module-panel">
+    <div class="panel-header">
+      <h3 class="panel-title">简历内容</h3>
       <el-button :disabled="!store.hydrated || store.structuralBusy" @click="openAdd"
         >＋添加模块</el-button
       >
-    </AppBox>
+    </div>
     <el-tabs v-model="store.activeModule" tab-position="left" class="module-tabs">
       <el-tab-pane label="基本信息" name="basic"><BasicInfoForm /></el-tab-pane>
       <el-tab-pane v-for="row in store.orderedContent" :key="row.id" :name="moduleTab(row)">
@@ -36,7 +36,7 @@
             @keyup.enter="addModule"
           />
         </el-form-item>
-        <AppBox class="name-suggestions">
+        <div class="name-suggestions">
           <el-button
             v-for="title in KW.customTitle"
             :key="title"
@@ -44,7 +44,7 @@
             @click="newTitle = title"
             >{{ title }}</el-button
           >
-        </AppBox>
+        </div>
       </el-form>
       <template #footer
         ><el-button :disabled="store.structuralBusy" @click="addVisible = false">取消</el-button
@@ -57,7 +57,7 @@
         ></template
       >
     </el-dialog>
-  </AppBox>
+  </div>
 </template>
 
 <script setup>
@@ -107,7 +107,8 @@ async function addModule() {
 }
 .module-label {
   display: block;
-  max-width: 110px;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -136,17 +137,20 @@ async function addModule() {
 
 .module-tabs {
   --el-tabs-header-height: 52px;
+  --module-nav-width: 104px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 
 .module-tabs :deep(.el-tabs__header.is-left) {
-  flex: 0 0 144px;
+  box-sizing: border-box;
+  width: var(--module-nav-width);
+  flex: 0 0 var(--module-nav-width);
   height: 100%;
   align-self: stretch;
   margin-right: 0;
-  padding: 0 8px 0 12px;
+  padding: 0 4px;
 }
 
 .module-tabs :deep(.el-tabs__nav-wrap.is-left),
@@ -195,9 +199,11 @@ async function addModule() {
 }
 
 .module-tabs :deep(.el-tabs__item.is-left) {
+  box-sizing: border-box;
+  width: 100%;
   justify-content: flex-start;
-  padding: 0 16px;
-  font-size: 16px;
+  padding: 0 8px;
+  font-size: 14px;
   color: var(--color-text-secondary);
   border-radius: var(--radius-sm);
   transition: color var(--duration-fast);
@@ -217,13 +223,15 @@ async function addModule() {
 }
 
 @media (max-width: 640px) {
+  .module-tabs {
+    --module-nav-width: 92px;
+  }
   .module-tabs :deep(.el-tabs__header.is-left) {
-    flex-basis: 124px;
-    padding-left: 8px;
+    padding-left: 0;
   }
 
   .module-tabs :deep(.el-tabs__item.is-left) {
-    padding-inline: 10px;
+    padding-inline: 4px;
   }
 
   .module-tabs :deep(.el-tabs__content) {

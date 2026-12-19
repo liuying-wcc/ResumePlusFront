@@ -29,15 +29,6 @@
         简历接收箱
       </el-button>
     </AppBox>
-    <AppBox class="nav-mid">
-      <el-button
-        text
-        :class="{ active: isActive('/pay') }"
-        :aria-current="isActive('/pay') ? 'page' : undefined"
-        @click="go('/pay')"
-        >会员</el-button
-      >
-    </AppBox>
     <AppBox class="nav-right">
       <el-badge :value="unread" :hidden="unread === 0" :max="99" :offset="[-2, 2]">
         <el-button text :icon="ChatDotRound" @click="go('/msg/center')">消息</el-button>

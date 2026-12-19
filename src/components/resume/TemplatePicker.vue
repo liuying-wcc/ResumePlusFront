@@ -3,12 +3,11 @@
     <AppBox class="catalog-filters" role="group" aria-label="模板分类"><el-button class="component-action" v-for="category in categories" :key="category" native-type="button" :aria-pressed="filter === category" @click="filter = category">{{ category }}</el-button></AppBox>
     <AppBox class="template-catalog-grid" role="group" aria-label="选择简历模板">
       <AppBox as="article" v-for="item in filteredTemplates" :key="item.id ?? item.key" class="catalog-card" :class="{ selected: modelValue === (item.id ?? item.key) }">
-        <el-button native-type="button" class="component-action catalog-choice" :disabled="locked(item)" :aria-pressed="modelValue === (item.id ?? item.key)" @click="$emit('update:modelValue', item.id ?? item.key)">
+        <el-button native-type="button" class="component-action catalog-choice" :aria-pressed="modelValue === (item.id ?? item.key)" @click="$emit('update:modelValue', item.id ?? item.key)">
           <AppBox class="catalog-cover">
             <el-image fit="cover" :data-image-source="item.thumbnail" v-if="item.thumbnail && !failedImages.has(item.thumbnail)" :src="item.thumbnail" :alt="`${item.name}排版预览`" loading="lazy" width="280" height="396" @error="failedImages.add(item.thumbnail)" />
             <AppBox v-else class="catalog-live" aria-hidden="true"><ResumePreview :data="demoFor(item)" :config="item.configJson" /></AppBox>
             <el-text v-if="modelValue === (item.id ?? item.key)" class="component-text catalog-selected">已选择</el-text>
-            <el-text v-if="item.isPremium" class="component-text catalog-vip">VIP{{ locked(item) ? ' · 待解锁' : '' }}</el-text>
           </AppBox>
           <el-text class="component-text catalog-name">{{ item.name }}</el-text>
           <el-text class="component-text catalog-audience">{{ item.configJson?.audience || item.category || '通用求职' }}</el-text>
@@ -24,7 +23,7 @@
       </template>
       <template #footer>
         <el-button @click="preview = null">关闭</el-button>
-        <el-button type="primary" :disabled="preview && locked(preview)" @click="selectPreview">{{ preview && locked(preview) ? 'VIP 会员专享' : '使用此模板' }}</el-button>
+        <el-button type="primary" @click="selectPreview">使用此模板</el-button>
       </template>
     </el-dialog>
   </AppBox>
@@ -33,7 +32,7 @@
 import { ref, reactive, computed } from 'vue'
 import ResumePreview from './ResumePreview.vue'
 import { RESUME_DEMO, RESUME_DEMO_EN } from '@/templates/demo'
-const props = defineProps({ templates: { type: Array, default: () => [] }, modelValue: [Number, String], canUseAll: { type: Boolean, default: false }, resumeData: { type: Object, default: null } })
+const props = defineProps({ templates: { type: Array, default: () => [] }, modelValue: [Number, String], resumeData: { type: Object, default: null } })
 const emit = defineEmits(['update:modelValue'])
 const demoFor = item => item?.configJson?.options?.labelLanguage === 'en' ? RESUME_DEMO_EN : RESUME_DEMO
 const filter = ref('全部')
@@ -41,9 +40,8 @@ const categories = computed(() => ['全部', ...new Set(props.templates.map(t =>
 const filteredTemplates = computed(() => props.templates.filter(t => filter.value === '全部' || (t.category || '通用') === filter.value))
 const preview = ref(null)
 const failedImages = reactive(new Set())
-const locked = item => item.isPremium && !props.canUseAll
 function selectPreview() {
-  if (!preview.value || locked(preview.value)) return
+  if (!preview.value) return
   emit('update:modelValue', preview.value.id ?? preview.value.key)
   preview.value = null
 }
@@ -62,9 +60,8 @@ function selectPreview() {
 .catalog-cover { aspect-ratio: 210 / 297; overflow: hidden; position: relative; background: #edf1f5; border-bottom: 1px solid #e4e9ef; }
 .catalog-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .catalog-live { position: absolute; inset: 0; pointer-events: none; }
-.catalog-selected,.catalog-vip { position: absolute; top: 8px; padding: 3px 7px; border-radius: 3px; font-size: 11px; line-height: 1.5; }
+.catalog-selected { position: absolute; top: 8px; padding: 3px 7px; border-radius: 3px; font-size: 11px; line-height: 1.5; }
 .catalog-selected { left: 8px; background: #19334d; color: #fff; }
-.catalog-vip { right: 8px; background: #fff0d0; color: #744a09; }
 .catalog-name { display: block; margin: 11px 12px 4px; font-size: 15px; font-weight: 600; }
 .catalog-audience { display: block; margin-inline: 12px; font-size: 12px; color: var(--color-text-secondary,#526170); line-height: 1.6; }
 .catalog-preview { width: 100%; min-height: 36px; border: 0; border-top: 1px solid #e9edf2; background: #f8fafc; color: #244d70; font-size: 12px; cursor: pointer; }

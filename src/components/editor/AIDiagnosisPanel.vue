@@ -37,6 +37,7 @@
           </AppBox>
           <AppBox class="advice-suggestion">→ {{ a.suggestion }}</AppBox>
         </AppBox>
+        <!-- TODO：接入真实 AI 诊断后删除“无建议即完善”的固定推断，按报告区分无问题、空结果和分析失败。 -->
         <el-text tag="p" v-if="!data.advices?.advices?.length" class="component-text no-advice">暂无建议，简历已经很完善了 👍</el-text>
       </AppBox>
 
@@ -68,6 +69,8 @@
 </template>
 
 <script setup>
+// TODO：真实 AI 诊断和润色完成前不挂载此面板；ToolBar 点击仅显示“功能暂未开发”。
+// 重新启用时清理下方固定评语及后端规则结果，按真实报告合同重写展示与请求流程。
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import ScoreGauge from './ScoreGauge.vue'
@@ -84,6 +87,7 @@ const polishing = ref(false)
 const polishTextInput = ref('')
 const polishResult = ref(null)
 
+// TODO：接入真实 AI 诊断后删除以下按 80/60 分写死的等级与竞争力评语，改用真实报告结论。
 const scoreLevel = computed(() => {
   const s = data.value?.totalScore || 0
   if (s >= 80) return '优秀，竞争力强 💪'
@@ -102,6 +106,8 @@ async function load() {
   data.value = null
   polishResult.value = null
   try {
+    // TODO：当前接口返回 RuleScoreEngine 离线评分；真实 AI 接入时对齐报告字段，
+    // 清理 scoreLevel 和“无建议即完善”等固定结论，不保留规则结果或前端假数据兜底。
     const res = await getDiagnosis(store.resumeId)
     if (res.code === 200) {
       data.value = res.data
@@ -117,6 +123,8 @@ async function handlePolish() {
   if (!polishTextInput.value.trim()) return ElMessage.warning('请输入要润色的文本')
   polishing.value = true
   try {
+    // TODO：当前接口返回 AiPolishServiceImpl 的固定前缀/建议；真实 AI 接入时对齐
+    // polished/suggestions 展示，并确认旧规则文案已从后端清理，不在前端补造润色结果。
     const res = await polishText(store.resumeId, { text: polishTextInput.value })
     if (res.code === 200) {
       polishResult.value = res.data

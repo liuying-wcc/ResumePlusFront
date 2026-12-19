@@ -89,7 +89,6 @@
       "category": "通用",
       "description": "清晰的单栏层级，让经历与成果成为重点。",
       "audience": "通用求职 · 技术 / 财务 / 行政",
-      "isPremium": false,
       "config": {
         "font": {
           "family": "'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif",
@@ -109,7 +108,6 @@
       "category": "现代",
       "description": "轻盈页眉与柔和标题，兼顾亲和力和专业感。",
       "audience": "互联网 · 技术 / 产品 / 运营",
-      "isPremium": false,
       "config": {
         "headerStyle": "soft",
         "sectionStyle": "soft",
@@ -139,7 +137,6 @@
       "category": "双栏",
       "description": "侧栏呈现个人信息，主栏完整展示经历、技能与奖项。",
       "audience": "经验展示 · 多项技能 / 丰富项目",
-      "isPremium": true,
       "config": {
         "layoutType": "sidebar",
         "headerStyle": "compact",
@@ -182,7 +179,6 @@
       "category": "极简",
       "description": "纯粹黑白与精确留白，适合屏幕阅读和打印。",
       "audience": "正式招聘 · 跨行业 / 简洁风格",
-      "isPremium": false,
       "config": {
         "sectionStyle": "rule",
         "options": {
@@ -216,7 +212,6 @@
       "category": "商务",
       "description": "深蓝横幅与规整色带，稳重醒目、便于浏览。",
       "audience": "企业职能 · 商务 / 管理 / 技术",
-      "isPremium": false,
       "config": {
         "headerStyle": "banner",
         "sectionStyle": "band",
@@ -246,7 +241,6 @@
       "category": "校园",
       "description": "教育背景优先，居中页眉搭配端正的书卷气质。",
       "audience": "校招 / 实习 · 教育背景突出",
-      "isPremium": false,
       "config": {
         "headerStyle": "centered",
         "sectionStyle": "rule",
@@ -298,7 +292,6 @@
       "category": "创意",
       "description": "侧边标题与克制橙色，为内容增加鲜明的辨识度。",
       "audience": "产品 / 运营 / 市场 / 创意",
-      "isPremium": true,
       "config": {
         "layoutType": "editorial",
         "sectionStyle": "plain",
@@ -328,7 +321,6 @@
       "category": "经历",
       "description": "独立日期列与连贯时间线，清楚呈现职业成长。",
       "audience": "资深岗位 · 多段任职 / 项目经历",
-      "isPremium": true,
       "config": {
         "layoutType": "timeline",
         "sectionStyle": "band",
@@ -358,7 +350,6 @@
       "category": "校园",
       "description": "弧形蓝色页头与居中身份信息，清晰呈现校园经历。",
       "audience": "校招 / 实习",
-      "isPremium": false,
       "config": {
         "headerStyle": "wave",
         "sectionStyle": "rule",
@@ -421,7 +412,6 @@
       "category": "商务",
       "description": "酒红渐变页头搭配柔和色带，突出职业成果。",
       "audience": "社招 / 商务 / 管理",
-      "isPremium": false,
       "config": {
         "headerStyle": "gradient",
         "sectionStyle": "band",
@@ -477,7 +467,6 @@
       "category": "现代",
       "description": "青绿顶线与白色分区，轻盈展示完整经历。",
       "audience": "技术 / 产品 / 职能",
-      "isPremium": false,
       "config": {
         "headerStyle": "topline",
         "sectionStyle": "card",
@@ -531,7 +520,6 @@
       "category": "国际",
       "description": "居中姓名与黑白细线，适用于英文求职材料。",
       "audience": "外企 / 海外求职",
-      "isPremium": false,
       "config": {
         "headerStyle": "centered",
         "sectionStyle": "rule",

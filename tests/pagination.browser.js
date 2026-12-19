@@ -34,9 +34,9 @@ createApp({
         work: [{ company: '示例公司', description: '<p><br></p><p>有效正文</p><p><br></p>' }],
       } })
       for (const preset of TEMPLATE_PRESETS.filter(p => p.configJson.options.renderVersion === 2)) {
-        cases.push({ name: `${preset.name} / 长标题与续页元信息`, config: preset.configJson, continuationMetadata: true, data: {
+        cases.push({ name: `${preset.name} / 跨页标题与条目信息仅显示一次`, config: preset.configJson, continuationMetadata: true, data: {
           basic: { name: '版式验证', presentation: { fontSize: '14pt', lineHeight: 1.5 } },
-          project: [{ name: 'LONG-HEADING 多部门协作的智能知识管理与企业业务编排服务平台项目', role: 'CONTINUATION-ROLE', url: 'https://example.com/CONTINUATION-URL', startDate: '2021-09', endDate: '2026-12', description: Array.from({ length: 70 }, (_, i) => `<p>ROW-${i} 完整段落用于检查续页后项目名称、角色和链接保持完整，日期列不得压住标题或正文。</p>`).join('') }],
+          project: [{ name: 'LONG-HEADING 多部门协作的智能知识管理与企业业务编排服务平台项目', role: 'CONTINUATION-ROLE', url: 'https://example.com/CONTINUATION-URL', startDate: '2021-09', endDate: '2026-12', description: Array.from({ length: 70 }, (_, i) => `<p>ROW-${i} 完整段落用于检查跨页后项目名称、角色和链接不重复，日期列不得压住标题或正文。</p>`).join('') }],
         } })
       }
       for (const preset of [TEMPLATE_PRESETS[0], TEMPLATE_PRESETS.find(p => p.configJson.layoutType === 'sidebar')]) {
@@ -86,6 +86,8 @@ createApp({
           const source = host.querySelector('.resume-measure')
           const output = host.querySelector('.resume-pages')
           if ([...output.querySelectorAll('.section-title')].some(title => title.textContent.includes('（续）'))) throw new Error('跨页标题包含多余的续字标记')
+          if (output.querySelectorAll('.section-title').length !== source.querySelectorAll('.section-title').length)
+            throw new Error('模块标题重复或丢失')
           // All content bodies, including split list items, must survive exactly.
           for (const selector of ['.entry-desc', '.entry-highlights', '.resume-skills']) {
             const before = clean([...source.querySelectorAll(selector)].map(e => e.textContent).join(''))
@@ -119,8 +121,10 @@ createApp({
           }
           if (test.cleanEmptyLists && [...output.querySelectorAll('li')].some(item => !item.textContent.trim())) throw new Error('输出仍存在空列表项')
           if (test.continuationMetadata) {
-            for (const entry of output.querySelectorAll('.entry-continuation')) {
-              if (!entry.querySelector('.entry-name') || !entry.querySelector('.entry-date') || !entry.querySelector('.entry-sub')?.textContent.includes('CONTINUATION-ROLE') || !entry.querySelector('.entry-url')?.textContent.includes('CONTINUATION-URL')) throw new Error('续页丢失标题、日期、角色或链接')
+            if (pages.length < 2) throw new Error('未覆盖跨页内容')
+            for (const selector of ['.entry-name', '.entry-date', '.entry-sub', '.entry-url']) {
+              if (output.querySelectorAll(selector).length !== 1 || pages.slice(1).some(page => page.querySelector(selector)))
+                throw new Error('条目信息重复或丢失 ' + selector)
             }
             for (const entry of output.querySelectorAll('.resume-entry')) {
               const a = entry.querySelector('.entry-name')?.getBoundingClientRect(), b = entry.querySelector('.entry-date')?.getBoundingClientRect()
@@ -131,6 +135,37 @@ createApp({
         } catch (error) {
           results.value.push(`FAIL ${test.name} — ${error.message}`)
         }
+      }
+      try {
+        const documentFor = items => ({ content: [
+          { id: '1', moduleType: 1, moduleData: { name: '版本对比' } },
+          { id: '42', moduleType: 4, moduleData: { items } },
+        ] })
+        const first = { name: '保留项目', description: '<ol><li><b>负责</b>接口开发</li><li>不改动</li></ol>' }
+        const edited = { ...first, description: first.description.replace('开发', '设计') }
+        const last = { name: '末尾项目' }
+        const official = documentFor([first, { name: '已删除' }, last])
+        const candidate = documentFor([edited, last, { name: '已新增' }])
+        const original = JSON.stringify([official, candidate])
+        data.value = { ...candidate, compareWith: official }
+        await nextTick()
+        await renderer.value.whenReady()
+        const pages = renderer.value.$el.querySelector('.resume-pages')
+        const find = selector => pages.querySelector(selector)?.textContent
+        if (find('ol li del') !== '开发' || find('ol li ins') !== '设计' || find('ol li b') !== '负责')
+          throw new Error('字级标记或富文本结构错误')
+        if (!find('.resume-entry.diff-remove')?.includes('已删除') || !find('.resume-entry.diff-add')?.includes('已新增'))
+          throw new Error('增删条目定位错误')
+        if (new Set([...pages.querySelectorAll('[data-change]')].map(n => n.dataset.change)).size !== 3)
+          throw new Error('导航计数错误')
+        data.value = candidate
+        await nextTick()
+        await renderer.value.whenReady()
+        if (pages.querySelector('[data-change]') || JSON.stringify([official, candidate]) !== original)
+          throw new Error('预览混入对比标记或源数据被修改')
+        results.value.push('PASS 简历版本对比与纯净预览')
+      } catch (error) {
+        results.value.push('FAIL 简历版本对比 — ' + error.message)
       }
       running.value = false
     }

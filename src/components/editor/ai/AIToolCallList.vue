@@ -1,0 +1,22 @@
+<template>
+  <div class="read-tools" aria-live="polite">
+    <details v-for="tool in tools" :key="tool.toolCallId">
+      <summary>{{ labels[tool.status] }}{{ tool.title }}</summary>
+      <span v-if="tool.sections">读取 {{ tool.sections }} 个模块</span>
+      <span v-if="tool.durationMs != null">耗时 {{ tool.durationMs }} ms</span>
+      <span v-if="['FAILED','TIMED_OUT'].includes(tool.status)">请检查模块或稍后重试</span>
+    </details>
+  </div>
+</template>
+<script setup>
+defineProps({ tools: Array })
+const labels = {
+  RUNNING: '进行中 · ', SUCCEEDED: '已完成 · ', CANCELLED: '已停止 · ',
+  FAILED: '失败 · ', TIMED_OUT: '超时 · ',
+}
+</script>
+<style scoped>
+details { margin: 8px 0; padding: 9px 14px; background: var(--color-primary-soft); border-radius: 12px; font-size: 13px; overflow-wrap: anywhere; }
+summary { color: var(--color-primary); cursor: pointer; }
+span { display: inline-block; margin: 6px 12px 0 0; }
+</style>

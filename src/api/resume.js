@@ -51,7 +51,7 @@ export function duplicateResume(id) {
 }
 
 /**
- * 置顶/取消置顶简历（置顶需 VIP 权益）
+ * 置顶/取消置顶简历
  * @param {number} id
  * @param {boolean} isTop
  */

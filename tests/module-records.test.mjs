@@ -60,10 +60,6 @@ async function harness(overrides = {}) {
     /import \{ getTemplates, getTemplateDetail \} from '@\/api\/template'/,
     'const getTemplates=async()=>({code:200,data:[]}),getTemplateDetail=async()=>({code:200,data:null})',
   )
-  source = source.replace(
-    /import \{ getMyPrivilege \} from '@\/api\/pay'/,
-    'const getMyPrivilege=async()=>({code:200,data:null})',
-  )
   for (const name of ['config', 'content'])
     source = source.replace(
       `from '@/templates/${name}'`,

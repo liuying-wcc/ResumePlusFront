@@ -4,7 +4,7 @@
       v-for="section in sections"
       :key="section.key"
       class="resume-section" data-resume-block="section"
-      :data-module="section.type"
+      :data-module="section.type" :data-section-key="section.key"
     >
       <AppHeading class="section-title">
         <el-text class="component-text">{{ config.options.labelLanguage === 'en' && section.english ? section.english : section.title }}</el-text

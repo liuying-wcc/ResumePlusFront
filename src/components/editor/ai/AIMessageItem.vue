@@ -1,0 +1,221 @@
+<template>
+  <article v-if="message.role === 'user'" class="question" aria-label="我的问题">
+    {{ message.text }}
+  </article>
+  <article v-else class="answer" :aria-label="message.name + ' 的回答'">
+    <div class="byline">
+      <el-icon><ChatLineRound /></el-icon>{{ message.name }}
+      <span v-if="progress" role="status" class="progress">{{ progress }}</span>
+    </div>
+    <template v-for="phase in phases" :key="phase.callNo">
+      <AIThinkingPanel
+        v-if="phase.thinkingContent"
+        :active="isThinking(phase)"
+        :paused="message.recovering || stopping"
+        :interrupted="interrupted(phase)"
+        :duration="isThinking(phase) ? thinkingMs : phase.duration"
+        :content="phase.thinkingContent"
+      />
+      <div v-if="html[phase.callNo]" class="markdown" v-html="html[phase.callNo]"></div>
+      <AIToolCallList v-if="phase.tools.length" :tools="phase.tools" />
+    </template>
+    <p v-if="message.changeSummary" class="change-summary">{{ message.changeSummary }}</p>
+    <p v-if="message.error" class="error" role="status">
+      {{ message.error }}<span v-if="message.text"> · 回答未完成</span>
+    </p>
+    <footer v-if="message.status !== 'pending'">
+      <el-button
+        v-if="message.text"
+        text
+        circle
+        class="copy"
+        :aria-label="copied ? '已复制' : '复制回答'"
+        :title="copied ? '已复制' : '复制回答'"
+        :icon="copied ? Check : CopyDocument"
+        @click="copy"
+      />
+      <AIMessageUsage :message="message" />
+    </footer>
+  </article>
+</template>
+
+<script setup>
+import AIToolCallList from './AIToolCallList.vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { Check, ChatLineRound, CopyDocument } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import AIMessageUsage from './AIMessageUsage.vue'
+import AIThinkingPanel from './AIThinkingPanel.vue'
+import { useAIMessageProgress } from '@/composables/useAIMessageProgress'
+import { renderAIAnswer } from '@/utils/aiMarkdown'
+
+const props = defineProps({ message: { type: Object, required: true }, stopping: Boolean })
+const { progress, thinkingMs } = useAIMessageProgress(props)
+const phases = computed(() => {
+  const m = props.message
+  // 部分历史只有合并文本，续接生成的残缺分段不能覆盖已加载内容。
+  const complete = m.phases?.length &&
+    m.phases.reduce((n, p) => n + p.thinkingContent.length, 0) === (m.thinkingContent || '').length &&
+    m.phases.reduce((n, p) => n + p.text.length, 0) === (m.text || '').length
+  const steps = complete ? m.phases : [{
+    callNo: 1, thinkingContent: m.thinkingContent, text: m.text, duration: m.thinkingDurationMs,
+  }]
+  return steps.map((step) => ({
+    ...step,
+    tools: (m.tools || []).filter((tool) => !complete || (tool.callNo || 1) === step.callNo),
+  }))
+})
+function isThinking(phase) {
+  const m = props.message
+  return m.status === 'pending' && m.thinking && (m.activeCall || 1) === phase.callNo
+}
+function interrupted(phase) {
+  return ['cancelled', 'failed'].includes(props.message.status) && !phase.text &&
+    !phase.tools.length && (phase.interrupted || phase.callNo === phases.value.at(-1)?.callNo)
+}
+const html = ref({})
+const copied = ref(false)
+let renderTimer
+let copyTimer
+
+function render() {
+  renderTimer = null
+  html.value = Object.fromEntries(phases.value.filter((phase) => phase.text)
+    .map((phase) => [phase.callNo, renderAIAnswer(phase.text)]))
+}
+watch(
+  () => [props.message.text, props.message.status, props.message.phases],
+  () => {
+    if (props.message.role !== 'assistant') return
+    if (props.message.status !== 'pending' || !Object.keys(html.value).length) {
+      clearTimeout(renderTimer)
+      render()
+    } else if (!renderTimer) renderTimer = setTimeout(render, 75)
+  },
+  { immediate: true },
+)
+
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(props.message.text)
+    copied.value = true
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      copied.value = false
+    }, 1800)
+  } catch {
+    ElMessage.warning('浏览器未允许复制，请选中文字手动复制')
+  }
+}
+onBeforeUnmount(() => {
+  clearTimeout(renderTimer)
+  clearTimeout(copyTimer)
+})
+</script>
+
+<style scoped>
+.change-summary { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--color-primary); background: var(--color-primary-soft); font-size: 13px; }
+.question {
+  align-self: flex-end;
+  max-width: 90%;
+  border-radius: 16px 16px 4px 16px;
+  padding: 11px 15px;
+  background: var(--color-primary-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.answer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.byline {
+  flex-wrap: wrap;
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.byline .el-icon {
+  font-size: 18px;
+}
+.progress {
+  color: var(--color-text-muted);
+  font-weight: normal;
+  font-size: 12px;
+}
+.error {
+  margin-top: 8px;
+  color: var(--color-warning);
+  font-size: 13px;
+}
+footer {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-top: 6px;
+}
+.copy {
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+  color: var(--color-text-muted);
+}
+.markdown {
+  line-height: 1.8;
+  margin-top: 8px;
+}
+.markdown :deep(:is(p, pre, blockquote, ul, ol, table, hr)) {
+  margin: 0.6em 0;
+}
+.markdown :deep(:is(h1, h2, h3, h4, h5, h6)) {
+  font-size: 1.08em;
+  margin: 1em 0 0.4em;
+}
+.markdown :deep(:is(h1, h2)) {
+  font-size: 1.2em;
+}
+.markdown :deep(ul),
+.markdown :deep(ol) {
+  padding-left: 1.5em;
+}
+.markdown :deep(code) {
+  font:
+    0.93em/1.65 Consolas,
+    monospace;
+}
+.markdown :deep(:not(pre) > code) {
+  padding: 2px 4px;
+  background: var(--color-surface-muted);
+  border-radius: 4px;
+}
+.markdown :deep(pre) {
+  overflow: auto;
+  padding: 12px;
+  background: var(--color-background);
+  border-radius: var(--radius-sm);
+}
+.markdown :deep(blockquote) {
+  border-left: 3px solid var(--color-border-strong);
+  padding-left: 12px;
+  color: var(--color-text-secondary);
+}
+.markdown :deep(hr) {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+.markdown :deep(table) {
+  display: block;
+  overflow: auto;
+  border-collapse: collapse;
+}
+.markdown :deep(:is(td, th)) {
+  border: 1px solid var(--color-border);
+  min-width: 6em;
+  padding: 5px 9px;
+}
+.markdown :deep(th) {
+  background: var(--color-background);
+}
+</style>

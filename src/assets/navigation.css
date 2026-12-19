@@ -10,8 +10,7 @@
   border-bottom: 1px solid var(--color-border);
 }
 .workspace-nav .nav-left,
-.workspace-nav .nav-right,
-.workspace-nav .nav-mid {
+.workspace-nav .nav-right {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -45,10 +44,6 @@
 }
 .workspace-nav .el-button.active:hover {
   background: var(--color-primary-soft);
-}
-.workspace-nav .nav-mid .el-button {
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
 }
 .workspace-nav .nav-right {
   gap: 8px;
@@ -104,12 +99,6 @@
     order: 3;
     flex: 1 1 auto;
     padding: 10px 12px;
-  }
-  .workspace-nav .nav-mid {
-    order: 4;
-  }
-  .workspace-nav .nav-mid .el-button {
-    padding: 10px;
   }
   .workspace-nav .nav-right > .el-button {
     padding: 10px 8px;
