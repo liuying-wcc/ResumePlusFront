@@ -7,7 +7,12 @@
       >
     </div>
     <el-tabs v-model="store.activeModule" tab-position="left" class="module-tabs">
-      <el-tab-pane label="基本信息" name="basic"><BasicInfoForm /></el-tab-pane>
+      <el-tab-pane label="基本信息" name="basic">
+        <el-checkbox v-if="store.modules[1]" v-model="store.modules[1].headerHidden">
+          隐藏基本信息（分享、导出和新投递也将隐藏）
+        </el-checkbox>
+        <BasicInfoForm />
+      </el-tab-pane>
       <el-tab-pane v-for="row in store.orderedContent" :key="row.id" :name="moduleTab(row)">
         <template #label
           ><el-text class="component-text module-label" :title="moduleTitle(row)">{{
@@ -15,7 +20,10 @@
           }}</el-text></template
         >
         <CustomForm v-if="row.moduleType === 6" :module-id="row.id" />
-        <component v-else :is="forms[row.moduleType]" />
+        <template v-else>
+          <component :is="forms[row.moduleType]" />
+          <el-button type="danger" plain :disabled="store.structuralBusy" @click="removeModule(row)">删除模块</el-button>
+        </template>
       </el-tab-pane>
     </el-tabs>
     <el-dialog
@@ -28,15 +36,21 @@
       @opened="nameInput?.focus()"
     >
       <el-form label-position="top" @submit.prevent="addModule">
-        <el-form-item label="模块名称" :error="nameError">
+        <el-form-item label="模块类型">
+          <el-select v-model="moduleType">
+            <el-option label="自定义模块" :value="6" />
+            <el-option v-for="type in missing" :key="type" :label="moduleTitle({ moduleType: type })" :value="type" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="moduleType === 6" label="模块名称" :error="nameError">
           <el-input
             ref="nameInput"
             v-model="newTitle"
-            placeholder="输入模块名称，1至30个字符"
+            placeholder="输入模块名称"
             @keyup.enter="addModule"
           />
         </el-form-item>
-        <div class="name-suggestions">
+        <div v-if="moduleType === 6" class="name-suggestions">
           <el-button
             v-for="title in KW.customTitle"
             :key="title"
@@ -63,7 +77,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { KEYWORD_LIB as KW } from '@/constants/keywords'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { moduleTab, moduleTitle } from '@/templates/content'
 import { useEditorStore } from '@/stores/editor'
 import HonorsForm from './forms/HonorsForm.vue'
@@ -79,16 +93,29 @@ const forms = { 2: WorkForm, 3: EducationForm, 4: ProjectForm, 5: SkillForm, 8: 
 const addVisible = ref(false),
   newTitle = ref(''),
   nameInput = ref(null)
-const validName = computed(() => newTitle.value.trim() && [...newTitle.value.trim()].length <= 30)
-const nameError = computed(() => (newTitle.value && !validName.value ? '请输入1至30个字符' : ''))
+const moduleType = ref(6)
+const missing = computed(() => [2,3,4,5,8].filter(type => !store.modules[type]))
+const validName = computed(() => moduleType.value !== 6 || newTitle.value.trim())
+async function removeModule(row) {
+  try {
+    await ElMessageBox.confirm('确定删除「' + moduleTitle(row) + '」及其全部内容？', '删除模块', {
+      type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消',
+    })
+    await store.removeModule(row.id)
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(error.message || '删除失败')
+  }
+}
+const nameError = computed(() => (newTitle.value && !validName.value ? '请输入模块名称' : ''))
 function openAdd() {
+  moduleType.value = 6
   newTitle.value = ''
   addVisible.value = true
 }
 async function addModule() {
   if (!validName.value || store.structuralBusy) return
   try {
-    await store.addCustom(newTitle.value)
+    await store.addModule(newTitle.value, moduleType.value)
     addVisible.value = false
   } catch (error) {
     ElMessage.error(error.message || '创建失败')

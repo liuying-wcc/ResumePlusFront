@@ -180,7 +180,7 @@ test('deletion waits for an in-flight save, then removes only the target module'
   store.content.find((x) => x.id === 3).moduleData.content = 'pending'
   const save = store.saveDirtyModules()
   await new Promise((resolve) => setTimeout(resolve, 0))
-  const remove = store.removeCustom(3)
+  const remove = store.removeModule(3)
   assert.deepEqual(events, ['save:3'])
   release()
   await Promise.all([save, remove])
@@ -197,7 +197,7 @@ test('deletion waits for an in-flight save, then removes only the target module'
 })
 test('creation selects an independent record and resetting typography retains module order', async () => {
   const { store } = await harness()
-  await store.addCustom('新模块')
+  await store.addModule('新模块')
   assert.equal(store.activeModule, 'custom:6')
   assert.equal(store.content.find((x) => x.id === 6).moduleData.items, undefined)
   await store.reorderModules([6, 5, 4, 3, 2])
@@ -218,4 +218,30 @@ test('large historical custom groups remain contiguous ahead of the following bu
   const props = contentProps(readContent(old))
   assert.equal(props.content.at(-1).moduleType, 2)
   assert.equal(props.custom.length, 150)
+})
+
+test('native modules can be removed and re-added with a new identity', async () => {
+  const { store } = await harness({
+    createContent: async (_id, _title, moduleType) => ({
+      code: 200,
+      data: { id: 8, moduleType, moduleData: { items: [] }, sortOrder: 50 },
+    }),
+  })
+  store.activeModule = 'project'
+  await store.removeModule(4)
+  assert.equal(store.modules[4], undefined)
+  assert.notEqual(store.activeModule, 'project')
+  await store.addModule('', 4)
+  assert.equal(store.activeModule, 'project')
+  assert.equal(store.orderedContent.at(-1).id, 8)
+  assert.deepEqual(store.previewData.project, [])
+})
+
+test('removed honors are not restored from the legacy education field', () => {
+  const content = [
+    { moduleType: 1, moduleData: { contentSchemaVersion: 2, headerHidden: true } },
+    { moduleType: 3, moduleData: { honors: '旧荣誉' } },
+  ]
+  assert.equal(contentProps(content).honors, '')
+  assert.equal(contentProps(content).basic.headerHidden, true)
 })

@@ -4,7 +4,7 @@
       class="a4-page"
       :class="classes" :data-render-version="visual.version"
       :style="pageStyle"
-      :aria-label="`${data.basic.name || '未填写姓名'}的简历`"
+      :aria-label="data.basic.headerHidden ? '简历' : `${data.basic.name || '未填写姓名'}的简历`"
     >
       <component :is="layoutComponent" :config="config" :data="data" />
     </AppBox>

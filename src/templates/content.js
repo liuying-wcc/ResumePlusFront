@@ -48,7 +48,7 @@ export function contentProps(rows) {
     edu: byType(3).items || [],
     project: byType(4).items || [],
     skill: byType(5).items || [],
-    honors: byType(8).content ?? byType(3).honors ?? '',
+    honors: byType(8).content ?? (byType(1).contentSchemaVersion === 2 ? '' : byType(3).honors) ?? '',
     custom: content.filter((x) => x.moduleType === 6).map((x) => ({ ...x.moduleData, id: x.id })),
   }
 }

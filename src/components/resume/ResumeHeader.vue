@@ -1,4 +1,4 @@
-<template><component :is="headerComponent" :basic="basic" :options="options" :language="language" :header-style="headerStyle" /></template>
+<template><component v-if="!basic.headerHidden" :is="headerComponent" :basic="basic" :options="options" :language="language" :header-style="headerStyle" /></template>
 <script setup>
 import { computed } from 'vue'
 import { HEADER_REGISTRY } from '@/templates/headers'

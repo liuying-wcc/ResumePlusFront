@@ -68,8 +68,8 @@ export function setTopResume(id, isTop) {
 export function updateContent(id, contentId, data) {
   return request.put(`/applicant/resumes/${id}/content/${contentId}`, { moduleData: data })
 }
-export function createContent(id, title) {
-  return request.post(`/applicant/resumes/${id}/content`, { moduleType: 6, moduleData: { title, content: '' } })
+export function createContent(id, title, moduleType = 6) {
+  return request.post(`/applicant/resumes/${id}/content`, { moduleType, moduleData: moduleType === 6 ? { title, content: '' } : {} })
 }
 export function deleteContent(id, contentId) {
   return request.delete(`/applicant/resumes/${id}/content/${contentId}`)

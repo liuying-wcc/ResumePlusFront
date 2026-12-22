@@ -39,6 +39,9 @@
               </button>
             </div>
           </div>
+          <div v-if="current && !current.original" class="legend">
+            应用前请核对修改范围、技术名称、职责和量化数据。
+          </div>
           <div v-if="compare && locations?.length" class="legend">
             <span class="added">新增</span><span class="removed">删除</span>
             <span>{{ locations[index] }}</span>

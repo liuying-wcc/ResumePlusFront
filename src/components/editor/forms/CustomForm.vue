@@ -29,9 +29,9 @@ const props = defineProps({ moduleId: { type: [Number, String], required: true }
 const store = useEditorStore()
 const row = computed(() => store.content.find((row) => row.id === props.moduleId))
 const titleError = computed(() =>
-  row.value?.moduleData.title?.trim() && [...row.value.moduleData.title.trim()].length <= 30
+  row.value?.moduleData.title?.trim()
     ? ''
-    : '请输入1至30个字符',
+    : '请输入模块名称',
 )
 async function remove() {
   try {
@@ -41,7 +41,7 @@ async function remove() {
         confirmButtonText: '删除',
         cancelButtonText: '取消',
       })
-    await store.removeCustom(props.moduleId)
+    await store.removeModule(props.moduleId)
   } catch (error) {
     if (error !== 'cancel' && error !== 'close') ElMessage.error(error.message || '删除失败')
   }

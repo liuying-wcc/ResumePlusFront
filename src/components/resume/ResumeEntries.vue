@@ -8,7 +8,7 @@
         </AppBox>
         <el-text tag="p" v-if="entrySubtitle(item)" class="component-text entry-sub">{{ entrySubtitle(item) }}</el-text>
         <el-text tag="p" v-if="supportsExtras && item.url" class="component-text entry-url">{{ item.url }}</el-text>
-        <AppBox v-if="supportsExtras && hasRichText(item.description)" class="entry-desc rich-content" v-html="resumeHtml(item.description)"></AppBox>
+        <AppBox v-if="supportsExtras && hasRichText(item.description)" class="entry-desc rich-content" v-html="sanitizeHtml(item.description)"></AppBox>
         <AppList v-if="supportsExtras && item.highlights?.length" class="entry-highlights"><AppListItem v-for="(highlight, i) in item.highlights" :key="i">{{ highlight }}</AppListItem></AppList>
       </AppBox>
     </AppBox>
@@ -16,7 +16,7 @@
 </template>
 <script setup>
 import { computed } from 'vue'
-import { resumeHtml, hasRichText } from '@/utils/sanitize'
+import { sanitizeHtml, hasRichText } from '@/utils/sanitize'
 import { dateRange } from '@/templates/model'
 const props = defineProps({ items: { type: Array, default: () => [] }, kind: String, language: String })
 const supportsExtras = computed(() => props.kind !== 'edu')

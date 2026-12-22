@@ -308,7 +308,7 @@ export const useEditorStore = defineStore('editor', () => {
       })
     return orderQueue
   }
-  async function addCustom(title) {
+  async function addModule(title, type = 6) {
     if (structuralBusy.value) return
     structuralBusy.value = true
     const currentSession = session,
@@ -316,7 +316,7 @@ export const useEditorStore = defineStore('editor', () => {
     try {
       if ((await orderQueue) === false || orderRevision.value !== savedOrderRevision.value)
         throw new Error('请先重试保存模块顺序')
-      const row = requireSuccess(await createContent(owner, title.trim()))
+      const row = requireSuccess(await createContent(owner, title.trim(), type))
       if (session !== currentSession) return
       savedBodies.set(row.id, JSON.stringify(row.moduleData))
       state.moduleRevisions[row.id] = 0
@@ -327,7 +327,7 @@ export const useEditorStore = defineStore('editor', () => {
       if (session === currentSession) structuralBusy.value = false
     }
   }
-  async function removeCustom(id) {
+  async function removeModule(id) {
     if (structuralBusy.value) return
     structuralBusy.value = true
     deleting.add(id)
@@ -338,11 +338,12 @@ export const useEditorStore = defineStore('editor', () => {
       requireSuccess(await deleteContent(owner, id))
       if (session !== currentSession) return
       const index = orderedContent.value.findIndex((row) => row.id === id)
+      const removedTab = moduleTab(orderedContent.value[index])
       content.value = content.value.filter((row) => row.id !== id)
       delete state.moduleRevisions[id]
       delete state.savedModuleRevisions[id]
       savedBodies.delete(id)
-      if (activeModule.value === `custom:${id}`)
+      if (activeModule.value === removedTab)
         activeModule.value = moduleTab(
           orderedContent.value[Math.min(index, orderedContent.value.length - 1)] || {
             moduleType: 1,
@@ -432,8 +433,8 @@ export const useEditorStore = defineStore('editor', () => {
     orderedContent,
     previewData,
     structuralBusy,
-    addCustom,
-    removeCustom,
+    addModule,
+    removeModule,
     reorderModules,
     resetOrder,
     retryOrder,

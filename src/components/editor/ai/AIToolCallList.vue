@@ -1,10 +1,10 @@
 <template>
   <div class="read-tools" aria-live="polite">
     <details v-for="tool in tools" :key="tool.toolCallId">
-      <summary>{{ labels[tool.status] }}{{ tool.title }}</summary>
+      <summary>{{ tool.reason && tool.status === 'FAILED' ? '已反馈给 AI · ' : labels[tool.status] }}{{ tool.title }}</summary>
       <span v-if="tool.sections">读取 {{ tool.sections }} 个模块</span>
       <span v-if="tool.durationMs != null">耗时 {{ tool.durationMs }} ms</span>
-      <span v-if="['FAILED','TIMED_OUT'].includes(tool.status)">请检查模块或稍后重试</span>
+      <span v-if="['FAILED','TIMED_OUT'].includes(tool.status) && !tool.reason">请检查模块或稍后重试</span>
     </details>
   </div>
 </template>
