@@ -1,8 +1,9 @@
 import test from 'node:test'
+import { Buffer } from 'node:buffer'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createPinia, setActivePinia } from 'pinia'
-import { readContent, contentProps, moduleTab } from '../src/templates/content.js'
+import { readContent, contentProps, moduleTab, reviewGroups } from '../src/templates/content.js'
 
 const initial = () => [
   { id: 1, moduleType: 1, moduleData: { name: '测试' }, sortOrder: 0 },
@@ -244,4 +245,35 @@ test('removed honors are not restored from the legacy education field', () => {
   ]
   assert.equal(contentProps(content).honors, '')
   assert.equal(contentProps(content).basic.headerHidden, true)
+})
+
+test('引用按独立模块 ID 配对，同名标题、空模块和新增建议不改写正式内容', () => {
+  const content = initial()
+  const before = structuredClone(content)
+  const changes = [
+    {
+      id: '41',
+      operation: 'UPDATE',
+      contentId: '5',
+      moduleType: 6,
+      moduleData: { title: '另一份' },
+    },
+    { id: '42', operation: 'ADD', moduleType: 8, position: 0, moduleData: { content: '新奖项' } },
+    { id: '43', operation: 'DELETE', contentId: '2', moduleType: 2 },
+    { id: '44', operation: 'REORDER', order: ['5', '3'] },
+    { id: '45', operation: 'UPDATE', contentId: '99', moduleType: 4 },
+  ]
+  const rows = reviewGroups(content, changes)
+  assert.equal(rows[0].original.moduleType, 1)
+  assert.equal(rows[1].card.id, '42')
+  assert.equal(rows.find((r) => r.original?.id === 3).card, undefined)
+  assert.equal(rows.find((r) => r.original?.id === 5).card.id, '41')
+  assert.equal(rows.find((r) => r.original?.id === 2).card.operation, 'DELETE')
+  assert.equal(rows.at(-2).title, '模块顺序')
+  assert.equal(rows.at(-1).original, undefined)
+  assert.equal(rows.at(-1).stale, true)
+  assert.equal(rows.at(-2).stale, false)
+  assert.equal(reviewGroups([], [changes[3]])[0].stale, true)
+  assert.deepEqual(content, before)
+  assert.deepEqual(reviewGroups([], []), [])
 })

@@ -23,7 +23,7 @@ function safeStyle(style) {
   return rules.join('; ')
 }
 
-export function sanitizeHtml(html) {
+export function sanitizeHtml(html, preview = false) {
   if (!html) return ''
   const template = document.createElement('template')
   template.innerHTML = html
@@ -49,6 +49,14 @@ export function sanitizeHtml(html) {
       el.setAttribute('rel', 'noopener noreferrer')
     }
   })
+  // 仅在建议和正式预览中去掉列表尾部占位行，保留编辑器里的光标位置。
+  if (preview) {
+    for (const list of template.content.querySelectorAll('ul, ol')) {
+      while (list.lastElementChild?.matches('li') && !list.lastElementChild.textContent.trim()) {
+        list.lastElementChild.remove()
+      }
+    }
+  }
   return template.innerHTML
 }
 

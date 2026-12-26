@@ -83,7 +83,10 @@ export function reorderContent(id, ids) {
  * @returns {Promise<Blob>}
  */
 export async function exportResume(id) {
-  const blob = await request.post(`/applicant/resumes/${id}/export`, null, { responseType: 'blob' })
+  const blob = await request.post(`/applicant/resumes/${id}/export`, null, {
+    responseType: 'blob',
+    timeout: 60000,
+  })
   // 业务异常也可能通过 HTTP 200 返回 JSON，不能将错误内容保存成 PDF。
   if (blob.type?.includes('json')) {
     const result = JSON.parse(await blob.text())

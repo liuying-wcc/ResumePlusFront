@@ -1,5 +1,6 @@
 import { restorePhases } from './aiPhases'
 import { conversationRequest } from '@/api/ai'
+import { aiMessage } from '@/utils/aiError'
 
 export function historyItems(items) {
   return items.map((item) => {
@@ -33,8 +34,9 @@ export function useAIHistory(chat, store) {
       messages.unshift(...historyItems(page.items).filter((m) => !seen.has(m.id)))
       chat.before = page.before
       chat.notice = ''
-    } catch {
-      if (messages === chat.messages) chat.notice = '历史加载失败，请重新加载更早消息'
+    } catch (error) {
+      if (messages === chat.messages)
+        chat.notice = aiMessage(error, '历史加载失败，请重新加载更早消息')
     } finally {
       chat.paging = false
     }

@@ -3,26 +3,18 @@
     <AppBox ref="pages" class="resume-document resume-pages" :aria-busy="pending" />
     <el-text tag="p" v-if="error" class="component-text resume-pagination-error" role="alert">{{ error }}</el-text>
     <AppBox class="resume-measure" aria-hidden="true" inert>
-      <ResumeDocument ref="source" v-bind="documentProps" />
-      <ResumeDocument v-if="compareWith" ref="official" v-bind="compareWith" :template-config="templateConfig" />
+      <ResumeDocument ref="source" v-bind="props" />
     </AppBox>
   </AppBox>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import ResumeDocument from '@/components/resume/ResumeDocument.vue'
 import { waitForImages } from '@/components/base/imageFiles'
-import { compareResume, paginateResume } from '@/templates/pagination'
+import { paginateResume } from '@/templates/pagination'
 
-const emit = defineEmits(['compared'])
-const official = ref(null)
-const documentProps = computed(() => {
-  const data = { ...props }
-  delete data.compareWith
-  return data
-})
-const props = defineProps({ compareWith: Object, content: { type: Array, default: undefined }, basic: { type: Object, default: () => ({}) }, work: { type: Array, default: () => [] }, edu: { type: Array, default: () => [] }, educationHonors: { type: String, default: '' }, honors: { type: String, default: undefined }, project: { type: Array, default: () => [] }, skill: { type: Array, default: () => [] }, custom: { type: Array, default: () => [] }, templateConfig: { type: Object, default: null } })
+const props = defineProps({ content: { type: Array, default: undefined }, basic: { type: Object, default: () => ({}) }, work: { type: Array, default: () => [] }, edu: { type: Array, default: () => [] }, educationHonors: { type: String, default: '' }, honors: { type: String, default: undefined }, project: { type: Array, default: () => [] }, skill: { type: Array, default: () => [] }, custom: { type: Array, default: () => [] }, templateConfig: { type: Object, default: null }, suggestions: { type: Array, default: () => [] }, suggestionLocked: Boolean })
 const pages = ref(null)
 const source = ref(null)
 const pending = ref(true)
@@ -45,11 +37,7 @@ function schedule() {
     if (current !== revision || disposed) return
     error.value = ''
     try {
-      if (props.compareWith) {
-        const diff = compareResume(official.value.$el.querySelector('.a4-page'), article)
-        paginateResume(diff.article, pages.value)
-        emit('compared', { source: props.compareWith, labels: diff.labels })
-      } else paginateResume(article, pages.value)
+      paginateResume(article, pages.value)
     } catch (cause) {
       error.value = `简历分页失败：${cause.message}`
     }

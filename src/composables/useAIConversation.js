@@ -1,4 +1,5 @@
 import { watch } from 'vue'
+import { aiMessage } from '@/utils/aiError'
 import { conversationRequest } from '@/api/ai'
 import { historyItems, useAIHistory } from './useAIHistory'
 
@@ -28,9 +29,9 @@ export function useAIConversation(chat, store, active, sameSession, resume) {
         chat.usage = {
           model: chat.model,
           limit: model.contextLimit,
-          tokens: 0,
-          estimated: false,
-          allowed: true,
+          tokens: model.initialTokens ?? 0,
+          estimated: true,
+          allowed: (model.initialTokens ?? 0) * 100 <= model.contextLimit * 65,
         }
       return
     }
@@ -41,7 +42,8 @@ export function useAIConversation(chat, store, active, sameSession, resume) {
     } catch (error) {
       if (n === estimate && sameSession()) {
         chat.reportFailure(error)
-        if (!chat.connectionError) chat.notice = '上下文用量暂不可用，发送前将重新检查'
+        if (!chat.connectionError && !chat.notice)
+          chat.notice = '上下文用量暂不可用，发送前将重新检查'
       }
     } finally {
       if (n === estimate) chat.counting = false
@@ -81,6 +83,7 @@ export function useAIConversation(chat, store, active, sameSession, resume) {
       if (!valid()) return
       if (!Array.isArray(page?.items)) throw new Error('消息列表格式异常')
       if ((chat.cid !== cid && !chat.loading) || (select && !id)) chat.draft = ''
+      if (chat.cid !== cid || (select && !id)) chat.references = []
       chat.cid = cid
       chat.restored = true
       chat.messages = live ? turn.messages : historyItems(page.items)
@@ -121,7 +124,6 @@ export function useAIConversation(chat, store, active, sameSession, resume) {
       await api('/' + id, {}, title ? 'patch' : 'delete', title ? { title } : undefined)
       if (n !== version || !sameSession()) return
       if (!title) {
-        chat.conversationDeleted?.(id)
         if (active()?.cid === id) chat.detachDeletedTurn?.()
         if (id === chat.cid) {
           await load()
@@ -133,7 +135,7 @@ export function useAIConversation(chat, store, active, sameSession, resume) {
     } catch (error) {
       if (n === version && sameSession()) {
         chat.reportFailure(error)
-        chat.notice = '会话操作失败，请重试'
+        chat.notice = aiMessage(error, '会话操作失败，请重试')
       }
     }
   }

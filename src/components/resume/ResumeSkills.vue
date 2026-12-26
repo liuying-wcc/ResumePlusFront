@@ -1,5 +1,5 @@
 <template>
-  <AppBox class="resume-skills rich-content" v-html="sanitizeHtml(skillsToHtml(items))"></AppBox>
+  <div class="resume-skills rich-content" v-html="sanitizeHtml(skillsToHtml(items), true)"></div>
 </template>
 
 <script setup>

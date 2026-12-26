@@ -29,3 +29,14 @@ export function phaseFor(answer, callNo) {
   answer.phases.sort((a, b) => a.callNo - b.callNo)
   return answer.phases.find((p) => p.callNo === callNo)
 }
+
+// 续传会重放工具事件。一个 ID 只保留一行，迟到的开始事件不能覆盖终态。
+export function updateTool(tools, data) {
+  const old = tools.find((row) => row.toolCallId === data.toolCallId)
+  if (old) {
+    if (old.status === 'RUNNING') Object.assign(old, data)
+    return
+  }
+  tools.push(data)
+  tools.sort((a, b) => a.order - b.order)
+}

@@ -3,32 +3,51 @@
     <ToolBar :read-only="locked" />
 
     <div v-loading="store.loading" class="editor-body">
-      <el-tabs v-model="activeWorkspace" tab-position="left" class="editor-workspace" aria-label="简历工作区">
+      <el-tabs
+        v-model="activeWorkspace"
+        tab-position="left"
+        class="editor-workspace"
+        aria-label="简历工作区"
+      >
         <el-tab-pane name="assistant">
           <template #label>
             <el-icon aria-hidden="true"><ChatDotRound /></el-icon>
             <span>{{ chat.busy && activeWorkspace !== 'assistant' ? '生成中…' : 'AI 助手' }}</span>
           </template>
-          <AIChatPanel :key="store.resumeId" :chat="chat" :visible="activeWorkspace === 'assistant'" />
+          <AIChatPanel
+            ref="assistant"
+            :key="store.resumeId"
+            :chat="chat"
+            :visible="activeWorkspace === 'assistant'"
+          />
         </el-tab-pane>
         <el-tab-pane name="editor">
-          <template #label><el-icon aria-hidden="true"><EditPen /></el-icon><span>简历编辑</span></template>
-          <div v-if="locked" role="status" class="lock-notice">AI 正在处理这份简历，结束后可继续编辑。</div>
+          <template #label
+            ><el-icon aria-hidden="true"><EditPen /></el-icon><span>简历编辑</span></template
+          >
+          <div v-if="locked" role="status" class="lock-notice">
+            AI 正在处理这份简历，结束后可继续编辑。
+          </div>
           <ModulePanel v-show="!locked" />
         </el-tab-pane>
       </el-tabs>
-      <PreviewCanvas ref="canvas" class="editor-right"
-        :assistant="activeWorkspace === 'assistant'" :candidate="chat.candidate"
-        :session="chat.cid" :locked="locked" :generating="chat.busy"
-        @discard="discard" @apply="apply" />
+      <PreviewCanvas
+        class="editor-right"
+        :assistant="activeWorkspace === 'assistant'"
+        :suggestions="chat.suggestions"
+        :locked="locked || !chat.restored || chat.restoring"
+        :loading="loadingSuggestions"
+        @quote="quote"
+        @resolve="resolveSuggestion"
+      />
     </div>
   </main>
 </template>
 
 <script setup>
-import { getResumeLock, applyVersion } from '@/api/ai'
+import { getResumeLock, getSuggestions, applySuggestion, ignoreSuggestion } from '@/api/ai'
 import { ElMessage } from 'element-plus'
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ChatDotRound, EditPen } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 import { useEditorStore } from '@/stores/editor'
@@ -44,7 +63,7 @@ const activeWorkspace = ref('editor')
 const chat = useAIChat(store, activeWorkspace)
 
 const otherWindow = ref(false)
-const locked = computed(() => chat.preparing || chat.busy || chat.versionBusy || otherWindow.value)
+const locked = computed(() => chat.preparing || chat.busy || chat.resolving || otherWindow.value)
 let lockTimer
 let checking = false
 async function refreshLock() {
@@ -60,82 +79,102 @@ async function refreshLock() {
     checking = false
   }
 }
-watch(() => store.resumeId, () => {
-  otherWindow.value = false
-  refreshLock()
-})
-watch(() => chat.busy, (busy) => {
-  if (!busy) refreshLock()
-})
+watch(
+  () => store.resumeId,
+  () => {
+    otherWindow.value = false
+    refreshLock()
+  },
+)
+watch(
+  () => chat.busy,
+  (busy) => {
+    if (!busy) refreshLock()
+  },
+)
 let moduleTimer = null
 let metaTimer = null
-const canvas = ref(null)
-let previewEpoch = 0
+const assistant = ref(null)
+const loadingSuggestions = ref(false)
+let epoch = 0
 
-function discard() {
-  previewEpoch++
-  chat.candidate = null
-  canvas.value?.closeHistory()
-}
-
-watch(() => store.resumeId, discard, { flush: 'sync' })
-function clearSessionCandidate() {
-  previewEpoch++
-  chat.candidate = null
-}
-watch(() => chat.cid, clearSessionCandidate, { flush: 'sync' })
-chat.conversationDeleted = (id) => {
-  if (chat.cid === id) clearSessionCandidate()
-  canvas.value?.conversationDeleted(id)
-}
-watch(() => store.dirty, (dirty) => { if (dirty) discard() }, { flush: 'sync' })
-
-chat.showVersion = async (version, answer) => {
-  const epoch = ++previewEpoch
-  chat.versionBusy = true
+async function loadSuggestions() {
+  const token = ++epoch
+  const cid = chat.cid
+  chat.suggestions = []
+  loadingSuggestions.value = false
+  if (!cid || chat.busy || otherWindow.value || activeWorkspace.value !== 'assistant') return
+  loadingSuggestions.value = true
   try {
-    const candidate = await canvas.value.loadVersion(version, false)
-    if (epoch !== previewEpoch || store.dirty) return
-    if (candidate.baseHash !== candidate.currentHash) {
-      discard()
-      ElMessage.warning('正式简历已变化，可从历史记录查看本次修改')
-      return
-    }
-    candidate.report = (locations) => {
-      if (epoch === previewEpoch && !answer.changeSummary && locations.length)
-        answer.changeSummary = `相对正式简历共 ${locations.length} 处改动 · ${[...new Set(locations)].join('、')}`
-    }
-    chat.candidate = candidate
+    const result = await getSuggestions(store.resumeId, cid)
+    if (result.code !== 200 || !Array.isArray(result.data)) throw new Error()
+    if (token === epoch) chat.suggestions = result.data
   } catch {
-    ElMessage.error('预览加载失败，请从历史记录重试')
+    if (token === epoch) ElMessage.error('修改建议加载失败，请重新打开 AI 助手')
   } finally {
-    chat.versionBusy = false
+    if (token === epoch) loadingSuggestions.value = false
   }
 }
 
-async function apply(candidate) {
-  if (locked.value || !candidate) return
+watch(
+  [() => store.resumeId, () => chat.cid, activeWorkspace, () => chat.busy, otherWindow],
+  loadSuggestions,
+)
+
+async function quote(source, row, name) {
+  if (locked.value || !chat.restored || chat.restoring) return
+  const id = String(row.id)
+  if (!chat.references.some((r) => r.source === source && r.id === id)) {
+    const label = (source === 'RESUME' ? '简历正文' : 'AI 建议') + ' · ' + name
+    chat.references.push({ source, id, label })
+  }
+  await nextTick()
+  assistant.value?.focus()
+}
+
+async function resolveSuggestion(card, apply) {
   const id = store.resumeId
-  const epoch = previewEpoch
-  chat.versionBusy = true
+  const cid = chat.cid
+  if (locked.value || !cid || !chat.suggestions.includes(card)) return
+  chat.resolving = true
+  let sent = false
   let committed = false
   try {
-    clearTimeout(moduleTimer)
-    clearTimeout(metaTimer)
-    if (!(await store.flushPendingSaves()) || epoch !== previewEpoch) {
-      ElMessage.warning('简历已变化或未保存，请重新预览')
-      return
+    if (apply) {
+      clearTimeout(moduleTimer)
+      clearTimeout(metaTimer)
+      if (!(await store.flushPendingSaves())) {
+        ElMessage.warning('请先保存当前编辑，再采纳建议')
+        return
+      }
     }
-    await applyVersion(id, candidate.id, candidate.baseHash, candidate.conversationId)
+    if (id !== store.resumeId || chat.cid !== cid) return
+    sent = true
+    const result = await (apply ? applySuggestion : ignoreSuggestion)(id, cid, card.id)
+    if (result.code !== 200 || result.data !== true) throw new Error()
     committed = true
     if (id !== store.resumeId) return
-    discard()
-    await store.loadResume(id)
-    ElMessage.success('修改已应用')
+    if (chat.cid === cid) {
+      chat.suggestions = chat.suggestions.filter((item) => item.id !== card.id)
+      chat.references = chat.references.filter((r) =>
+        r.source === 'SUGGESTION'
+          ? r.id !== String(card.id)
+          : !(apply && card.operation === 'DELETE' && r.id === card.contentId),
+      )
+    }
+    if (apply) await store.loadResume(id)
+    ElMessage.success(apply ? '已采纳修改' : '已忽略建议')
   } catch {
-    ElMessage.error(committed ? '修改已保存，请刷新页面重新加载' : '未能确认应用结果，请刷新后核对简历')
+    if (id !== store.resumeId) return
+    if (committed) ElMessage.error('已采纳，请刷新页面重新加载简历')
+    else if (!sent) ElMessage.error('请先保存当前编辑')
+    else {
+      ElMessage.error('操作结果未确认，请核对简历和建议')
+      if (apply) await store.loadResume(id).catch(() => ElMessage.error('请刷新页面重新加载简历'))
+      await loadSuggestions()
+    }
   } finally {
-    chat.versionBusy = false
+    chat.resolving = false
   }
 }
 
@@ -144,7 +183,6 @@ watch(
   () => store.content,
   () => {
     if (!store.hydrated) return
-    if (chat.candidate) discard()
     clearTimeout(moduleTimer)
     moduleTimer = setTimeout(() => store.saveDirtyModules(), 500)
   },
@@ -178,7 +216,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  discard()
+  epoch++
   clearInterval(lockTimer)
   window.removeEventListener('focus', refreshLock)
   window.removeEventListener('beforeunload', handleBeforeUnload)
@@ -192,8 +230,10 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-
-.lock-notice { padding: 24px; color: var(--color-primary); }
+.lock-notice {
+  padding: 24px;
+  color: var(--color-primary);
+}
 .editor-page {
   height: 100dvh;
   display: flex;
@@ -293,7 +333,9 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 600px) {
-  .editor-workspace { --workspace-rail-width: 68px; }
+  .editor-workspace {
+    --workspace-rail-width: 68px;
+  }
   .editor-workspace > :deep(.el-tabs__header .el-tabs__item) {
     flex-direction: column;
     justify-content: center;

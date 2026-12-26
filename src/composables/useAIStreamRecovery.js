@@ -42,15 +42,10 @@ export async function recoverStream(turn, resumeId, receive, valid) {
       }
       if (turn.receivedEnd) return
     } catch (e) {
-      if (
-        turn.syncHistory ||
-        signal.aborted ||
-        e.authInvalid ||
-        e.sessionChanged ||
-        [401, 403, 404].includes(e.response?.status)
-      )
-        return
+      if (turn.syncHistory || signal.aborted || !valid()) return
+      // 只恢复传输中断。已收到业务拒绝时，重新加载 pending 历史会再次触发续传。
+      if (e.aiCode || e.authInvalid || e.sessionChanged || e.response || retry >= 5) throw e
     }
-    if (retry >= 5 && navigator.onLine) return
+    if (retry >= 5) throw new Error('连接中断，无法继续接收回答，请刷新会话。')
   }
 }

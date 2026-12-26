@@ -185,6 +185,8 @@ function responseError(data, config, response) {
   const error = new Error(data?.message || '请求失败，请稍后重试')
   error.code = data?.code
   error.data = data?.data
+  if (typeof data?.data?.aiCode === 'string') error.aiCode = data.data.aiCode
+  error.status = response?.status
   error.response = response
   error.config = config
   if (config?.errorMode !== 'inline') {

@@ -25,7 +25,7 @@
             :stroke-dasharray="ratio + ' 100'"
           />
         </svg>
-        上下文 {{ label }}
+        上下文 {{ current?.estimated ? '约 ' : '' }}{{ label }}
       </button>
     </el-tooltip>
   </div>
@@ -54,7 +54,7 @@ const contextHint = computed(() => {
     (props.name || '当前模型') +
     ' · ' +
     (item
-      ? '当前会话已使用上下文 ' +
+      ? (item.estimated ? '下次请求预计占用（含系统指令和工具定义，不含新输入）' : '当前会话已使用上下文 ') +
         item.tokens.toLocaleString() +
         ' / ' +
         item.limit.toLocaleString() +

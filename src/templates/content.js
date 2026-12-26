@@ -48,7 +48,30 @@ export function contentProps(rows) {
     edu: byType(3).items || [],
     project: byType(4).items || [],
     skill: byType(5).items || [],
-    honors: byType(8).content ?? (byType(1).contentSchemaVersion === 2 ? '' : byType(3).honors) ?? '',
+    honors:
+      byType(8).content ?? (byType(1).contentSchemaVersion === 2 ? '' : byType(3).honors) ?? '',
     custom: content.filter((x) => x.moduleType === 6).map((x) => ({ ...x.moduleData, id: x.id })),
   }
+}
+
+// 建议卡按正文顺序排列，不能写入自动保存及 A4 分页的数据源。
+export function reviewGroups(content, suggestions) {
+  const ids = new Set(content.map((row) => String(row.id)))
+  const byTarget = new Map(suggestions.filter((s) => s.contentId).map((s) => [s.contentId, s]))
+  const rows = content.map((original) => {
+    return { original, card: byTarget.get(String(original.id)), title: moduleTitle(original) }
+  })
+  const offset = Number(rows[0]?.original.moduleType === 1)
+  for (const card of suggestions) {
+    if (ids.has(card.contentId)) continue
+    const stale = !!card.contentId || !!card.order?.some((id) => !ids.has(id))
+    const item = {
+      card,
+      stale,
+      title: card.operation === 'REORDER' ? '模块顺序' : moduleTitle(card),
+    }
+    if (card.operation === 'ADD') rows.splice(card.position + offset, 0, item)
+    else rows.push(item)
+  }
+  return rows
 }

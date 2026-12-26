@@ -1,15 +1,14 @@
 <template>
   <AppBox ref="viewport" class="resume-fit">
     <AppBox class="resume-fit-stage" :style="{ width: `${pageWidth * scale}px`, height: `${height * scale}px` }">
-      <AppBox ref="paper" class="resume-fit-paper" :style="{ transform: `scale(${scale})` }"><ResumeRender v-bind="data" :template-config="config" :compare-with="compareWith" @compared="$emit('compared', $event)" /></AppBox>
+      <AppBox ref="paper" class="resume-fit-paper" :style="{ transform: `scale(${scale})` }"><ResumeRender v-bind="data" :template-config="config" :suggestions="suggestions" :suggestion-locked="suggestionLocked" /></AppBox>
     </AppBox>
   </AppBox>
 </template>
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import ResumeRender from '@/components/share/ResumeRender.vue'
-defineEmits(['compared'])
-defineProps({ compareWith: Object, data: { type: Object, default: () => ({}) }, config: { type: Object, default: null } })
+defineProps({ data: { type: Object, default: () => ({}) }, config: { type: Object, default: null }, suggestions: { type: Array, default: () => [] }, suggestionLocked: Boolean })
 const pageWidth = 793.7008
 const viewport = ref(null)
 const paper = ref(null)

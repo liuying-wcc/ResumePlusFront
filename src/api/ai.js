@@ -3,13 +3,13 @@ import { readAIEvents } from '@/utils/aiStream'
 
 const root = '/applicant/ai'
 
-const historyPath = (id) => root + '/resumes/' + id + '/versions'
-export const getVersions = (id, conversationId) =>
-  request.get(historyPath(id), { params: { conversationId }, errorMode: 'inline' })
-export const getVersion = (id, version, conversationId) =>
-  request.get(historyPath(id) + '/' + version, { params: { conversationId }, errorMode: 'inline' })
-export const applyVersion = (id, version, baseHash, conversationId) =>
-  request.post(historyPath(id) + '/' + version + '/apply', { baseHash, conversationId })
+const suggestions = (id) => root + '/resumes/' + id + '/suggestions'
+export const getSuggestions = (id, conversationId) =>
+  request.get(suggestions(id), { params: { conversationId }, errorMode: 'inline' })
+export const applySuggestion = (id, conversationId, key) =>
+  request.post(suggestions(id) + '/' + key + '/apply', { conversationId }, { errorMode: 'inline' })
+export const ignoreSuggestion = (id, conversationId, key) =>
+  request.delete(suggestions(id) + '/' + key, { params: { conversationId }, errorMode: 'inline' })
 
 export function getResumeLock(resumeId) {
   return request.get(root + '/resume-lock', { params: { resumeId }, errorMode: 'inline', timeout: 5000 })

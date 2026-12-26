@@ -136,37 +136,6 @@ createApp({
           results.value.push(`FAIL ${test.name} — ${error.message}`)
         }
       }
-      try {
-        const documentFor = items => ({ content: [
-          { id: '1', moduleType: 1, moduleData: { name: '版本对比' } },
-          { id: '42', moduleType: 4, moduleData: { items } },
-        ] })
-        const first = { name: '保留项目', description: '<ol><li><b>负责</b>接口开发</li><li>不改动</li></ol>' }
-        const edited = { ...first, description: first.description.replace('开发', '设计') }
-        const last = { name: '末尾项目' }
-        const official = documentFor([first, { name: '已删除' }, last])
-        const candidate = documentFor([edited, last, { name: '已新增' }])
-        const original = JSON.stringify([official, candidate])
-        data.value = { ...candidate, compareWith: official }
-        await nextTick()
-        await renderer.value.whenReady()
-        const pages = renderer.value.$el.querySelector('.resume-pages')
-        const find = selector => pages.querySelector(selector)?.textContent
-        if (find('ol li del') !== '开发' || find('ol li ins') !== '设计' || find('ol li b') !== '负责')
-          throw new Error('字级标记或富文本结构错误')
-        if (!find('.resume-entry.diff-remove')?.includes('已删除') || !find('.resume-entry.diff-add')?.includes('已新增'))
-          throw new Error('增删条目定位错误')
-        if (new Set([...pages.querySelectorAll('[data-change]')].map(n => n.dataset.change)).size !== 3)
-          throw new Error('导航计数错误')
-        data.value = candidate
-        await nextTick()
-        await renderer.value.whenReady()
-        if (pages.querySelector('[data-change]') || JSON.stringify([official, candidate]) !== original)
-          throw new Error('预览混入对比标记或源数据被修改')
-        results.value.push('PASS 简历版本对比与纯净预览')
-      } catch (error) {
-        results.value.push('FAIL 简历版本对比 — ' + error.message)
-      }
       running.value = false
     }
     return () => h('main', [

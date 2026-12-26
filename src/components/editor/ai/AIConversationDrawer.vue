@@ -62,6 +62,8 @@ const locked = computed(
   () =>
     !props.chat.restored ||
     !!props.chat.connectionError ||
+    props.chat.preparing ||
+    props.chat.resolving ||
     props.chat.waitStart ||
     props.chat.loading ||
     props.chat.restoring,

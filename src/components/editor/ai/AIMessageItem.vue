@@ -1,5 +1,6 @@
 <template>
   <article v-if="message.role === 'user'" class="question" aria-label="我的问题">
+    <span v-if="message.references?.length" class="reference-labels">{{ message.references.join(' · ') }}</span>
     {{ message.text }}
   </article>
   <article v-else class="answer" :aria-label="message.name + ' 的回答'">
@@ -19,7 +20,6 @@
       <div v-if="html[phase.callNo]" class="markdown" v-html="html[phase.callNo]"></div>
       <AIToolCallList v-if="phase.tools.length" :tools="phase.tools" />
     </template>
-    <p v-if="message.changeSummary" class="change-summary">{{ message.changeSummary }}</p>
     <p v-if="message.error" class="error" role="status">
       {{ message.error }}<span v-if="message.text"> · 回答未完成</span>
     </p>
@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.change-summary { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--color-primary); background: var(--color-primary-soft); font-size: 13px; }
+.reference-labels { display:block; margin-bottom:4px; font-size:12px; opacity:.85; }
 .question {
   align-self: flex-end;
   max-width: 90%;

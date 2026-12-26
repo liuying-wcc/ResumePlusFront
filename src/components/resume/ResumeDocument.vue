@@ -6,7 +6,13 @@
       :style="pageStyle"
       :aria-label="data.basic.headerHidden ? '简历' : `${data.basic.name || '未填写姓名'}的简历`"
     >
-      <component :is="layoutComponent" :config="config" :data="data" />
+      <component
+        :is="layoutComponent"
+        :config="config"
+        :data="data"
+        :suggestions="suggestions"
+        :suggestion-locked="suggestionLocked"
+      />
     </AppBox>
   </AppBox>
 </template>
@@ -30,6 +36,8 @@ const props = defineProps({
   skill: { type: Array, default: () => [] },
   custom: { type: Array, default: () => [] },
   templateConfig: { type: Object, default: null },
+  suggestions: { type: Array, default: () => [] },
+  suggestionLocked: Boolean,
 })
 const config = computed(() =>
   {

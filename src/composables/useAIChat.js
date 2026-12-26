@@ -1,21 +1,14 @@
-import { phaseFor, restorePhases } from './aiPhases'
+import { phaseFor, restorePhases, updateTool } from './aiPhases'
 import { appendDelta, recoverStream } from './useAIStreamRecovery'
 import { useAIModelPreference } from './useAIModelPreference'
 import { useAIConversation } from './useAIConversation'
 import { computed, onBeforeUnmount, onMounted, reactive, watch } from 'vue'
 import { getAIModels, sendAIMessage, stopAIMessage } from '@/api/ai'
+import { aiMessage } from '@/utils/aiError'
 
 function messageId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
-}
-
-function errorMessage(error) {
-  if (error.sessionChanged || error.authInvalid) return '登录状态已变更，请重新登录。'
-  if (error.response?.status === 503 || error.message === 'Network Error')
-    return '暂时无法连接 AI 助手，请稍后再试。'
-  if (error instanceof TypeError) return '网络连接中断，请检查网络。'
-  return error.message || '回答未完成，请稍后再试。'
 }
 
 export function useAIChat(store, workspace) {
@@ -39,16 +32,21 @@ export function useAIChat(store, workspace) {
     counting: false,
     messages: [],
     preparing: false,
-    versionBusy: false,
-    candidate: null,
+    resolving: false,
+    suggestions: [],
+    references: [],
+    removeReference(index) {
+      chat.references.splice(index, 1)
+    },
     busy: false,
     activeCid: null,
     stopping: false,
     notice: '',
     usage: null,
-    initialized: computed(() => (store.hydrated || chat.versionBusy) && !!store.resumeId),
+    initialized: computed(() => (store.hydrated || chat.resolving) && !!store.resumeId),
     connectionError: computed(() => chat.setupError || chat.historyError),
     disabledReason: computed(() => {
+      if (chat.resolving) return '正在处理建议…'
       if (chat.preparing) return '正在保存简历…'
       if (!chat.initialized) return '等待简历加载完成'
       if (chat.busy && chat.activeCid && chat.activeCid !== chat.cid)
@@ -84,8 +82,9 @@ export function useAIChat(store, workspace) {
         error?.message === 'Network Error' ||
         /timeout|超时/i.test(error?.message || '')
       ) {
-        chat.setupError = 'AI 服务暂时不可用'
-      } else if (fallback) chat.historyError = fallback
+        chat.setupError = aiMessage(error, 'AI 服务暂时不可用')
+      } else if (fallback) chat.historyError = aiMessage(error, fallback)
+      else if (error.aiCode) chat.notice = aiMessage(error)
     },
     refresh,
     send,
@@ -138,7 +137,7 @@ export function useAIChat(store, workspace) {
       if (owner !== generation || !sameSession()) return
       chat.modelFailed = true
       chat.reportFailure(error)
-      if (!chat.setupError) chat.setupError = '模型加载失败'
+      if (!chat.setupError) chat.setupError = aiMessage(error, '模型加载失败')
     } finally {
       if (owner === generation) chat.loading = false
     }
@@ -147,11 +146,6 @@ export function useAIChat(store, workspace) {
   function receive(turn, type, data) {
     if (current !== turn || !sameSession()) return
     const answer = turn.answer
-    if ((type === 'resume_version' || type === 'done') && data.versionId &&
-        chat.cid === turn.cid && !turn.versionReceived) {
-      turn.versionReceived = true
-      chat.showVersion?.(data.versionId, answer)
-    }
     if (type !== 'start' && (data.messageId || data.assistantMessageId)) {
       const id = data.messageId || data.assistantMessageId
       if (turn.assistantId && turn.assistantId !== id) {
@@ -186,9 +180,7 @@ export function useAIChat(store, workspace) {
     if (type.startsWith('tool_') && data.toolCallId) {
       if (data.callNo) phaseFor(answer, data.callNo)
       answer.tools ??= []
-      const old = answer.tools.find((row) => row.toolCallId === data.toolCallId)
-      if (!old) answer.tools.push(data)
-      else if (old.status === 'RUNNING') Object.assign(old, data)
+      updateTool(answer.tools, data)
       return
     }
     if (type === 'start') {
@@ -230,6 +222,7 @@ export function useAIChat(store, workspace) {
           tokens: Number(data.contextTokens),
           limit: Number(data.contextLimit),
           estimated: !!data.estimated,
+          allowed: Number(data.contextTokens) * 100 <= Number(data.contextLimit) * 65,
         }
     } else if (type === 'error') {
       if (data.code === 'REFRESH_HISTORY') {
@@ -238,13 +231,14 @@ export function useAIChat(store, workspace) {
       }
       if (data.code === 'STREAM_INTERRUPTED' && turn.requestId) return
       if (!turn.requestId && ['STREAM_INTERRUPTED', 'AI_UNAVAILABLE'].includes(data.code))
-        chat.setupError = 'AI 服务暂时不可用'
-      if (turn.accepted && !data.assistantMessageId) turn.syncHistory = true
+        chat.setupError = aiMessage(data, 'AI 服务暂时不可用')
+      if (data.code === 'SAVE_FAILED' && turn.accepted && !data.assistantMessageId)
+        turn.syncHistory = true
       turn.receivedEnd = true
       if (chat.cid === turn.cid) chat.notice = ''
       answer.status = data.code === 'CANCELLED' ? 'cancelled' : 'failed'
       console.warn('[AI]', turn.requestId, data.code)
-      answer.error = data.message || '回答未完成'
+      answer.error = aiMessage(data)
     }
   }
 
@@ -280,9 +274,17 @@ export function useAIChat(store, workspace) {
         (type, data) => receive(turn, type, data),
         valid,
       )
+    } catch (error) {
+      if (valid()) {
+        turn.receivedEnd = true
+        turn.answer.thinking = false
+        turn.answer.status = 'failed'
+        turn.answer.error = aiMessage(error, '无法继续接收回答，请刷新会话。')
+      }
     } finally {
       clearTimeout(turn.stopTimer)
       if (valid()) {
+        turn.answer.recovering = false
         current = null
         chat.busy = false
         chat.activeCid = null
@@ -298,8 +300,9 @@ export function useAIChat(store, workspace) {
   async function send() {
     const text = chat.draft.trim()
     const model = chat.models.find((m) => m.modelCode === chat.model)
-    if (chat.versionBusy || !text || !model || chat.disabledReason || chat.busy || !sameSession()) return
+    if (!text || !model || chat.disabledReason || chat.busy || !sameSession()) return
     const draft = chat.draft
+    const references = chat.references.slice()
     const owner = generation
     const cid = chat.cid
     const rid = store.resumeId
@@ -315,8 +318,19 @@ export function useAIChat(store, workspace) {
     } finally {
       chat.preparing = false
     }
-    if (owner !== generation || !sameSession() || rid !== store.resumeId || cid !== chat.cid ||
-        draft !== chat.draft || model.modelCode !== chat.model || chat.busy || chat.disabledReason) return
+    if (
+      owner !== generation ||
+      !sameSession() ||
+      rid !== store.resumeId ||
+      cid !== chat.cid ||
+      draft !== chat.draft ||
+      references.some((item, i) => item !== chat.references[i]) ||
+      references.length !== chat.references.length ||
+      model.modelCode !== chat.model ||
+      chat.busy ||
+      chat.disabledReason
+    )
+      return
     const id = messageId()
     const answer = reactive({
       id,
@@ -339,18 +353,21 @@ export function useAIChat(store, workspace) {
     }
     current = turn
     chat.waitStart = true
-    chat.messages.push({ id: id + '-user', role: 'user', text }, answer)
+    chat.messages.push(
+      { id: id + '-user', role: 'user', text, references: references.map((r) => r.label) },
+      answer,
+    )
     chat.busy = true
     chat.notice = ''
     chat.draft = ''
+    chat.references = []
     try {
       await sendAIMessage(
         {
           resumeId: String(store.resumeId),
           conversationId: chat.cid,
           clientMessageId: id,
-          versionId: chat.candidate?.id,
-          baseHash: chat.candidate?.baseHash,
+          references: references.map(({ source, id }) => ({ source, id })),
           modelCode: turn.model,
           text,
         },
@@ -360,14 +377,20 @@ export function useAIChat(store, workspace) {
     } catch (error) {
       if (current !== turn) return
       if (turn.requestId && !turn.confirmedStop) return
-      if (!turn.requestId) chat.reportFailure(error)
+      if (!turn.requestId && !error.aiCode) chat.reportFailure(error)
       if (!turn.requestId && !error.response && !error.code?.toString().match(/^4/))
         turn.uncertain = true
       answer.status = turn.confirmedStop ? 'cancelled' : 'failed'
-      answer.error = turn.confirmedStop ? '生成已停止' : errorMessage(error)
+      answer.error = turn.confirmedStop ? '生成已停止' : aiMessage(error)
     } finally {
       clearTimeout(turn.stopTimer)
-      if (current === turn && turn.requestId && !turn.receivedEnd && !turn.confirmedStop) {
+      if (
+        current === turn &&
+        turn.requestId &&
+        !turn.receivedEnd &&
+        !turn.confirmedStop &&
+        !turn.syncHistory
+      ) {
         void follow(turn)
       } else if (current === turn) {
         current = null
@@ -384,6 +407,7 @@ export function useAIChat(store, workspace) {
           // 发送前被拒绝，恢复输入，不重复提交。
           if (!chat.draft || chat.setupError) {
             chat.draft = chat.draft ? draft + '\n' + chat.draft : draft
+            chat.references = references
             chat.messages.splice(-2)
             chat.notice = answer.error
           }
@@ -417,7 +441,7 @@ export function useAIChat(store, workspace) {
     } catch (error) {
       if (current !== turn) return
       chat.stopping = false
-      chat.notice = '停止请求未确认。' + errorMessage(error)
+      chat.notice = '停止请求未确认。' + aiMessage(error)
     }
   }
 
@@ -447,7 +471,8 @@ export function useAIChat(store, workspace) {
   function reset() {
     leave()
     Object.assign(chat, {
-      candidate: null,
+      references: [],
+      suggestions: [],
       draft: '',
       cid: null,
       sessions: [],

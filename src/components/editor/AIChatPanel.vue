@@ -56,6 +56,9 @@
         </div>
         <AIChatInput
           ref="composer"
+          :references="chat.references"
+          :has-suggestions="!!chat.suggestions?.length"
+          @remove="chat.removeReference"
           v-model:draft="draft"
           :model="chat.model"
           :usage="chat.usage"
@@ -85,6 +88,7 @@ import AIChatInput from './ai/AIChatInput.vue'
 
 const props = defineProps({ chat: { type: Object, required: true }, visible: Boolean })
 const composer = ref()
+defineExpose({ focus: () => composer.value?.focus() })
 const draft = toRef(props.chat, 'draft')
 const hint = computed(() => {
   if (props.chat.drawerOpen) return ''

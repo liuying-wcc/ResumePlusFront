@@ -1,5 +1,15 @@
 <template>
   <form class="composer" @submit.prevent="submit">
+    <div v-if="references?.length" class="references" aria-label="本次引用">
+      <el-tag
+        v-for="(item, i) in references"
+        :key="item.source + item.id"
+        closable
+        :title="item.label"
+        @close="$emit('remove', i)"
+        >{{ item.label }}</el-tag
+      >
+    </div>
     <el-input
       ref="input"
       type="textarea"
@@ -50,7 +60,10 @@
       </div>
     </div>
   </form>
-  <p class="hint"><span>Enter 发送 · Shift + Enter 换行</span>AI 生成内容仅供参考</p>
+  <p class="hint">
+    <span>Enter 发送 · Shift + Enter 换行</span
+    >{{ hasSuggestions ? '新建议将替换本会话未采纳的建议' : 'AI 生成内容仅供参考' }}
+  </p>
 </template>
 
 <script setup>
@@ -61,6 +74,8 @@ import AIModelSelect from './AIModelSelect.vue'
 
 const props = defineProps({
   draft: String,
+  references: Array,
+  hasSuggestions: Boolean,
   models: Array,
   usage: Object,
   model: String,
@@ -71,7 +86,7 @@ const props = defineProps({
   modelFailed: Boolean,
   disconnected: Boolean,
 })
-const emit = defineEmits(['update:draft', 'update:model', 'send', 'stop'])
+const emit = defineEmits(['update:draft', 'update:model', 'send', 'stop', 'remove'])
 const input = ref()
 defineExpose({ focus: () => input.value?.focus() })
 
@@ -86,6 +101,21 @@ function onKeydown(event) {
 </script>
 
 <style scoped>
+.references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  max-height: 92px;
+  overflow: auto;
+}
+.references .el-tag {
+  max-width: 100%;
+}
+.references :deep(.el-tag__content) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .composer {
   border-radius: 18px;
   border: 1px solid var(--color-border-strong);

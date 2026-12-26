@@ -20,10 +20,7 @@ async function rename() {
   if (result) emit('change', result.value.trim())
 }
 async function remove() {
-  const count = props.item.pendingVersions || 0
-  const warning = count
-    ? `删除后将清除整段对话和其中 ${count} 个未采纳的简历版本。原始简历及已采纳版本将保留。此操作无法撤销。`
-    : '删除后将停止生成并清除整段对话，无法恢复。'
+  const warning = '删除后将停止生成，清除整段对话及未采纳的修改建议。正式简历不受影响。'
   if (
     await ElMessageBox.confirm(warning, '删除会话', {
       confirmButtonText: '删除',
