@@ -38,4 +38,34 @@ __screenshots__/
 # Vite
 *.timestamp-*-*.mjs
 
+### Local credentials and private files ###
+# Environment files may contain API keys; only the checked-in API URL files are allowed.
+.env
+.env.*
+!.env.example
+!.env.development
+!.env.production
+.envrc
+.direnv/
+.git-credentials
+.npmrc
+.pypirc
+.netrc
+_netrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.p8
+*.ppk
+id_rsa*
+id_ed25519*
+.secrets/
+
+# OS metadata
+Thumbs.db
+desktop.ini
+
 docs/
