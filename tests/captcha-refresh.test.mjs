@@ -16,7 +16,7 @@ function page(name, getCaptcha, submit = async () => ({ code: 500 })) {
     { error() {} }, getCaptcha, submit, submit)
 }
 
-for (const name of ['Login', 'Register']) {
+for (const name of ['Login']) {
   test(`${name}: refresh passes old key, blocks duplicate requests and clears the old answer`, async () => {
     let resolve, calls = 0, received
     const state = page(name, (key) => {

@@ -90,7 +90,7 @@ export async function exportResume(id) {
   // 业务异常也可能通过 HTTP 200 返回 JSON，不能将错误内容保存成 PDF。
   if (blob.type?.includes('json')) {
     const result = JSON.parse(await blob.text())
-    throw new Error(result.message || 'PDF 导出失败，请联系管理员')
+    throw new Error(result.message || 'PDF 导出失败，请检查本机打印服务')
   }
   return blob
 }

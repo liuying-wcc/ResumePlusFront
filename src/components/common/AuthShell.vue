@@ -48,7 +48,7 @@
         </AppGraphic>
       </AppBox>
       <AppBox class="story-footer">
-        <el-text class="component-text">简历制作 · 智能诊断 · 职位投递</el-text><el-text class="component-text">Made for your next step ↗</el-text>
+        <el-text class="component-text">个人简历管理 · AI 辅助写作</el-text><el-text class="component-text">Made for your next step ↗</el-text>
       </AppBox>
     </AppBox>
     <AppBox as="main" class="auth-main">

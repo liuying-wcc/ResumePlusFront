@@ -117,17 +117,6 @@ test('successful JSON and PDF responses preserve their data', async () => {
   assert.equal(await request.ok({ data: pdf }), pdf)
 })
 
-test('applicant and recruiter detail wrappers use their respective endpoints', async () => {
-  const calls = []
-  const source = readFileSync(new URL('../src/api/application.js', import.meta.url), 'utf8')
-    .replace(/^import .*$/gm, '').replace(/export function/g, 'function')
-  const api = new Function('request', `${source}; return { getApplicationDetail, getRecruiterApplicationDetail }`)(
-    { get: (url) => calls.push(url) })
-  api.getApplicationDetail(42)
-  api.getRecruiterApplicationDetail(42)
-  assert.deepEqual(calls, ['/applicant/applications/42', '/recruiter/applications/42'])
-})
-
 test('tool replay preserves request order and terminal state across reconnect', () => {
   const tools = []
   const a = { toolCallId: 'a', order: 1, status: 'RUNNING' }

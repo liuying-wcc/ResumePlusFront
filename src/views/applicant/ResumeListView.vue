@@ -54,7 +54,7 @@
               <el-button type="primary" :icon="Plus" @click="openCreateDialog"
                 >创建第一份简历</el-button
               >
-              <el-text class="component-text empty-note">选择模板 → 填写经历 → 诊断优化 → 投递职位</el-text>
+              <el-text class="component-text empty-note">选择模板，填写经历，预览并导出 PDF</el-text>
             </AppBox>
             <AppBox v-else class="resume-grid">
               <AppBox as="article" v-for="(r, index) in store.list" :key="r.id" class="resume-card">

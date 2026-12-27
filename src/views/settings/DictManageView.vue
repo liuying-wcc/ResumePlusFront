@@ -98,7 +98,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { Plus } from '@element-plus/icons-vue'
-import { getAdminDicts, createDict, updateDict, deleteDict } from '@/api/dict'
+import { getSettingsDicts, createDict, updateDict, deleteDict } from '@/api/dict'
 import { useDictStore } from '@/stores/dict'
 
 const dictStore = useDictStore()
@@ -151,8 +151,6 @@ function resetFilters() {
 const typePresets = [
   { value: 'industry', label: '所属行业' },
   { value: 'major', label: '专业' },
-  { value: 'company_scale', label: '公司规模' },
-  { value: 'company_type', label: '企业性质' },
   { value: 'degree', label: '学历' },
   { value: 'study_type', label: '学习形式' },
   { value: 'job_degree', label: '学历要求（职位）' },
@@ -192,8 +190,8 @@ onMounted(load)
 async function load() {
   loading.value = true
   try {
-    const res = await getAdminDicts()
-    if (res.code === 200) list.value = res.data
+    const res = await getSettingsDicts()
+    if (res.code === 200) list.value = res.data.filter(item => !['company_scale', 'company_type'].includes(item.type))
   } finally {
     loading.value = false
   }

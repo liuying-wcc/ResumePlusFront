@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { disconnectWS } from '@/utils/websocket'
 
 export const useAuthStore = defineStore('auth', () => {
   // 从 localStorage 恢复状态
@@ -38,8 +37,6 @@ export const useAuthStore = defineStore('auth', () => {
       userId: loginData.userId,
       userName: loginData.userName,
       avatar: loginData.avatar,
-      userType: loginData.userType,
-      adminType: loginData.adminType,
     })
   }
 
@@ -51,8 +48,6 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('token')
     localStorage.removeItem('refreshToken')
     localStorage.removeItem('userInfo')
-    // 断开 WebSocket（旧 token 已服务端注销，避免残留连接继续收推送）
-    disconnectWS()
   }
 
   // 跨标签页同步：其他标签页登录/静默刷新/登出时，本页自动跟随。

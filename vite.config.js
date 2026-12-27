@@ -20,14 +20,12 @@ export default defineConfig({
     // 开发环境代理到后端 8080（与后端联调）
     proxy: {
       '^/api(?:/|$)': {
-        target: 'http://localhost:8080',
+        target: 'http://127.0.0.1:8080',
         proxyTimeout: 260000,
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
-      '/uploads':   { target: 'http://localhost:8080', changeOrigin: true }, // 头像等上传文件
-      // WebSocket（消息实时推送）
-      '/ws':        { target: 'ws://localhost:8080', ws: true },
+      '/uploads':   { target: 'http://127.0.0.1:8080', changeOrigin: true }, // 头像等上传文件
     },
   },
 })

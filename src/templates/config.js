@@ -23,7 +23,7 @@ export function normalizeTemplateConfig(input) {
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
   const warnings = []
   if (source.schemaVersion != null && source.schemaVersion !== 1) warnings.push('模板配置版本暂不支持，已使用基础排版')
-  // 旧投递快照仍可查看；兼容只集中在此处，不渗入布局组件。
+  // 兼容旧投递快照的数据格式；兼容只集中在此处，不渗入布局组件。
   const legacy = source.layoutType === 'classic' ? { layoutType: 'single' }
     : source.layoutType === 'banner' ? { layoutType: 'single', headerStyle: 'banner', colors: { ...source.colors, headerText: source.colors?.headerText || '#FFFFFF' } }
       : source.layoutType === 'sidebar' && source.schemaVersion == null
@@ -76,7 +76,7 @@ export function normalizeTemplateConfig(input) {
   return config
 }
 
-// 简历自己的排版参数随 BASIC 模块一起保存、分享和快照，不修改公共模板。
+// 简历自己的排版参数随 BASIC 模块一起保存，不修改公共模板。
 export function resolveResumeConfig(template, presentation = {}) {
   const config = normalizeTemplateConfig(template)
   // Template identity controls decoration. Body typography is a document policy

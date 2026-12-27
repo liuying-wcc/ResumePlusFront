@@ -1,9 +1,10 @@
 <template>
   <main class="not-found">
     <p class="brand">ResumePlus</p>
-    <p class="code">404</p>
-    <h1>找不到这个页面</h1>
-    <p class="hint">请检查网址是否正确，或返回首页继续使用。</p>
+    <p class="code">{{ retired ? '410' : '404' }}</p>
+    <h1>{{ retired ? '这个功能已下线' : '找不到这个页面' }}</h1>
+    <p v-if="retired" class="hint">个人工作区已关闭旧平台入口，请返回首页管理简历。</p>
+    <p v-else class="hint">请检查网址是否正确，或返回首页继续使用。</p>
     <div>
       <el-button v-if="canGoBack" size="large" @click="router.back()">返回上一页</el-button>
       <el-button type="primary" size="large" @click="router.replace('/')">返回首页</el-button>
@@ -12,9 +13,14 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 const router = useRouter()
+const route = useRoute()
+const retired = computed(() =>
+  /^\/(?:admin|recruiter|msg|auth\/register|applicant\/(?:jobs|applications|privacy))(?:\/|$)/.test(route.path),
+)
 const canGoBack = Boolean(window.history.state?.back)
 </script>
 

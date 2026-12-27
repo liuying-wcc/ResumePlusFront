@@ -75,7 +75,7 @@ function invalidSession(message) {
 
 // 登录、验证码等接口直接返回自身错误；修改密码等受保护接口仍可刷新。
 function isPublicAuthApi(url) {
-  return /\/auth\/(login|register|captcha|refresh|logout)(?:[/?#]|$)/.test(url || '')
+  return /\/auth\/(login|captcha|refresh|logout)(?:[/?#]|$)/.test(url || '')
 }
 
 function requestToken(config) {

@@ -5,22 +5,22 @@ export function getDicts() {
   return request.get('/common/dicts')
 }
 
-/** 字典列表（管理后台，含停用） */
-export function getAdminDicts() {
-  return request.get('/admin/dicts')
+/** 字典列表（个人设置，含停用） */
+export function getSettingsDicts() {
+  return request.get('/applicant/settings/dicts')
 }
 
 /** 新增字典项 */
 export function createDict(data) {
-  return request.post('/admin/dicts', data)
+  return request.post('/applicant/settings/dicts', data)
 }
 
 /** 更新字典项 */
 export function updateDict(id, data) {
-  return request.put(`/admin/dicts/${id}`, data)
+  return request.put(`/applicant/settings/dicts/${id}`, data)
 }
 
 /** 删除字典项 */
 export function deleteDict(id) {
-  return request.delete(`/admin/dicts/${id}`)
+  return request.delete(`/applicant/settings/dicts/${id}`)
 }

@@ -159,12 +159,12 @@ import {
 import { RENDER_CONTRACT, RENDER_LABELS } from '@/templates/rendering'
 import { RESUME_DEMO } from '@/templates/demo'
 import {
-  getAdminTemplates,
-  getAdminTemplate,
-  createAdminTemplate,
-  updateAdminTemplate,
-  deleteAdminTemplate,
-} from '@/api/admin'
+  getSettingsTemplates,
+  getSettingsTemplate,
+  createSettingsTemplate,
+  updateSettingsTemplate,
+  deleteSettingsTemplate,
+} from '@/api/settings'
 const list = ref([]),
   loading = ref(false),
   dialogVisible = ref(false),
@@ -221,7 +221,7 @@ onMounted(load)
 async function load() {
   loading.value = true
   try {
-    const res = await getAdminTemplates()
+    const res = await getSettingsTemplates()
     if (res.code !== 200) throw new Error(res.message)
     list.value = res.data
   } catch (error) {
@@ -232,12 +232,6 @@ async function load() {
 }
 function setConfig(patch) {
   configJsonText.value = JSON.stringify(mergeConfig(parsed.value, patch), null, 2)
-}
-function setMargins(value) {
-  const size = `${value}mm`
-  setConfig({
-    layout: { marginTop: size, marginBottom: size, marginLeft: size, marginRight: size },
-  })
 }
 function applyPreset(key) {
   const preset = TEMPLATE_PRESETS.find((p) => p.key === key) || TEMPLATE_PRESETS[0]
@@ -257,7 +251,7 @@ function openCreate() {
 }
 async function openEdit(row) {
   try {
-    const res = await getAdminTemplate(row.id)
+    const res = await getSettingsTemplate(row.id)
     if (res.code !== 200) throw new Error(res.message)
     editingId.value = row.id
     Object.assign(form, {
@@ -279,8 +273,8 @@ async function handleSave() {
   try {
     const body = { ...form, name: form.name.trim(), configJson: parsed.value }
     const res = editingId.value
-      ? await updateAdminTemplate(editingId.value, body)
-      : await createAdminTemplate(body)
+      ? await updateSettingsTemplate(editingId.value, body)
+      : await createSettingsTemplate(body)
     if (res.code !== 200) throw new Error(res.message || '保存失败')
     ElMessage.success('模板已保存')
     dialogVisible.value = false
@@ -298,7 +292,7 @@ async function handleDelete(row) {
     return
   }
   try {
-    const res = await deleteAdminTemplate(row.id)
+    const res = await deleteSettingsTemplate(row.id)
     if (res.code !== 200) throw new Error(res.message)
     ElMessage.success('已删除')
     await load()

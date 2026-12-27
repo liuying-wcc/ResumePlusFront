@@ -9,7 +9,7 @@
     <el-tabs v-model="store.activeModule" tab-position="left" class="module-tabs">
       <el-tab-pane label="基本信息" name="basic">
         <el-checkbox v-if="store.modules[1]" v-model="store.modules[1].headerHidden">
-          隐藏基本信息（分享、导出和新投递也将隐藏）
+          隐藏基本信息（导出的 PDF 也将隐藏）
         </el-checkbox>
         <BasicInfoForm />
       </el-tab-pane>

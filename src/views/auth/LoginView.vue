@@ -2,7 +2,7 @@
   <AuthShell>
     <el-text tag="p" class="component-text auth-heading-kicker">WELCOME BACK</el-text>
     <AppHeading class="auth-title">欢迎回来</AppHeading>
-    <el-text tag="p" class="component-text auth-subtitle">登录你的工作台，继续书写职业故事。</el-text>
+    <el-text tag="p" class="component-text auth-subtitle">使用本机所有者账号进入个人工作区。</el-text>
 
     <el-form
       ref="formRef"
@@ -12,10 +12,10 @@
       size="large"
       @submit.prevent="handleLogin"
     >
-      <el-form-item label="用户名 / 手机号" prop="username">
+      <el-form-item label="本机账号" prop="username">
         <el-input
           v-model="form.username"
-          placeholder="请输入用户名或手机号"
+          placeholder="请输入本机用户名"
           :prefix-icon="User"
           autocomplete="username"
         />
@@ -60,10 +60,6 @@
         <el-icon v-if="!loading"><Right /></el-icon>
       </el-button>
     </el-form>
-    <AppBox class="auth-switch">
-      <el-text class="component-text">还没有账号？</el-text>
-      <RouterLink to="/auth/register">免费创建账号 ↗</RouterLink>
-    </AppBox>
   </AuthShell>
 </template>
 
