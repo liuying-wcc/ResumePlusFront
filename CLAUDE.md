@@ -1,12 +1,8 @@
 # 前端开发约定
 
-Vue、Vite、Element Plus、Pinia、Vue Router、Axios；Node 版本见 package.json engines。
+遵循工作区根目录的 `../CLAUDE.md`，本文件只补充前端专项约定。
 
-## 按需入口
-
-- [README](README.md)：安装、构建、API 代理、部署。
-- [页面与交互](docs/页面与交互.md)：页面、操作、结构、视觉。
-- [后端架构](../ResumePlus/docs/后端架构.md)：系统机制、唯一问题清单。
+Vue、Vite、Element Plus、Pinia、Vue Router、Axios；Node 版本见 `package.json` engines。
 
 ## 组件与页面结构
 
