@@ -32,7 +32,7 @@ const messages = new Map(
 
 export function aiMessage(error, fallback = '回答未完成，请稍后再试。') {
   if (error.sessionChanged || error.authInvalid) return '登录状态已变更，请重新登录。'
-  const code = error.aiCode ?? error.code
+  const code = error.aiCode ?? error.data?.aiCode ?? error.code
   if (messages.has(code)) return messages.get(code)
   if (error instanceof TypeError || error.message === 'Network Error')
     return '网络连接中断，请检查网络。'

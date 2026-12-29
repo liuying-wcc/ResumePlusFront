@@ -3,7 +3,7 @@ import request, { authRequest } from './request'
 /**
  * 获取验证码
  * @param {string} [oldCaptchaKey] - 刷新时需要作废的旧验证码 key
- * @returns {Promise<{code: number, data: {captchaKey: string, captchaImage: string}}>}
+ * @returns {Promise<{captchaKey: string, captchaImage: string}>}
  */
 export function getCaptcha(oldCaptchaKey) {
   return request.get('/auth/captcha', {
@@ -30,10 +30,10 @@ export function login(params) {
  * @param {string} params.oldPassword - 旧密码
  * @param {string} params.newPassword - 新密码
  * @param {string} params.confirmPassword - 确认新密码
- * @returns {Promise}
+ * @param {object} [options] - 可选 axios 配置（如 { errorMode: 'inline' }）
  */
-export function changePassword(params) {
-  return request.post('/auth/password/change', params)
+export function changePassword(params, options) {
+  return request.post('/auth/password/change', params, options)
 }
 
 /**
@@ -41,7 +41,7 @@ export function changePassword(params) {
  * 走 authRequest 裸实例：刷新接口自身的 401 不应再触发拦截器递归刷新
  * @param {object} params
  * @param {string} params.refreshToken - Refresh Token
- * @returns {Promise<{code: number, data: {token: string, refreshToken: string}}>}
+ * @returns {Promise<{code: number, message: string, data: {token: string, refreshToken: string}}>}
  */
 export function refreshToken(params) {
   return authRequest.post('/auth/refresh', params).then((res) => res.data)

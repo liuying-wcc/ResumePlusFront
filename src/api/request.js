@@ -2,7 +2,9 @@ import axios from 'axios'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import router from '@/router'
-import { API_BASE_URL } from './config'
+
+// API 与 Vue 页面使用不同前缀；生产环境通过环境变量指定反向代理地址。
+export const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || '/api'
 
 const request = axios.create({
   baseURL: API_BASE_URL,
@@ -10,7 +12,7 @@ const request = axios.create({
 })
 
 // 认证专用裸实例：只附加 Authorization 头、无响应拦截器。
-// 供 /auth/refresh、/auth/logout 使用，避免这些接口自身 401 时触发递归刷新。
+// 供 /auth/refresh、/auth/logout 使用，避免自身 401 时触发递归刷新。
 export const authRequest = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
@@ -29,32 +31,8 @@ authRequest.interceptors.request.use(
 
 // 登录态失效处理标志：并发多个 401 只弹一次窗、跳一次转
 let authExpiredHandled = false
-
-/** 登录态失效：登出 + 弹窗提示 + 跳登录页 */
-function handleAuthExpired(message) {
-  if (authExpiredHandled) return
-  authExpiredHandled = true
-
-  const authStore = useAuthStore()
-  authStore.logout()
-  const expiredSession = sessionId()
-
-  ElMessageBox.alert(message || '登录已过期，请重新登录', '登录状态失效', {
-    confirmButtonText: '重新登录',
-    type: 'warning',
-  })
-    .catch(() => {})
-    .finally(() => {
-      if (sessionId() === expiredSession && !localStorage.getItem('token')) {
-        router.push('/auth/login')
-      }
-      authExpiredHandled = false
-    })
-}
-
-// ===== Access Token 静默刷新 =====
-// 同页共享 Promise；支持 Web Locks 的浏览器还会协调同源标签页。
 let refreshing = null
+
 const sessionId = () => localStorage.getItem('authSessionId') || ''
 
 function sessionChanged() {
@@ -73,7 +51,7 @@ function invalidSession(message) {
   return error
 }
 
-// 登录、验证码等接口直接返回自身错误；修改密码等受保护接口仍可刷新。
+// 登录、验证码等公开认证接口直接返回自身错误；修改密码等受保护接口仍可刷新。
 function isPublicAuthApi(url) {
   return /\/auth\/(login|captcha|refresh|logout)(?:[/?#]|$)/.test(url || '')
 }
@@ -83,6 +61,27 @@ function requestToken(config) {
   return authorization?.replace(/^Bearer /, '') || ''
 }
 
+function handleAuthExpired(message) {
+  if (authExpiredHandled) return
+  authExpiredHandled = true
+
+  useAuthStore().logout()
+  const expiredSession = sessionId()
+
+  ElMessageBox.alert(message || '登录已过期，请重新登录', '登录状态失效', {
+    confirmButtonText: '重新登录',
+    type: 'warning',
+  })
+    .catch(() => {})
+    .finally(() => {
+      if (sessionId() === expiredSession && !localStorage.getItem('token')) {
+        router.replace('/auth/login')
+      }
+      authExpiredHandled = false
+    })
+}
+
+// ===== Access Token 静默刷新轮换（同页共享 Promise，跨标签 Web Locks 协调） =====
 function tryRefresh(failedToken, expectedSession) {
   if (refreshing?.session === expectedSession) return refreshing.promise
 
@@ -90,7 +89,6 @@ function tryRefresh(failedToken, expectedSession) {
   const refresh = async () => {
     ensureSession(expectedSession)
     const currentToken = localStorage.getItem('token')
-    // 等待锁期间或旧 401 返回前，其他请求可能已完成刷新。
     if (currentToken && currentToken !== failedToken) return currentToken
 
     const refreshToken = localStorage.getItem('refreshToken')
@@ -101,7 +99,6 @@ function tryRefresh(failedToken, expectedSession) {
       response = await authRequest.post('/auth/refresh', { refreshToken })
     } catch (error) {
       ensureSession(expectedSession)
-      // 其他标签页已写入新 token 对时，旧刷新请求的失败不能把它清除。
       if (localStorage.getItem('refreshToken') !== refreshToken) {
         const latestToken = localStorage.getItem('token')
         if (latestToken) return latestToken
@@ -138,9 +135,23 @@ function tryRefresh(failedToken, expectedSession) {
   return active.promise
 }
 
+function buildError(payload, config, response) {
+  const error = new Error(payload?.message || '请求失败，请稍后重试')
+  error.code = payload?.code
+  error.data = payload?.data
+  error.status = response?.status
+  error.response = response
+  error.config = config
+  if (config?.errorMode !== 'inline') {
+    ElMessage.error({ message: error.message, grouping: true })
+    error.handled = true
+  }
+  return error
+}
+
 async function handle401(config, message) {
   if (!config || isPublicAuthApi(config.url)) {
-    throw responseError({ code: 401, message: message || '认证失败' }, config)
+    throw buildError({ code: 401, message: message || '认证失败' }, config)
   }
   const expectedSession = config.__authSession
   ensureSession(expectedSession)
@@ -166,7 +177,27 @@ async function handle401(config, message) {
   return request(config)
 }
 
-// 请求拦截器：记录发起请求时的登录会话，避免迟到的响应影响新登录。
+async function extractErrorBody(response) {
+  const body = response?.data
+  if (!body) return null
+  if (typeof Blob !== 'undefined' && body instanceof Blob && /json/i.test(body.type)) {
+    try {
+      return JSON.parse(await body.text())
+    } catch {
+      return null
+    }
+  }
+  if (response?.config?.responseType === 'stream' && body?.getReader) {
+    try {
+      return await new Response(body).json()
+    } catch {
+      return null
+    }
+  }
+  return body
+}
+
+// 请求拦截器：记录当前登录会话并自动注入 Bearer Token
 request.interceptors.request.use(
   (config) => {
     if (!Object.hasOwn(config, '__authSession')) config.__authSession = sessionId()
@@ -180,61 +211,70 @@ request.interceptors.request.use(
   (error) => Promise.reject(error),
 )
 
-// 所有业务失败都 reject，避免页面继续走“保存成功”分支。
-function responseError(data, config, response) {
-  const error = new Error(data?.message || '请求失败，请稍后重试')
-  error.code = data?.code
-  error.data = data?.data
-  if (typeof data?.data?.aiCode === 'string') error.aiCode = data.data.aiCode
-  error.status = response?.status
-  error.response = response
-  error.config = config
-  if (config?.errorMode !== 'inline') {
-    ElMessage.error({ message: error.message, grouping: true })
-    error.handled = true
-  }
-  return error
-}
-
-async function responseData(response) {
-  const data = response?.data
-  // SSE 在首字节前仍可能收到标准 JSON 鉴权或业务错误。
-  if (response?.config?.responseType === 'stream' && data?.getReader) {
-    const type = response.headers?.['content-type'] || ''
-    if (response.status === 200 && /^text\/event-stream/i.test(type)) return data
-    try { return await new Response(data).json() } catch { return null }
-  }
-  // PDF 接口的失败也是 JSON，但 Axios 按请求配置将其接成 Blob。
-  if (typeof Blob !== 'undefined' && data instanceof Blob && /json/i.test(data.type)) {
-    try { return JSON.parse(await data.text()) } catch { return null }
-  }
-  return data
-}
-
-// 响应拦截器：统一处理 HTTP 状态与业务码。
+// 1) 普通 JSON 响应拦截器（默认通道）：code === 200 自动解包返回 data，非 200 统一抛错
 request.interceptors.response.use(
   async (response) => {
-    const data = await responseData(response)
-    // 后端 HTTP 200 但业务 code=401（登录态失效）→ 先尝试静默刷新再重放
-    if (data?.code === 401) {
-      return handle401(response.config, data?.message)
+    // Blob / SSE 通道标记 rawResponse: true，直接返回原始 response 交由对应通道函数处理
+    if (response.config?.rawResponse) return response
+
+    const body = response?.data
+    if (body?.code === 401) {
+      return handle401(response.config, body.message)
     }
-    if (data && typeof data.code === 'number' && data.code !== 200) {
-      throw responseError(data, response.config, response)
+    if (body && typeof body.code === 'number' && body.code !== 200) {
+      throw buildError(body, response.config, response)
     }
-    return data
+    return body?.data
   },
   async (error) => {
     if (error.sessionChanged) throw error
     const status = error.response?.status
-    const data = await responseData(error.response)
-    const message = data?.message || error.message
+    const body = await extractErrorBody(error.response)
+    const message = body?.message || error.message
 
-    if (data?.code === 401 || (status === 401 && !data?.code)) {
+    if (body?.code === 401 || (status === 401 && !body?.code)) {
       return handle401(error.config, message)
     }
-    throw responseError({ code: data?.code, data: data?.data, message }, error.config, error.response)
+    throw buildError({ code: body?.code, data: body?.data, message }, error.config, error.response)
   },
 )
+
+// 2) 文件下载通道（复用鉴权与 401 刷新，自动识别 JSON 报错 Blob）
+export async function requestBlob(config) {
+  const response = await request({ ...config, responseType: 'blob', rawResponse: true })
+  const blob = response.data
+  if (typeof Blob !== 'undefined' && blob instanceof Blob && /json/i.test(blob.type)) {
+    const body = JSON.parse(await blob.text())
+    if (body?.code === 401) {
+      const retried = await handle401(response.config, body.message)
+      return retried.data
+    }
+    throw buildError(body, response.config, response)
+  }
+  return blob
+}
+
+// 3) SSE 流式通道（复用鉴权与 401 首包刷新，自动识别非流 JSON 报错）
+export async function requestStream(config) {
+  const response = await request({
+    ...config,
+    adapter: 'fetch',
+    responseType: 'stream',
+    rawResponse: true,
+    headers: { Accept: 'text/event-stream, application/json', ...config.headers },
+  })
+  const type = response.headers?.['content-type'] || ''
+  if (response.status === 200 && /^text\/event-stream/i.test(type)) {
+    return response.data
+  }
+  const body = response.data?.getReader
+    ? await new Response(response.data).json().catch(() => null)
+    : null
+  if (body?.code === 401) {
+    const retried = await handle401(response.config, body.message)
+    return retried.data
+  }
+  throw buildError(body || { message: '流式连接建立失败' }, response.config, response)
+}
 
 export default request
