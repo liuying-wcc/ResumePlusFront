@@ -1,0 +1,12 @@
+/* 只处理组件内部结构和特殊尺寸，主题由 main.css 统一维护。 */
+.component-action.el-button + .component-action.el-button { margin-left:0; }
+/* Custom template cards use ElButton while keeping their vertical content flow. */
+.component-action.catalog-choice { height:auto; white-space:normal; }
+.component-action.catalog-choice > span { display:flex; flex-direction:column; align-items:stretch; width:100%; }
+.component-action.template-preview { white-space:normal; }
+.component-action.template-preview > span { display:flex; flex-direction:column; align-items:center; width:100%; height:100%; }
+.component-action.captcha-refresh > span { display:flex; width:100%; height:100%; }
+.component-action.captcha-refresh .el-image { width:132px; height:46px; }
+.catalog-cover > .el-image { display:block; width:100%; height:100%; }
+.resume-photo.el-image,.reference-photo.el-image { overflow:hidden; flex-shrink:0; }
+.el-image.resume-template-thumbnail { display:block; width:100%; height:100%; }

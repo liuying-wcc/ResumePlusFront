@@ -11,7 +11,9 @@
   --clay-600: #ad5236;
   --color-primary: var(--pine-700);
   --color-primary-hover: var(--pine-900);
+  --color-primary-active: #102f29;
   --color-primary-soft: var(--pine-100);
+  --color-row-hover: #f2f6f0;
   --color-background: var(--paper-50);
   --color-surface: #fff;
   --color-surface-muted: var(--paper-100);
@@ -23,21 +25,61 @@
   --color-accent: var(--clay-600);
   --color-accent-soft: #f8e8de;
   --color-danger: #bd443d;
+  --color-danger-soft: color-mix(in srgb, var(--color-danger), white 92%);
+  --color-danger-border: color-mix(in srgb, var(--color-danger), white 72%);
   --color-success: #35734d;
+  --color-success-soft: color-mix(in srgb, var(--color-success), white 88%);
+  --color-success-border: color-mix(in srgb, var(--color-success), white 62%);
   --color-warning: #966114;
-  --color-chart-blue: #466f88;
-  --color-chart-violet: #7b6589;
+  --workspace-gutter: 5%;
+  --workspace-padding: var(--space-xl);
+  --workspace-inline-padding: calc(var(--workspace-gutter) + var(--workspace-padding));
+  --nav-height: 64px;
+  --footer-height: 48px;
+  --workspace-viewport-height: calc(
+    100dvh - var(--nav-height) - var(--footer-height) - var(--workspace-padding) * 2
+  );
+  --z-base: 1;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal: 1000;
+  --z-toast: 2000;
+  --workspace-background: linear-gradient(to right,
+    var(--color-surface-muted) var(--workspace-gutter),
+    var(--color-background) var(--workspace-gutter) calc(100% - var(--workspace-gutter)),
+    var(--color-surface-muted) calc(100% - var(--workspace-gutter)));
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --control-height-sm: 34px;
+  --control-height: 42px;
+  --control-height-lg: 48px;
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;
   --shadow-card: 0 4px 20px #183d3606;
   --shadow-raised: 0 12px 32px #183d3610;
+  --shadow-button: 0 3px 8px #183d3612;
   --duration-fast: 180ms;
+  --font-body: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-display: Georgia, 'Songti SC', 'STSong', 'SimSun', serif;
+  --font-size-page: 26px;
+  --font-size-section: 20px;
+  --font-size-card: 18px;
+  --font-size-body: 16px;
+  --font-size-description: 15px;
+  --font-size-caption: 14px;
+  --font-size-micro: 12px;
+  --line-height-body: 1.6;
+  --line-height-heading: 1.4;
   --card-bg: var(--color-surface);
   --card-border: var(--color-border);
   --card-radius: var(--radius-md);
   --button-radius: var(--radius-sm);
+  --dialog-radius: var(--radius-lg);
   color-scheme: light;
 }
 *,
@@ -46,14 +88,17 @@
   box-sizing: border-box;
   margin: 0;
 }
+html {
+  scrollbar-gutter: stable;
+}
 body {
   min-width: 320px;
   min-height: 100vh;
   color: var(--color-text);
   background: var(--color-background);
-  font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 14px;
-  line-height: 1.65;
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -78,13 +123,20 @@ button {
 button:disabled {
   cursor: not-allowed;
 }
+/* 在页面类之前恢复文本继承，避免覆盖品牌文字与模板排版。 */
+.component-text {
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  align-self: auto;
+}
 :focus-visible {
   outline: 3px solid var(--color-primary);
   outline-offset: 4px;
 }
 ::selection {
-  background: #d4e6d8;
-  color: var(--pine-900);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
 }
 @media (prefers-reduced-motion: reduce) {
   *,
