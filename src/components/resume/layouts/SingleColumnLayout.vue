@@ -20,8 +20,8 @@
 import { computed } from 'vue'
 import { reviewGroups } from '@/templates/content'
 import ResumeHeader from '../ResumeHeader.vue'
-import ResumeSections from '@/components/share/ResumeSections.vue'
-import ResumeSuggestionBlock from '@/components/share/ResumeSuggestionBlock.vue'
+import ResumeSections from '@/components/resume/ResumeSections.vue'
+import ResumeSuggestionBlock from '@/components/resume/ResumeSuggestionBlock.vue'
 
 const props = defineProps({
   data: Object,

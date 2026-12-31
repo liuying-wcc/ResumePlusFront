@@ -1,56 +1,85 @@
-const tabs = { 1: 'basic', 2: 'work', 3: 'edu', 4: 'project', 5: 'skill', 8: 'honors' }
-export const moduleTab = (row) => (row.moduleType === 6 ? `custom:${row.id}` : tabs[row.moduleType])
+import {
+  MODULE_META,
+  MODULE_TYPE,
+  RICH_LIST_MODULE_TYPES,
+  VALID_MODULE_TYPES,
+} from '@/models/resume'
+
+export const moduleTab = (row) =>
+  row.moduleType === MODULE_TYPE.CUSTOM
+    ? `custom:${row.id}`
+    : MODULE_META[row.moduleType]?.tab
+
 export const moduleTitle = (row) =>
-  row.moduleType === 6
+  row.moduleType === MODULE_TYPE.CUSTOM
     ? row.moduleData?.title?.trim() || '未命名模块'
-    : { 1: '基本信息', 2: '工作经历', 3: '教育经历', 4: '项目经历', 5: '专业技能', 8: '荣誉奖项' }[
-        row.moduleType
-      ]
-export function readContent(document = {}, templateOrder = [2, 4, 3, 5, 6, 8]) {
-  if (Array.isArray(document.content))
-    return document.content
-      .filter((x) => x && x.isDeleted !== 1)
-      .map((x) => ({ ...x, moduleType: Number(x.moduleType) }))
-      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-  const basic = document['1'] || {}
-  const order = [
-    ...new Set([...(basic.presentation?.sectionOrder || templateOrder), 2, 3, 4, 5, 6, 8]),
-  ]
-  const content = [{ id: 'legacy-basic', moduleType: 1, moduleData: basic, sortOrder: 0 }]
-  order.forEach((type) => {
-    if (type === 1) return
-    if (type === 6)
-      (document['6']?.items || []).forEach((data, i) =>
-        content.push({
-          id: `legacy-custom-${i}`,
-          moduleType: 6,
-          moduleData: data,
-          sortOrder: content.length * 10,
-        }),
-      )
-    else if (document[type])
-      content.push({
-        id: `legacy-${type}`,
-        moduleType: type,
-        moduleData: document[type],
-        sortOrder: content.length * 10,
-      })
-  })
-  return content
+    : MODULE_META[row.moduleType]?.title
+
+const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const unsupported = () => {
+  throw new Error('不支持的简历正文格式，请核对数据；未执行转换或保存')
 }
+
+// Route B 统一正文校验：BASIC 存基本信息，CUSTOM 存 { title, content }，其余八大标准模块统一存 { items: [...] }。
+export function validateContent(rows) {
+  if (!Array.isArray(rows)) unsupported()
+  return rows
+    .filter((row) => row?.isDeleted !== 1)
+    .map((row) => {
+      const type = Number(row?.moduleType)
+      const data = row?.moduleData
+      if (!record(row) || !VALID_MODULE_TYPES.includes(type) || !record(data)) unsupported()
+      if (type === MODULE_TYPE.BASIC) {
+        if (
+          data.presentation != null &&
+          (!record(data.presentation) || 'sectionOrder' in data.presentation)
+        )
+          unsupported()
+      } else if (type === MODULE_TYPE.CUSTOM) {
+        if (
+          'items' in data ||
+          ('content' in data && typeof data.content !== 'string') ||
+          ('title' in data && typeof data.title !== 'string')
+        )
+          unsupported()
+      } else {
+        if ('content' in data || !Array.isArray(data.items) || data.items.some((item) => !record(item))) {
+          unsupported()
+        }
+        if (
+          RICH_LIST_MODULE_TYPES.includes(type) &&
+          data.items.some(
+            (item) => typeof item.content !== 'string' || 'category' in item || 'skills' in item,
+          )
+        )
+          unsupported()
+      }
+      return { ...row, moduleType: type }
+    })
+}
+
+export function readContent(document = {}) {
+  if (!record(document) || !Array.isArray(document.content)) unsupported()
+  return validateContent(document.content).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+}
+
 export function contentProps(rows) {
-  const content = [...rows].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+  const content = validateContent(rows).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
   const byType = (type) => content.find((x) => x.moduleType === type)?.moduleData || {}
   return {
     content,
-    basic: byType(1),
-    work: byType(2).items || [],
-    edu: byType(3).items || [],
-    project: byType(4).items || [],
-    skill: byType(5).items || [],
-    honors:
-      byType(8).content ?? (byType(1).contentSchemaVersion === 2 ? '' : byType(3).honors) ?? '',
-    custom: content.filter((x) => x.moduleType === 6).map((x) => ({ ...x.moduleData, id: x.id })),
+    basic: byType(MODULE_TYPE.BASIC),
+    summary: byType(MODULE_TYPE.SUMMARY).items || [],
+    edu: byType(MODULE_TYPE.EDUCATION).items || [],
+    work: byType(MODULE_TYPE.WORK).items || [],
+    intern: byType(MODULE_TYPE.INTERN).items || [],
+    project: byType(MODULE_TYPE.PROJECT).items || [],
+    opensource: byType(MODULE_TYPE.OPENSOURCE).items || [],
+    skill: byType(MODULE_TYPE.SKILL).items || [],
+    honors: byType(MODULE_TYPE.HONORS).items || [],
+    custom: content
+      .filter((x) => x.moduleType === MODULE_TYPE.CUSTOM)
+      .map((x) => ({ ...x.moduleData, id: x.id })),
   }
 }
 
@@ -58,10 +87,12 @@ export function contentProps(rows) {
 export function reviewGroups(content, suggestions) {
   const ids = new Set(content.map((row) => String(row.id)))
   const byTarget = new Map(suggestions.filter((s) => s.contentId).map((s) => [s.contentId, s]))
-  const rows = content.map((original) => {
-    return { original, card: byTarget.get(String(original.id)), title: moduleTitle(original) }
-  })
-  const offset = Number(rows[0]?.original.moduleType === 1)
+  const rows = content.map((original) => ({
+    original,
+    card: byTarget.get(String(original.id)),
+    title: moduleTitle(original),
+  }))
+  const offset = Number(rows[0]?.original.moduleType === MODULE_TYPE.BASIC)
   for (const card of suggestions) {
     if (ids.has(card.contentId)) continue
     const stale = !!card.contentId || !!card.order?.some((id) => !ids.has(id))

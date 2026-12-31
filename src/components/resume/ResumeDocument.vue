@@ -1,6 +1,6 @@
 <template>
-  <AppBox class="resume-document">
-    <AppBox as="article"
+  <div class="resume-document">
+    <article
       class="a4-page"
       :class="classes" :data-render-version="visual.version"
       :style="pageStyle"
@@ -13,8 +13,8 @@
         :suggestions="suggestions"
         :suggestion-locked="suggestionLocked"
       />
-    </AppBox>
-  </AppBox>
+    </article>
+  </div>
 </template>
 <script setup>
 import { resolveVisualConfig } from '@/templates/rendering'
@@ -28,11 +28,13 @@ import '@/assets/rich-text.css'
 const props = defineProps({
   content: { type: Array, default: undefined },
   basic: { type: Object, default: () => ({}) },
+  summary: { type: Array, default: () => [] },
   work: { type: Array, default: () => [] },
+  intern: { type: Array, default: () => [] },
   edu: { type: Array, default: () => [] },
-  educationHonors: { type: String, default: '' },
-  honors: { type: String, default: undefined },
+  honors: { type: Array, default: () => [] },
   project: { type: Array, default: () => [] },
+  opensource: { type: Array, default: () => [] },
   skill: { type: Array, default: () => [] },
   custom: { type: Array, default: () => [] },
   templateConfig: { type: Object, default: null },

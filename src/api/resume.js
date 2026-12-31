@@ -1,26 +1,27 @@
-import request from './request'
+import request, { API_BASE_URL, requestBlob } from './request'
+import { MODULE_TYPE } from '@/models/resume'
 
 /**
  * 简历列表（分页）
- * @param {object} params - { page, size }
- * @returns {Promise<{code:number, data:{records:Array, total:number, page:number, pageSize:number}}>}
+ * @param {object} params - { page, size, jobId, ignoreTop }
+ * @returns {Promise<{records: Array, total: number, page: number, pageSize: number}>}
  */
 export function getResumes(params) {
   return request.get('/applicant/resumes', { params })
 }
 
 /**
- * 新建简历并初始化内置模块
- * @param {object} data - { title, templateId, targetJob, industry }
- * @returns {Promise<{code:number, data:number}>} 新简历 ID
+ * 新建简历并初始化路线 B 九大标准模块
+ * @param {object} data - { title, templateId, jobId }
+ * @returns {Promise<number>} 新简历 ID
  */
-export function createResume(data) {
-  return request.post('/applicant/resumes', data)
+export function createResume(data, requestId) {
+  return request.post('/applicant/resumes', data, { headers: { 'Idempotency-Key': requestId } })
 }
 
 /**
  * 简历详情（含内容模块）
- * @returns {Promise<{code:number, data:object}>}
+ * @returns {Promise<object>}
  */
 export function getResumeDetail(id) {
   return request.get(`/applicant/resumes/${id}`)
@@ -44,10 +45,10 @@ export function deleteResume(id) {
 
 /**
  * 复制简历
- * @returns {Promise<{code:number, data:number}>} 新简历 ID
+ * @returns {Promise<number>} 新简历 ID
  */
-export function duplicateResume(id) {
-  return request.post(`/applicant/resumes/${id}/duplicate`)
+export function duplicateResume(id, requestId) {
+  return request.post(`/applicant/resumes/${id}/duplicate`, null, { headers: { 'Idempotency-Key': requestId } })
 }
 
 /**
@@ -68,8 +69,11 @@ export function setTopResume(id, isTop) {
 export function updateContent(id, contentId, data) {
   return request.put(`/applicant/resumes/${id}/content/${contentId}`, { moduleData: data })
 }
-export function createContent(id, title, moduleType = 6) {
-  return request.post(`/applicant/resumes/${id}/content`, { moduleType, moduleData: moduleType === 6 ? { title, content: '' } : {} })
+export function createContent(id, title, moduleType = MODULE_TYPE.CUSTOM) {
+  return request.post(`/applicant/resumes/${id}/content`, {
+    moduleType,
+    moduleData: moduleType === MODULE_TYPE.CUSTOM ? { title, content: '' } : {},
+  })
 }
 export function deleteContent(id, contentId) {
   return request.delete(`/applicant/resumes/${id}/content/${contentId}`)
@@ -79,18 +83,37 @@ export function reorderContent(id, ids) {
 }
 
 /**
+ * 上传简历照片
+ * @param {number|string} id
+ * @param {FormData} form
+ */
+export function uploadResumePhoto(id, form) {
+  return request.post(`/applicant/resumes/${id}/photo`, form)
+}
+
+/**
+ * 页面卸载兜底保存（fetch keepalive 直发，不阻塞页面关闭）
+ */
+export function flushResumeOnUnload(path, body) {
+  const token = localStorage.getItem('token')
+  const headers = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+  fetch(API_BASE_URL + path, {
+    method: 'PUT',
+    headers,
+    keepalive: true,
+    body: JSON.stringify(body),
+  }).catch(() => {})
+}
+
+/**
  * 导出简历为 PDF（返回 Blob，由前端触发下载）
  * @returns {Promise<Blob>}
  */
-export async function exportResume(id) {
-  const blob = await request.post(`/applicant/resumes/${id}/export`, null, {
-    responseType: 'blob',
+export function exportResume(id) {
+  return requestBlob({
+    url: `/applicant/resumes/${id}/export`,
+    method: 'post',
     timeout: 60000,
   })
-  // 业务异常也可能通过 HTTP 200 返回 JSON，不能将错误内容保存成 PDF。
-  if (blob.type?.includes('json')) {
-    const result = JSON.parse(await blob.text())
-    throw new Error(result.message || 'PDF 导出失败，请检查本机打印服务')
-  }
-  return blob
 }

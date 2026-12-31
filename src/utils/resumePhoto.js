@@ -1,5 +1,6 @@
-import { API_BASE_URL } from '@/api/config'
+const apiBase = (import.meta.env?.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+
 export function resumePhotoUrl(value) {
   if (typeof value !== 'string' || !/^\/uploads\/resume-photos\/[a-f0-9-]+\.png$/.test(value)) return ''
-  return `${API_BASE_URL.replace(/\/$/, '')}${value}`
+  return `${apiBase}${value}`
 }

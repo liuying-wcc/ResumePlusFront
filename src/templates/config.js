@@ -1,7 +1,8 @@
 import catalog from './catalog.json' with { type: 'json' }
+import { STANDARD_MODULE_ORDER } from '@/models/resume'
 
 export const TEMPLATE_CAPABILITIES = catalog.capabilities
-export const MODULE_ORDER = [...catalog.defaults.sectionOrder.filter(type => type !== 8), 8]
+export const MODULE_ORDER = [...STANDARD_MODULE_ORDER]
 const record = value => value && typeof value === 'object' && !Array.isArray(value)
 const clone = value => Array.isArray(value) ? value.map(clone) : record(value) ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clone(item)])) : value
 export function mergeConfig(base, patch = {}) {
@@ -22,13 +23,7 @@ const uniqueModules = values => [...new Set((Array.isArray(values) ? values : []
 export function normalizeTemplateConfig(input) {
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
   const warnings = []
-  if (source.schemaVersion != null && source.schemaVersion !== 1) warnings.push('模板配置版本暂不支持，已使用基础排版')
-  // 兼容旧投递快照的数据格式；兼容只集中在此处，不渗入布局组件。
-  const legacy = source.layoutType === 'classic' ? { layoutType: 'single' }
-    : source.layoutType === 'banner' ? { layoutType: 'single', headerStyle: 'banner', colors: { ...source.colors, headerText: source.colors?.headerText || '#FFFFFF' } }
-      : source.layoutType === 'sidebar' && source.schemaVersion == null
-        ? { headerStyle: 'compact', regions: source.regions || { sidebar: [5, 6], main: [2, 3, 4] }, colors: { ...source.colors, headerBg: source.colors?.headerBg || source.colors?.primary || '#19334D', headerText: source.colors?.headerText || '#FFFFFF' } } : {}
-  const config = mergeConfig(catalog.defaults, warnings.length ? {} : { ...source, ...legacy })
+  const config = mergeConfig(catalog.defaults, source)
   delete config.skillStyle // 忽略历史模板中的已废弃字段。
   for (const key of ['font', 'colors', 'layout', 'section', 'spacing', 'options', 'regions']) {
     if (!record(config[key])) config[key] = clone(catalog.defaults[key])

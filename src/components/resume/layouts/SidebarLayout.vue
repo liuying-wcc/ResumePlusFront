@@ -1,5 +1,5 @@
 <template>
-  <AppBox as="aside" class="resume-sidebar">
+  <aside  class="resume-sidebar">
     <ResumeHeader :basic="data.basic" :header-style="config.headerStyle" :options="config.options" :language="config.options.labelLanguage" />
     <ResumeSuggestionBlock
       v-if="basicSuggestion"
@@ -9,22 +9,22 @@
       :config="config"
       :locked="suggestionLocked"
     />
-  </AppBox>
-  <AppBox class="resume-main"
+  </aside>
+  <div class="resume-main"
     ><ResumeSections
       :data="data"
       :config="config"
       :types="config.sectionOrder"
       :suggestions="suggestions"
       :suggestion-locked="suggestionLocked"
-  /></AppBox>
+  /></div>
 </template>
 <script setup>
 import { computed } from 'vue'
 import { reviewGroups } from '@/templates/content'
 import ResumeHeader from '../ResumeHeader.vue'
-import ResumeSections from '@/components/share/ResumeSections.vue'
-import ResumeSuggestionBlock from '@/components/share/ResumeSuggestionBlock.vue'
+import ResumeSections from '@/components/resume/ResumeSections.vue'
+import ResumeSuggestionBlock from '@/components/resume/ResumeSuggestionBlock.vue'
 
 const props = defineProps({
   data: Object,

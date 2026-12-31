@@ -1,5 +1,4 @@
 {
-  "schemaVersion": 1,
   "capabilities": {
     "layouts": [
       "single",
@@ -27,27 +26,32 @@
     ]
   },
   "defaults": {
-    "schemaVersion": 1,
     "layoutType": "single",
     "headerStyle": "split",
     "sectionStyle": "accent",
     "sectionOrder": [
-      2,
-      4,
+      9,
       3,
+      2,
+      10,
+      4,
+      11,
       5,
-      6,
-      8
+      8,
+      6
     ],
     "regions": {
       "sidebar": [],
       "main": [
-        2,
-        4,
+        9,
         3,
+        2,
+        10,
+        4,
+        11,
         5,
-        6,
-        8
+        8,
+        6
       ]
     },
     "font": {
@@ -144,12 +148,15 @@
         "regions": {
           "sidebar": [],
           "main": [
-            2,
-            4,
+            9,
             3,
+            2,
+            10,
+            4,
+            11,
             5,
-            6,
-            8
+            8,
+            6
           ]
         },
         "options": {
@@ -246,21 +253,27 @@
         "sectionStyle": "rule",
         "sectionOrder": [
           3,
-          5,
+          9,
+          10,
           4,
+          11,
           2,
-          6,
-          8
+          5,
+          8,
+          6
         ],
         "regions": {
           "sidebar": [],
           "main": [
             3,
-            5,
+            9,
+            10,
             4,
+            11,
             2,
-            6,
-            8
+            5,
+            8,
+            6
           ]
         },
         "colors": {
@@ -355,11 +368,14 @@
         "sectionStyle": "rule",
         "sectionOrder": [
           3,
-          5,
+          9,
+          10,
           4,
+          11,
           2,
-          6,
-          8
+          5,
+          8,
+          6
         ],
         "options": {
           "photoPosition": "center",
