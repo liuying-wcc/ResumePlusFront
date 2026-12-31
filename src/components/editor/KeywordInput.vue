@@ -1,5 +1,5 @@
 <template>
-  <AppBox class="kw-wrap">
+  <div class="kw-wrap">
     <el-input
       :model-value="modelValue"
       :type="type"
@@ -10,7 +10,7 @@
       @focus="show = true"
       @blur="hide"
     />
-    <AppBox v-if="show && visible.length" class="kw-pop">
+    <div v-if="show && visible.length" class="kw-pop">
       <el-text
         v-for="k in visible"
         :key="k"
@@ -18,8 +18,8 @@
         @mousedown.prevent
         @click="pick(k)"
       >{{ k }}</el-text>
-    </AppBox>
-  </AppBox>
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -73,23 +73,23 @@ function hide() {
   top: 100%;
   left: 0;
   right: 0;
-  z-index: 20;
+  z-index: var(--z-dropdown);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 4px;
-  padding: 8px;
-  background: #fff;
+  padding: var(--space-sm);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-raised);
   max-height: 160px;
   overflow-y: auto;
 }
 
 .kw-chip {
   padding: 3px 10px;
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   color: var(--color-primary);
   background: var(--color-primary-soft);
   border-radius: 12px;

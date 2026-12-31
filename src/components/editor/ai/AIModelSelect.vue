@@ -35,20 +35,29 @@ defineEmits(['update:modelValue'])
 
 <style scoped>
 .models {
-  width: min(202px, 100%);
+  width: 148px;
+  flex-shrink: 0;
 }
 .models :deep(.el-select__wrapper) {
-  min-height: 36px;
-  border-radius: var(--radius-md);
-  background: var(--color-primary-soft);
-  font-weight: 500;
+  min-height: var(--control-height-sm);
+  border-radius: var(--button-radius);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  color: var(--color-text);
+  padding-inline: var(--space-sm);
+}
+.models :deep(.el-select__wrapper:hover) {
+  background: var(--color-background);
 }
 .single {
   display: inline-flex;
-  gap: 7px;
+  gap: var(--space-xs);
   align-items: center;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
+  color: var(--color-text);
 }
 i {
   width: 7px;

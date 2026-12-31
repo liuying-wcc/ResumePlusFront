@@ -1,36 +1,81 @@
 <template>
   <form class="composer" @submit.prevent="submit">
-    <div v-if="references?.length" class="references" aria-label="本次引用">
-      <el-tag
-        v-for="(item, i) in references"
-        :key="item.source + item.id"
-        closable
-        :title="item.label"
-        @close="$emit('remove', i)"
-        >{{ item.label }}</el-tag
-      >
+    <div class="context-bar">
+      <div class="context-jd">
+        <el-tooltip
+          v-if="jobLabel"
+          :content="AI_TERMS.jdExcludeNotesTip"
+          placement="top"
+        >
+          <span class="jd-pill">
+            <strong>{{ AI_TERMS.jdPrefix }}</strong>
+            <span class="jd-dot" aria-hidden="true">·</span>
+            <span class="jd-name">{{ jobLabel }}</span>
+          </span>
+        </el-tooltip>
+        <el-button
+          v-else
+          size="small"
+          class="import-jd-btn"
+          native-type="button"
+          @click="emit('import-jd')"
+        >
+          {{ AI_TERMS.importJd }}
+        </el-button>
+      </div>
+
+      <label class="profile-toggle">
+        <span>{{ AI_TERMS.allowReadProfile }}</span>
+        <el-switch
+          :model-value="allowReadProfile"
+          size="small"
+          :disabled="disabled || disconnected"
+          @update:model-value="emit('update:allowReadProfile', $event)"
+        />
+      </label>
     </div>
+
+    <div class="collapse-panel" :class="{ 'is-open': Boolean(references?.length) }">
+      <div class="collapse-panel-inner">
+        <div v-if="references?.length" class="references" aria-label="本次引用">
+          <el-tag
+            v-for="(item, i) in references"
+            :key="item.source + item.id"
+            closable
+            size="small"
+            :title="item.label"
+            @close="emit('remove', i)"
+          >
+            {{ item.label }}
+          </el-tag>
+        </div>
+      </div>
+    </div>
+
     <el-input
       ref="input"
       type="textarea"
       :model-value="draft"
-      :autosize="{ minRows: 2, maxRows: 6 }"
+      :autosize="{ minRows: centered ? 3 : 2, maxRows: 6 }"
       resize="none"
       aria-label="向 AI 助手提问"
-      :placeholder="busy ? '可以先写下一个问题…' : '输入你的求职问题…'"
-      @update:model-value="$emit('update:draft', $event)"
+      :placeholder="placeholderText"
+      @update:model-value="emit('update:draft', $event)"
       @keydown="onKeydown"
     />
+
     <div class="actions">
-      <AIModelSelect
-        :models="models"
-        :model-value="model"
-        :loading="loading"
-        :failed="modelFailed"
-        :disconnected="disconnected"
-        @update:model-value="$emit('update:model', $event)"
-      />
-      <span v-if="busy && models.length > 1" class="help">切换仅影响下次发送</span>
+      <div class="actions-left">
+        <AIModelSelect
+          :models="models"
+          :model-value="model"
+          :loading="loading"
+          :failed="modelFailed"
+          :disconnected="disconnected"
+          @update:model-value="emit('update:model', $event)"
+        />
+      </div>
+
       <div class="send-group">
         <AIUsageInfo
           :usage="usage"
@@ -40,59 +85,81 @@
         <el-button
           v-if="busy"
           type="primary"
-          round
+          size="small"
           native-type="button"
           :loading="stopping"
-          @click="$emit('stop')"
+          @click="emit('stop')"
         >
-          <span v-if="!stopping" class="square" aria-hidden="true"></span
-          >{{ stopping ? '停止中' : '停止' }}
+          <span v-if="!stopping" class="square" aria-hidden="true" />
+          {{ stopping ? AI_TERMS.stopping : AI_TERMS.stop }}
         </el-button>
         <el-button
           v-else
           native-type="submit"
-          round
           type="primary"
+          size="small"
           :disabled="disabled || disconnected || !draft.trim()"
         >
-          <el-icon><Top /></el-icon>发送
+          {{ AI_TERMS.send }}
         </el-button>
       </div>
     </div>
   </form>
-  <p class="hint">
-    <span>Enter 发送 · Shift + Enter 换行</span
-    >{{ hasSuggestions ? '新建议将替换本会话未采纳的建议' : 'AI 生成内容仅供参考' }}
+
+  <p v-if="!centered" class="hint">
+    <span>{{ AI_TERMS.keyHint }}</span>
+    <span>{{ hasSuggestions ? AI_TERMS.suggestionReplaceWarning : AI_TERMS.disclaimer }}</span>
   </p>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { Top } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue'
+import { AI_TERMS } from '@/constants/terms'
 import AIUsageInfo from './AIUsageInfo.vue'
 import AIModelSelect from './AIModelSelect.vue'
 
 const props = defineProps({
-  draft: String,
-  references: Array,
+  draft: { type: String, default: '' },
+  references: { type: Array, default: () => [] },
   hasSuggestions: Boolean,
-  models: Array,
-  usage: Object,
-  model: String,
+  models: { type: Array, default: () => [] },
+  usage: { type: Object, default: null },
+  model: { type: String, default: '' },
   disabled: Boolean,
   busy: Boolean,
   stopping: Boolean,
   loading: Boolean,
   modelFailed: Boolean,
   disconnected: Boolean,
+  centered: Boolean,
+  jobLabel: { type: String, default: '' },
+  allowReadProfile: Boolean,
 })
-const emit = defineEmits(['update:draft', 'update:model', 'send', 'stop', 'remove'])
+
+const emit = defineEmits([
+  'update:draft',
+  'update:model',
+  'update:allowReadProfile',
+  'send',
+  'stop',
+  'remove',
+  'import-jd',
+])
+
 const input = ref()
 defineExpose({ focus: () => input.value?.focus() })
 
+const placeholderText = computed(() => {
+  if (props.busy) return AI_TERMS.inputPlaceholderBusy
+  return props.centered ? AI_TERMS.inputPlaceholderNew : AI_TERMS.inputPlaceholderChat
+})
+
 function submit() {
-  if (!props.busy && !props.disabled && !props.disconnected && props.draft.trim()) emit('send')
+  if (!props.busy && !props.disabled && !props.disconnected && props.draft.trim()) {
+    emit('send')
+  }
 }
+
 function onKeydown(event) {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return
   event.preventDefault()
@@ -101,93 +168,149 @@ function onKeydown(event) {
 </script>
 
 <style scoped>
-.references {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
-  max-height: 92px;
-  overflow: auto;
-}
-.references .el-tag {
-  max-width: 100%;
-}
-.references :deep(.el-tag__content) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .composer {
-  border-radius: 18px;
+  border-radius: var(--card-radius);
   border: 1px solid var(--color-border-strong);
-  padding: 14px 14px 12px;
+  padding: var(--space-md) var(--space-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
 }
+
 .composer:focus-within {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
+
+.context-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.context-jd {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: 100%;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--button-radius);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: var(--font-size-caption);
+  line-height: 1.4;
+}
+
+.jd-pill strong {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.jd-dot {
+  opacity: 0.6;
+}
+
+.jd-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-jd-btn {
+  border-style: dashed;
+}
+
+.profile-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-xs);
+  max-height: 88px;
+  overflow-y: auto;
+}
+
+.references .el-tag {
+  max-width: 100%;
+}
+
+.references :deep(.el-tag__content) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .composer :deep(.el-textarea__inner) {
-  padding: 0 2px;
+  padding: var(--space-xs) 2px;
   box-shadow: none;
-  line-height: 1.65;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
   color: var(--color-text);
+  background: transparent;
 }
+
 .actions {
-  margin-top: 12px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: nowrap;
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
 }
+
+.actions-left {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
 .send-group {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  margin-left: auto;
-  gap: 10px;
+  gap: var(--space-md);
+  flex-shrink: 0;
 }
-.actions .el-button {
-  gap: 4px;
-  min-height: 34px;
-}
-.el-icon,
+
 .square {
-  margin-right: 4px;
-}
-.square {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
+  margin-right: var(--space-xs);
   background: currentColor;
   border-radius: 2px;
 }
-.hint,
-.help {
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
+
 .hint {
-  margin-top: 9px;
+  margin-top: var(--space-xs);
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 4px;
-}
-@container (max-width: 580px) {
-  .help {
-    display: none;
-  }
-}
-@container (max-width: 355px) {
-  .hint span,
-  .help {
-    display: none;
-  }
-  .hint {
-    justify-content: center;
-  }
-  .composer {
-    padding: 10px;
-  }
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  font-size: var(--font-size-micro);
+  color: var(--color-text-muted);
 }
 </style>

@@ -121,11 +121,11 @@ export function useAIChat(store, workspace) {
     chat.historyError = ''
     chat.notice = ''
     try {
-      const result = await getAIModels()
+      const models = await getAIModels()
       if (owner !== generation || !sameSession()) return
-      if (!Array.isArray(result?.data)) throw new Error('模型列表格式异常')
+      if (!Array.isArray(models)) throw new Error('模型列表格式异常')
       chat.modelFailed = false
-      chat.models = result.data
+      chat.models = models
       const selected = chat.models.some((m) => m.modelCode === chat.model)
         ? { code: chat.model }
         : preference.restore(chat.models)

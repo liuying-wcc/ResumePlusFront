@@ -21,7 +21,7 @@
       </div>
     </div>
     <div ref="usageLayer" class="usage-layer"></div>
-    <el-button v-if="!follow" class="latest" size="small" round :icon="Bottom" @click="jump"
+    <el-button v-if="!follow" class="latest" size="small" :icon="Bottom" @click="jump"
       >回到最新</el-button
     >
   </div>

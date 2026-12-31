@@ -1,117 +1,182 @@
 <template>
   <div class="module-panel">
-    <div class="panel-header">
-      <h3 class="panel-title">简历内容</h3>
-      <el-button :disabled="!store.hydrated || store.structuralBusy" @click="openAdd"
-        >＋添加模块</el-button
-      >
-    </div>
-    <el-tabs v-model="store.activeModule" tab-position="left" class="module-tabs">
-      <el-tab-pane label="基本信息" name="basic">
-        <el-checkbox v-if="store.modules[1]" v-model="store.modules[1].headerHidden">
-          隐藏基本信息（导出的 PDF 也将隐藏）
-        </el-checkbox>
-        <BasicInfoForm />
-      </el-tab-pane>
-      <el-tab-pane v-for="row in store.orderedContent" :key="row.id" :name="moduleTab(row)">
-        <template #label
-          ><el-text class="component-text module-label" :title="moduleTitle(row)">{{
-            moduleTitle(row)
-          }}</el-text></template
+    <div class="module-body">
+      <nav class="module-nav" aria-label="简历模块导航">
+        <span class="nav-section-label">简历模块</span>
+
+        <div class="nav-items">
+          <button
+            type="button"
+            class="module-nav-item"
+            :class="{ active: store.activeModule === 'basic' }"
+            :aria-current="store.activeModule === 'basic' ? 'page' : undefined"
+            @click="store.activeModule = 'basic'"
+          >
+            <span class="module-label">基本信息</span>
+          </button>
+
+          <button
+            v-for="row in store.orderedContent"
+            :key="row.id"
+            type="button"
+            class="module-nav-item"
+            :class="{ active: store.activeModule === moduleTab(row) }"
+            :aria-current="store.activeModule === moduleTab(row) ? 'page' : undefined"
+            :title="moduleTitle(row)"
+            @click="store.activeModule = moduleTab(row)"
+          >
+            <span class="module-label">{{ moduleTitle(row) }}</span>
+          </button>
+        </div>
+
+        <el-button
+          class="add-module-btn"
+          size="small"
+          :disabled="!store.hydrated || store.structuralBusy"
+          @click="openAdd"
         >
-        <CustomForm v-if="row.moduleType === 6" :module-id="row.id" />
-        <template v-else>
-          <component :is="forms[row.moduleType]" />
-          <el-button type="danger" plain :disabled="store.structuralBusy" @click="removeModule(row)">删除模块</el-button>
-        </template>
-      </el-tab-pane>
-    </el-tabs>
+          ＋ 添加模块
+        </el-button>
+      </nav>
+
+      <div class="module-content">
+        <Transition name="panel-fade" mode="out-in">
+          <div v-if="store.activeModule === 'basic'" key="basic" class="module-pane">
+            <BasicInfoForm />
+          </div>
+
+          <div
+            v-else-if="activeRow"
+            :key="activeRow.id"
+            class="module-pane"
+          >
+            <CustomForm
+              v-if="activeRow.moduleType === MODULE_TYPE.CUSTOM"
+              :module-id="activeRow.id"
+            />
+            <component
+              :is="forms[activeRow.moduleType]"
+              v-else
+              @pick-material="emit('pick-material', $event)"
+            />
+          </div>
+        </Transition>
+      </div>
+    </div>
+
     <el-dialog
       v-model="addVisible"
       title="添加模块"
       width="min(440px, 94vw)"
+      align-center
       :close-on-click-modal="false"
       :close-on-press-escape="!store.structuralBusy"
       :show-close="!store.structuralBusy"
       @opened="nameInput?.focus()"
     >
       <el-form label-position="top" @submit.prevent="addModule">
-        <el-form-item label="模块类型">
-          <el-select v-model="moduleType">
-            <el-option label="自定义模块" :value="6" />
-            <el-option v-for="type in missing" :key="type" :label="moduleTitle({ moduleType: type })" :value="type" />
+        <el-form-item v-if="missing.length" label="模块类型">
+          <el-select v-model="moduleType" style="width: 100%">
+            <el-option label="自定义模块" :value="MODULE_TYPE.CUSTOM" />
+            <el-option
+              v-for="type in missing"
+              :key="type"
+              :label="moduleTitle({ moduleType: type })"
+              :value="type"
+            />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="moduleType === 6" label="模块名称" :error="nameError">
+        <el-form-item v-if="moduleType === MODULE_TYPE.CUSTOM" label="模块名称" :error="nameError">
           <el-input
             ref="nameInput"
             v-model="newTitle"
             placeholder="输入模块名称"
-            @keyup.enter="addModule"
+            @keyup.enter="handleNameEnter"
           />
         </el-form-item>
-        <div v-if="moduleType === 6" class="name-suggestions">
+        <div v-if="moduleType === MODULE_TYPE.CUSTOM" class="name-suggestions">
           <el-button
             v-for="title in KW.customTitle"
             :key="title"
             size="small"
             @click="newTitle = title"
-            >{{ title }}</el-button
           >
+            {{ title }}
+          </el-button>
         </div>
       </el-form>
-      <template #footer
-        ><el-button :disabled="store.structuralBusy" @click="addVisible = false">取消</el-button
-        ><el-button
+      <template #footer>
+        <el-button :disabled="store.structuralBusy" @click="addVisible = false">取消</el-button>
+        <el-button
           type="primary"
           :loading="store.structuralBusy"
           :disabled="!validName"
           @click="addModule"
-          >创建</el-button
-        ></template
-      >
+        >
+          创建
+        </el-button>
+      </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
+import { ElMessage } from 'element-plus'
 import { KEYWORD_LIB as KW } from '@/constants/keywords'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { MODULE_TYPE, STANDARD_MODULE_ORDER } from '@/models/resume'
 import { moduleTab, moduleTitle } from '@/templates/content'
 import { useEditorStore } from '@/stores/editor'
-import HonorsForm from './forms/HonorsForm.vue'
 import BasicInfoForm from './forms/BasicInfoForm.vue'
-import WorkForm from './forms/WorkForm.vue'
+import SummaryForm from './forms/SummaryForm.vue'
 import EducationForm from './forms/EducationForm.vue'
+import WorkForm from './forms/WorkForm.vue'
+import InternForm from './forms/InternForm.vue'
 import ProjectForm from './forms/ProjectForm.vue'
+import OpensourceForm from './forms/OpensourceForm.vue'
 import SkillForm from './forms/SkillForm.vue'
+import HonorsForm from './forms/HonorsForm.vue'
 import CustomForm from './forms/CustomForm.vue'
 
+const emit = defineEmits(['pick-material'])
+
 const store = useEditorStore()
-const forms = { 2: WorkForm, 3: EducationForm, 4: ProjectForm, 5: SkillForm, 8: HonorsForm }
-const addVisible = ref(false),
-  newTitle = ref(''),
-  nameInput = ref(null)
-const moduleType = ref(6)
-const missing = computed(() => [2,3,4,5,8].filter(type => !store.modules[type]))
-const validName = computed(() => moduleType.value !== 6 || newTitle.value.trim())
-async function removeModule(row) {
-  try {
-    await ElMessageBox.confirm('确定删除「' + moduleTitle(row) + '」及其全部内容？', '删除模块', {
-      type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消',
-    })
-    await store.removeModule(row.id)
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(error.message || '删除失败')
-  }
+const forms = {
+  [MODULE_TYPE.SUMMARY]: SummaryForm,
+  [MODULE_TYPE.EDUCATION]: EducationForm,
+  [MODULE_TYPE.WORK]: WorkForm,
+  [MODULE_TYPE.INTERN]: InternForm,
+  [MODULE_TYPE.PROJECT]: ProjectForm,
+  [MODULE_TYPE.OPENSOURCE]: OpensourceForm,
+  [MODULE_TYPE.SKILL]: SkillForm,
+  [MODULE_TYPE.HONORS]: HonorsForm,
 }
+
+const standardTypes = STANDARD_MODULE_ORDER.filter((t) => t !== MODULE_TYPE.CUSTOM)
+
+const addVisible = ref(false)
+const newTitle = ref('')
+const nameInput = ref(null)
+const moduleType = ref(MODULE_TYPE.CUSTOM)
+
+const activeRow = computed(
+  () => store.orderedContent.find((row) => moduleTab(row) === store.activeModule) || null,
+)
+const missing = computed(() => standardTypes.filter((type) => !store.modules[type]))
+const validName = computed(() => moduleType.value !== MODULE_TYPE.CUSTOM || newTitle.value.trim())
 const nameError = computed(() => (newTitle.value && !validName.value ? '请输入模块名称' : ''))
+
 function openAdd() {
-  moduleType.value = 6
+  moduleType.value = MODULE_TYPE.CUSTOM
   newTitle.value = ''
   addVisible.value = true
 }
+
+function handleNameEnter(event) {
+  if (event?.isComposing) return
+  void addModule()
+}
+
 async function addModule() {
   if (!validName.value || store.structuralBusy) return
   try {
@@ -127,19 +192,12 @@ async function addModule() {
 .name-suggestions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .name-suggestions :deep(.el-button) {
   margin: 0;
 }
-.module-label {
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+
 .module-panel {
   container-name: resume-form;
   container-type: inline-size;
@@ -149,127 +207,119 @@ async function addModule() {
   min-height: 0;
 }
 
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px 12px;
-}
-
-.panel-title {
-  margin: 0;
-  font-size: 16px;
-  color: var(--color-text);
-}
-
-.module-tabs {
-  --el-tabs-header-height: 52px;
-  --module-nav-width: 104px;
+.module-body {
   flex: 1;
   min-height: 0;
+  display: flex;
   overflow: hidden;
 }
 
-.module-tabs :deep(.el-tabs__header.is-left) {
-  box-sizing: border-box;
-  width: var(--module-nav-width);
-  flex: 0 0 var(--module-nav-width);
-  height: 100%;
-  align-self: stretch;
-  margin-right: 0;
-  padding: 0 4px;
+.module-nav {
+  width: 142px;
+  flex: 0 0 142px;
+  padding: var(--space-md) var(--space-sm) var(--space-md) var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-height: 0;
 }
 
-.module-tabs :deep(.el-tabs__nav-wrap.is-left),
-.module-tabs :deep(.el-tabs__nav-scroll) {
-  height: 100%;
+.nav-section-label {
+  padding: 0 var(--space-sm) var(--space-xs);
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 
-.module-tabs :deep(.el-tabs__nav-wrap.is-left) {
-  flex: none;
-  margin-right: 0;
+.nav-items {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
 }
 
-.module-tabs :deep(.el-tabs__nav-wrap::after) {
-  display: none;
-}
-
-.module-tabs :deep(.el-tabs__nav.is-left) {
+.module-nav-item {
   width: 100%;
-  isolation: isolate;
-}
-
-/* 复用标签组件的位置计算，让同一块高亮背景平滑跟随当前标签。 */
-.module-tabs :deep(.el-tabs__active-bar.is-left) {
-  left: 0;
-  right: auto;
-  width: 100%;
-  z-index: -1;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
   border-radius: var(--radius-sm);
-  background: var(--color-primary-soft);
-  box-shadow: inset 3px 0 var(--color-primary);
-  pointer-events: none;
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-description);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
 }
 
-.module-tabs :deep(.el-tabs__content) {
+.module-nav-item:hover {
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.module-nav-item.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-weight: 600;
+}
+
+.module-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-module-btn {
+  width: 100%;
+  margin-top: auto;
+  flex-shrink: 0;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border: 1px dashed var(--color-primary);
+  font-weight: 600;
+}
+
+.add-module-btn:hover:not(:disabled),
+.add-module-btn:focus-visible:not(:disabled) {
+  color: var(--color-surface);
+  background: var(--color-primary);
+  border-style: solid;
+  border-color: var(--color-primary);
+}
+
+.module-content {
+  flex: 1;
   min-width: 0;
   border-left: 1px solid var(--color-border);
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 0 16px 24px;
-  scrollbar-width: none;
+  padding: var(--space-md) var(--space-lg) var(--space-xl);
 }
 
-.module-tabs :deep(.el-tabs__content::-webkit-scrollbar) {
-  display: none;
-}
-
-.module-tabs :deep(.el-tabs__item.is-left) {
-  box-sizing: border-box;
-  width: 100%;
-  justify-content: flex-start;
-  padding: 0 8px;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  border-radius: var(--radius-sm);
-  transition: color var(--duration-fast);
-}
-
-.module-tabs :deep(.el-tabs__item.is-left:hover),
-.module-tabs :deep(.el-tabs__item.is-left.is-active) {
-  color: var(--color-primary);
-}
-
-.module-tabs :deep(.el-tabs__item.is-left.is-active) {
-  font-weight: 700;
-}
-
-.module-tabs :deep(.el-tab-pane) {
+.module-pane {
   min-width: 0;
 }
 
 @media (max-width: 640px) {
-  .module-tabs {
-    --module-nav-width: 92px;
-  }
-  .module-tabs :deep(.el-tabs__header.is-left) {
-    padding-left: 0;
-  }
-
-  .module-tabs :deep(.el-tabs__item.is-left) {
-    padding-inline: 4px;
+  .module-nav {
+    width: 112px;
+    flex-basis: 112px;
+    padding-inline: var(--space-xs);
   }
 
-  .module-tabs :deep(.el-tabs__content) {
-    padding-inline: 8px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .module-tabs :deep(.el-tabs__active-bar.is-left),
-  .module-tabs :deep(.el-tabs__item.is-left) {
-    transition: none;
+  .module-content {
+    padding-inline: var(--space-sm);
   }
 }
 </style>

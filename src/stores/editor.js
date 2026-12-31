@@ -7,19 +7,16 @@ import {
   createContent,
   deleteContent,
   reorderContent,
+  flushResumeOnUnload,
 } from '@/api/resume'
-import { API_BASE_URL } from '@/api/config'
 import { getTemplates, getTemplateDetail } from '@/api/template'
 import { resolveResumeConfig, normalizeTemplateConfig } from '@/templates/config'
-import { moduleTab, contentProps } from '@/templates/content'
-
-function requireSuccess(result) {
-  if (result?.code !== 200) throw new Error(result?.message || '保存失败')
-  return result.data
-}
+import { moduleTab, contentProps, validateContent } from '@/templates/content'
+import { MODULE_TYPE } from '@/models/resume'
 
 export const useEditorStore = defineStore('editor', () => {
   const resumeId = ref(null)
+  const jobId = ref(null)
   const meta = reactive({
     title: '',
     targetJob: '',
@@ -31,19 +28,21 @@ export const useEditorStore = defineStore('editor', () => {
   const modules = computed(() =>
     Object.fromEntries(
       content.value
-        .filter((row) => row.moduleType !== 6)
+        .filter((row) => row.moduleType !== MODULE_TYPE.CUSTOM)
         .map((row) => [row.moduleType, row.moduleData]),
     ),
   )
   const orderedContent = computed(() =>
     [...content.value]
-      .filter((row) => row.moduleType !== 1)
+      .filter((row) => row.moduleType !== MODULE_TYPE.BASIC)
       .sort((a, b) => a.sortOrder - b.sortOrder),
   )
   const previewData = computed(() => {
     const value = contentProps(content.value)
     value.basic = { ...value.basic, language: meta.language }
-    value.content = value.content.map(row => row.moduleType === 1 ? { ...row, moduleData: value.basic } : row)
+    value.content = value.content.map((row) =>
+      row.moduleType === MODULE_TYPE.BASIC ? { ...row, moduleData: value.basic } : row,
+    )
     return value
   })
   const structuralBusy = ref(false)
@@ -61,6 +60,7 @@ export const useEditorStore = defineStore('editor', () => {
   )
   const currentTemplateName = computed(() => currentTemplate.value?.name || '')
   const loading = ref(false)
+  const loadError = ref('')
   const hydrated = ref(false)
   const lastSavedAt = ref(null)
   const state = reactive({
@@ -122,6 +122,8 @@ export const useEditorStore = defineStore('editor', () => {
     const currentSession = ++session
     hydrated.value = false
     loading.value = true
+    loadError.value = ''
+    jobId.value = null
     resumeId.value = id
     lastSavedAt.value = null
     Object.assign(state, {
@@ -146,9 +148,10 @@ export const useEditorStore = defineStore('editor', () => {
     currentTemplate.value = null
     activeModule.value = 'basic'
     try {
-      const result = await getResumeDetail(id)
+      const data = await getResumeDetail(id)
       if (currentSession !== session) return
-      const data = requireSuccess(result)
+      const rows = validateContent(data?.content)
+      jobId.value = data.jobId ?? null
       Object.assign(meta, {
         title: data.title || '',
         targetJob: data.targetJob || '',
@@ -156,10 +159,7 @@ export const useEditorStore = defineStore('editor', () => {
         language: data.language || 'zh-CN',
         templateId: data.templateId,
       })
-      content.value = (data.content || []).map((row) => ({
-        ...row,
-        moduleData: row.moduleData || {},
-      }))
+      content.value = rows
       for (const row of content.value) {
         savedBodies.set(row.id, JSON.stringify(row.moduleData))
         state.moduleRevisions[row.id] = 0
@@ -172,18 +172,23 @@ export const useEditorStore = defineStore('editor', () => {
         applyTemplate(data.templateId, currentSession),
       ])
       if (currentSession === session) hydrated.value = true
+    } catch (err) {
+      if (currentSession === session) {
+        loadError.value = err?.message || '简历加载失败，请重试'
+      }
+      throw err
     } finally {
       if (currentSession === session) loading.value = false
     }
   }
 
   async function loadTemplates() {
-    templates.value = requireSuccess(await getTemplates())
+    templates.value = (await getTemplates()) || []
   }
 
   async function applyTemplate(templateId, currentSession = session) {
     if (!templateId) return
-    const template = requireSuccess(await getTemplateDetail(templateId))
+    const template = await getTemplateDetail(templateId)
     if (currentSession === session) currentTemplate.value = template
   }
 
@@ -194,6 +199,7 @@ export const useEditorStore = defineStore('editor', () => {
   }
 
   function enqueueSave(kind, revision, payload, id, currentSession) {
+    // TODO: 与服务端接入经确认的跨窗口比较基线；当前 revision 仅表示本页队列状态，保留自动保存及失败重试。
     const previous = queued[kind]
     if (previous?.session === currentSession && sameRevision(kind, previous.revision, revision))
       return previous.promise
@@ -208,7 +214,7 @@ export const useEditorStore = defineStore('editor', () => {
           const results = await Promise.allSettled(
             payload.map((item) =>
               deleting.has(item.id) || !content.value.some((row) => row.id === item.id)
-                ? Promise.resolve({ code: 200 })
+                ? Promise.resolve()
                 : updateContent(id, item.id, item.moduleData),
             ),
           )
@@ -217,7 +223,6 @@ export const useEditorStore = defineStore('editor', () => {
             const contentId = payload[index].id
             try {
               if (result.status === 'rejected') throw result.reason
-              requireSuccess(result.value)
               // 成功的模块单独推进已保存版本：失败的模块下次只重发自己
               if (session === currentSession)
                 state.savedModuleRevisions[contentId] = revision[contentId]
@@ -227,7 +232,7 @@ export const useEditorStore = defineStore('editor', () => {
           })
           if (firstError) throw firstError
         } else {
-          requireSuccess(await updateResume(id, payload))
+          await updateResume(id, payload)
         }
         succeeded = true
         if (session === currentSession) {
@@ -293,7 +298,7 @@ export const useEditorStore = defineStore('editor', () => {
       .catch(() => {})
       .then(async () => {
         try {
-          requireSuccess(await reorderContent(id, ids))
+          await reorderContent(id, ids)
           if (session === currentSession) {
             savedOrderRevision.value = revision
             orderError.value = ''
@@ -316,7 +321,7 @@ export const useEditorStore = defineStore('editor', () => {
     try {
       if ((await orderQueue) === false || orderRevision.value !== savedOrderRevision.value)
         throw new Error('请先重试保存模块顺序')
-      const row = requireSuccess(await createContent(owner, title.trim(), type))
+      const row = await createContent(owner, title.trim(), type)
       if (session !== currentSession) return
       savedBodies.set(row.id, JSON.stringify(row.moduleData))
       state.moduleRevisions[row.id] = 0
@@ -335,7 +340,7 @@ export const useEditorStore = defineStore('editor', () => {
       owner = resumeId.value
     try {
       await Promise.all([saveQueue, orderQueue])
-      requireSuccess(await deleteContent(owner, id))
+      await deleteContent(owner, id)
       if (session !== currentSession) return
       const index = orderedContent.value.findIndex((row) => row.id === id)
       const removedTab = moduleTab(orderedContent.value[index])
@@ -387,27 +392,19 @@ export const useEditorStore = defineStore('editor', () => {
   function flushOnUnload() {
     if (!resumeId.value || !hydrated.value) return
     const id = resumeId.value
-    const baseURL = API_BASE_URL
-    const token = localStorage.getItem('token')
-    const headers = { 'Content-Type': 'application/json' }
-    if (token) headers.Authorization = `Bearer ${token}`
-    const send = (path, body) => {
-      fetch(baseURL + path, {
-        method: 'PUT',
-        headers,
-        keepalive: true,
-        body: JSON.stringify(body),
-      }).catch(() => {})
+    for (const row of dirtyRows()) {
+      flushResumeOnUnload(`/applicant/resumes/${id}/content/${row.id}`, {
+        moduleData: row.moduleData,
+      })
     }
-    for (const row of dirtyRows())
-      send(`/applicant/resumes/${id}/content/${row.id}`, { moduleData: row.moduleData })
-    if (orderRevision.value !== savedOrderRevision.value)
-      send(
+    if (orderRevision.value !== savedOrderRevision.value) {
+      flushResumeOnUnload(
         `/applicant/resumes/${id}/content/order`,
         orderedContent.value.map((row) => row.id),
       )
+    }
     if (metaDirty.value && !titleError.value) {
-      send(`/applicant/resumes/${id}`, { ...meta, title: meta.title.trim() })
+      flushResumeOnUnload(`/applicant/resumes/${id}`, { ...meta, title: meta.title.trim() })
     }
   }
 
@@ -418,14 +415,28 @@ export const useEditorStore = defineStore('editor', () => {
     return saveMeta()
   }
 
+  function updateModule(id, moduleData) {
+    if (!hydrated.value) return
+    const target = content.value.find((row) => row.id === id)
+    if (!target) return
+    target.moduleData = moduleData
+  }
+
   function setPresentation(patch) {
     if (!hydrated.value) return
-    modules.value[1].presentation = { ...modules.value[1].presentation, ...patch }
+    const basic = modules.value[MODULE_TYPE.BASIC]
+    if (!basic) return
+    basic.presentation = {
+      ...basic.presentation,
+      ...patch,
+    }
   }
 
   function resetTypography() {
     if (!hydrated.value) return
-    modules.value[1].presentation = {}
+    const basic = modules.value[MODULE_TYPE.BASIC]
+    if (!basic) return
+    basic.presentation = {}
   }
 
   return {
@@ -435,10 +446,11 @@ export const useEditorStore = defineStore('editor', () => {
     structuralBusy,
     addModule,
     removeModule,
+    updateModule,
     reorderModules,
     resetOrder,
     retryOrder,
-    resumeId,
+    resumeId, jobId,
     meta,
     modules,
     templates,
@@ -448,6 +460,7 @@ export const useEditorStore = defineStore('editor', () => {
     setPresentation,
     resetTypography,
     loading,
+    loadError,
     hydrated,
     dirty,
     saving,

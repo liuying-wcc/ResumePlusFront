@@ -1,6 +1,6 @@
 <template>
-  <AppBox class="rich-editor">
-    <AppBox class="rt-toolbar" role="toolbar" aria-label="文本格式">
+  <div class="rich-editor">
+    <div class="rt-toolbar" role="toolbar" aria-label="文本格式">
       <el-button
         v-for="tool in tools"
         :key="tool.command"
@@ -13,12 +13,12 @@
         @click="exec(tool.command)"
       >
         <el-text class="component-text" v-if="tool.text">{{ tool.text }}</el-text>
-        <AppGraphic v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <AppGraphic as="path" :d="tool.path" />
-        </AppGraphic>
+        <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path  :d="tool.path" ></path>
+        </svg>
       </el-button>
-    </AppBox>
-    <AppBox
+    </div>
+    <div
       ref="editable"
       class="rt-editable rich-content"
       contenteditable="true"
@@ -32,8 +32,8 @@
       @mouseup="rememberSelection"
       @paste.prevent="onPaste"
       @drop.prevent
-    ></AppBox>
-  </AppBox>
+    ></div>
+  </div>
 </template>
 
 <script setup>
@@ -142,9 +142,13 @@ watch(() => props.modelValue, (value) => {
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--color-surface);
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
 }
 .rich-editor:focus-within {
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary), transparent 84%);
 }
 .rt-toolbar {
   display: flex;
@@ -165,7 +169,7 @@ watch(() => props.modelValue, (value) => {
   border-radius: 4px;
   background: transparent;
   color: var(--color-text);
-  font-size: 18px;
+  font-size: var(--font-size-card);
   line-height: 1;
   cursor: pointer;
 }
@@ -192,8 +196,8 @@ watch(() => props.modelValue, (value) => {
   min-height: 180px;
   max-height: 460px;
   overflow-y: auto;
-  padding: 12px;
-  font-size: 14px;
+  padding: var(--space-md);
+  font-size: var(--font-size-caption);
   line-height: 1.7;
   color: var(--color-text);
   outline: none;

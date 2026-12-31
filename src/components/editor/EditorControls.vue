@@ -1,146 +1,200 @@
 <template>
-  <AppBox as="fieldset" class="editor-controls" :disabled="!store.hydrated" aria-label="简历模块与排版">
+  <fieldset class="editor-controls" :disabled="!store.hydrated" aria-label="简历排版与模块设置">
     <el-popover
-      v-model:visible="managerOpen"
+      v-model:visible="panelOpen"
       trigger="click"
-      placement="bottom-start"
-      :width="340"
+      placement="bottom-end"
+      :width="380"
       :popper-style="{ maxWidth: 'calc(100vw - 24px)' }"
     >
       <template #reference>
         <el-button
-          class="component-action module-trigger"
+          class="component-action layout-trigger"
           native-type="button"
-          :aria-expanded="managerOpen"
+          :aria-expanded="panelOpen"
           aria-haspopup="dialog"
         >
           <el-icon aria-hidden="true"><Operation /></el-icon>
-          模块管理
+          排版设置
           <el-icon aria-hidden="true"><ArrowDown /></el-icon>
         </el-button>
       </template>
-      <AppBox
-        class="module-manager"
-        role="dialog"
-        aria-label="模块管理"
-        @keydown.esc="managerOpen = false"
-      >
-        <AppBox class="manager-heading"><el-text class="component-text" tag="strong">模块顺序</el-text><el-text class="component-text">即时应用 · 自动保存</el-text></AppBox>
-        <el-text tag="p" class="component-text manager-hint">拖动模块，或使用上下按钮调整顺序。</el-text>
-        <AppBox class="personal-info">
-          <el-icon aria-hidden="true"><User /></el-icon><el-text class="component-text">个人信息</el-text
-          ><el-text class="component-text" tag="small">固定于页首或侧栏</el-text>
-        </AppBox>
-        <AppList as="ol" class="module-order" aria-label="简历内容模块排序">
-          <AppListItem
-            v-for="(module, index) in orderedModules"
-            :key="module.id"
-            draggable="true"
-            :class="{
-              dragging: draggedType === module.id,
-              'drop-target': dropTarget === module.id && draggedType !== module.id,
-            }"
-            @dragstart="startDrag($event, module.id)"
-            @dragover.prevent="dropTarget = module.id"
-            @drop.prevent="drop(module.id)"
-            @dragend="endDrag"
-          >
-            <el-icon class="drag-handle" aria-hidden="true"><Rank /></el-icon>
-            <el-text class="component-text module-name"
-              >{{ module.title }}<el-text class="component-text" tag="small" v-if="!module.filled">未填写</el-text></el-text
-            >
-            <AppBox class="module-actions">
-              <el-button class="component-action"
-                native-type="button"
-                :disabled="index === 0"
-                :aria-label="`上移${module.title}`"
-                :title="`上移${module.title}`"
-                @click="move(module.id, -1)"
-              >
-                <el-icon aria-hidden="true"><Top /></el-icon>
-              </el-button>
-              <el-button class="component-action"
-                native-type="button"
-                :disabled="index === orderedModules.length - 1"
-                :aria-label="`下移${module.title}`"
-                :title="`下移${module.title}`"
-                @click="move(module.id, 1)"
-              >
-                <el-icon aria-hidden="true"><Bottom /></el-icon>
-              </el-button>
-              <el-button class="component-action"
-                native-type="button"
-                :aria-label="`编辑${module.title}`"
-                :title="`编辑${module.title}`"
-                @click="edit(module.tab)"
-              >
-                <el-icon aria-hidden="true"><EditPen /></el-icon>
-              </el-button>
-            </AppBox>
-          </AppListItem>
-        </AppList>
-        <el-text class="component-text" tag="p" v-if="store.saveError" role="alert">
-          {{ store.saveError }}
-          <el-button class="component-action" native-type="button" @click="store.flushPendingSaves()">重试保存</el-button>
-        </el-text>
-        <el-text tag="p" class="component-text manager-footnote">
-          除个人信息外，所有模块均展示在主内容区；未填写的模块不显示在简历中。
-        </el-text>
-        <el-button class="component-action reset-order" native-type="button" @click="resetOrder">恢复模板顺序</el-button>
-        <el-text class="component-text sr-only" role="status" aria-live="polite" aria-atomic="true">{{
-          announcement
-        }}</el-text>
-      </AppBox>
-    </el-popover>
 
-    <el-text class="component-text controls-divider" aria-hidden="true" />
-    <AppLabel class="layout-control"
-      ><el-text class="component-text">字号</el-text
-      ><el-select class="layout-select" :disabled="!store.hydrated"
-        :model-value="fontSize"
-        aria-label="正文字号"
-        @update:model-value="store.setPresentation({ fontSize: `${$event}pt` })"
+      <div
+        class="layout-popover"
+        role="dialog"
+        aria-label="排版设置"
+        @keydown.esc="panelOpen = false"
       >
-        <el-option v-for="size in fontSizes" :key="size" :value="size" :label="`${size} pt`" />
-      </el-select></AppLabel
-    >
-    <AppLabel class="layout-control"
-      ><el-text class="component-text">行距</el-text
-      ><el-select class="layout-select" :disabled="!store.hydrated"
-        :model-value="config.font.lineHeight"
-        aria-label="正文行距"
-        @update:model-value="store.setPresentation({ lineHeight: Number($event) })"
-      >
-        <el-option v-for="value in lineHeights" :key="value" :value="value" :label="`${value} 倍`" />
-      </el-select></AppLabel
-    >
-    <AppLabel class="layout-control"
-      ><el-text class="component-text">模块间距</el-text
-      ><el-select class="layout-select" :disabled="!store.hydrated"
-        :model-value="config.spacing.sectionGap"
-        aria-label="模块间距"
-        @update:model-value="store.setPresentation({ sectionGap: $event })"
-      >
-        <el-option v-for="gap in sectionGaps" :key="gap" :value="gap" :label="gap" />
-      </el-select></AppLabel
-    >
-    <AppLabel class="layout-control"
-      ><el-text class="component-text">页边距</el-text
-      ><el-select class="layout-select" :disabled="!store.hydrated" :model-value="uniformMargin" aria-label="页边距" @update:model-value="setMargins($event)">
-        <el-option v-if="uniformMargin === ''" value="" label="自定义" disabled />
-        <el-option v-for="margin in margins" :key="margin" :value="margin" :label="`${margin} mm`" />
-      </el-select></AppLabel
-    >
-    <el-button
-      class="component-action reset-typography"
-      native-type="button"
-      title="恢复当前模板的字号、行距、间距和页边距"
-      aria-label="恢复模板排版"
-      @click="store.resetTypography()"
-    >
-      <el-icon aria-hidden="true"><RefreshLeft /></el-icon>
-    </el-button>
-  </AppBox>
+        <section class="popover-section">
+          <div class="section-heading">
+            <strong>版式排版</strong>
+            <el-button
+              text
+              size="small"
+              type="primary"
+              native-type="button"
+              @click="store.resetTypography()"
+            >
+              <el-icon aria-hidden="true"><RefreshLeft /></el-icon>
+              恢复模板默认
+            </el-button>
+          </div>
+
+          <div class="typography-grid">
+            <label class="layout-control">
+              <span class="control-label">正文字号</span>
+              <el-select
+                size="small"
+                :teleported="false"
+                :disabled="!store.hydrated"
+                :model-value="fontSize"
+                aria-label="正文字号"
+                @update:model-value="store.setPresentation({ fontSize: `${$event}pt` })"
+              >
+                <el-option v-for="size in fontSizes" :key="size" :value="size" :label="`${size} pt`" />
+              </el-select>
+            </label>
+
+            <label class="layout-control">
+              <span class="control-label">正文行距</span>
+              <el-select
+                size="small"
+                :teleported="false"
+                :disabled="!store.hydrated"
+                :model-value="config.font.lineHeight"
+                aria-label="正文行距"
+                @update:model-value="store.setPresentation({ lineHeight: Number($event) })"
+              >
+                <el-option v-for="value in lineHeights" :key="value" :value="value" :label="`${value} 倍`" />
+              </el-select>
+            </label>
+
+            <label class="layout-control">
+              <span class="control-label">模块间距</span>
+              <el-select
+                size="small"
+                :teleported="false"
+                :disabled="!store.hydrated"
+                :model-value="config.spacing.sectionGap"
+                aria-label="模块间距"
+                @update:model-value="store.setPresentation({ sectionGap: $event })"
+              >
+                <el-option v-for="gap in sectionGaps" :key="gap" :value="gap" :label="gap" />
+              </el-select>
+            </label>
+
+            <label class="layout-control">
+              <span class="control-label">页边距</span>
+              <el-select
+                size="small"
+                :teleported="false"
+                :disabled="!store.hydrated"
+                :model-value="uniformMargin"
+                aria-label="页边距"
+                @update:model-value="setMargins($event)"
+              >
+                <el-option v-if="uniformMargin === ''" value="" label="自定义" disabled />
+                <el-option v-for="margin in margins" :key="margin" :value="margin" :label="`${margin} mm`" />
+              </el-select>
+            </label>
+          </div>
+        </section>
+
+        <div class="popover-divider" />
+
+        <section class="popover-section">
+          <div class="section-heading">
+            <div class="heading-left">
+              <strong>模块顺序</strong>
+              <span v-if="canDrag" class="list-drag-hint">可拖动排序</span>
+            </div>
+            <el-button
+              text
+              size="small"
+              native-type="button"
+              :disabled="store.structuralBusy"
+              @click="resetOrder"
+            >
+              恢复模板顺序
+            </el-button>
+          </div>
+          <p class="manager-hint">按住模块行上下拖动或点击上下按钮调整顺序；未填写的模块不会显示。</p>
+
+          <div class="personal-info">
+            <el-icon aria-hidden="true"><User /></el-icon>
+            <span>个人信息</span>
+            <small>固定于页首或侧栏</small>
+          </div>
+
+          <TransitionGroup name="list-motion" tag="ol" class="module-order" aria-label="简历内容模块排序">
+            <li
+              v-for="(module, index) in orderedModules"
+              :key="module.id"
+              :data-drag-key="String(module.id)"
+              class="module-order-item draggable-row"
+              :class="drag.rowClasses(module.id, canDrag)"
+              :style="canDrag ? drag.rowStyle(module.id) : undefined"
+              @pointerdown="onModulePointerDown($event, module.id)"
+            >
+              <span v-if="canDrag" class="drag-grip" data-drag-handle aria-hidden="true">
+                <DragGripIcon />
+              </span>
+              <span class="module-name">
+                {{ module.title }}
+                <small v-if="!module.filled">未填写</small>
+              </span>
+              <div class="module-actions" data-drag-ignore>
+                <el-button
+                  class="icon-mini-btn"
+                  size="small"
+                  text
+                  native-type="button"
+                  :disabled="index === 0 || store.structuralBusy"
+                  :aria-label="`上移${module.title}`"
+                  :title="`上移${module.title}`"
+                  @click="move(module.id, -1)"
+                >
+                  <el-icon aria-hidden="true"><Top /></el-icon>
+                </el-button>
+                <el-button
+                  class="icon-mini-btn"
+                  size="small"
+                  text
+                  native-type="button"
+                  :disabled="index === orderedModules.length - 1 || store.structuralBusy"
+                  :aria-label="`下移${module.title}`"
+                  :title="`下移${module.title}`"
+                  @click="move(module.id, 1)"
+                >
+                  <el-icon aria-hidden="true"><Bottom /></el-icon>
+                </el-button>
+                <el-button
+                  class="icon-mini-btn"
+                  size="small"
+                  text
+                  native-type="button"
+                  :aria-label="`编辑${module.title}`"
+                  :title="`编辑${module.title}`"
+                  @click="edit(module.tab)"
+                >
+                  <el-icon aria-hidden="true"><EditPen /></el-icon>
+                </el-button>
+              </div>
+            </li>
+          </TransitionGroup>
+
+          <p v-if="store.saveError" class="save-error-row" role="alert">
+            {{ store.saveError }}
+            <el-button text size="small" type="danger" native-type="button" @click="store.flushPendingSaves()">
+              重试保存
+            </el-button>
+          </p>
+          <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</span>
+        </section>
+      </div>
+    </el-popover>
+  </fieldset>
 </template>
 
 <script setup>
@@ -149,23 +203,25 @@ import {
   ArrowDown,
   Operation,
   User,
-  Rank,
   Top,
   Bottom,
   EditPen,
   RefreshLeft,
 } from '@element-plus/icons-vue'
 import { useEditorStore } from '@/stores/editor'
+import { useDragReorder } from '@/composables/useDragReorder'
 import { moduleTitle, moduleTab } from '@/templates/content'
 import { hasRichText } from '@/utils/sanitize'
 import { normalizeResumeData } from '@/templates/model'
+import { MODULE_TYPE } from '@/models/resume'
 import { MODULE_REGISTRY } from '@/templates/modules'
+import DragGripIcon from '@/components/common/DragGripIcon.vue'
 
 const store = useEditorStore()
-const managerOpen = ref(false)
-const draggedType = ref(null)
-const dropTarget = ref(null)
+const drag = useDragReorder()
+const panelOpen = ref(false)
 const announcement = ref('')
+
 const config = computed(() => store.documentConfig)
 const orderedModules = computed(() =>
   store.orderedContent.map((row) => ({
@@ -173,11 +229,13 @@ const orderedModules = computed(() =>
     title: moduleTitle(row),
     tab: moduleTab(row),
     filled:
-      row.moduleType === 6
+      row.moduleType === MODULE_TYPE.CUSTOM
         ? hasRichText(row.moduleData.content)
         : Boolean(MODULE_REGISTRY[row.moduleType]?.visible(normalizeResumeData(store.previewData))),
   })),
 )
+const canDrag = computed(() => orderedModules.value.length > 1 && !store.structuralBusy)
+
 const fontSize = computed(() =>
   Number(
     (
@@ -212,44 +270,56 @@ function setMargins(value) {
     ),
   })
 }
+
+function applyLocalModuleOrder(nextItems) {
+  const byId = new Map(store.content.map((row) => [row.id, row]))
+  nextItems.forEach((mod, idx) => {
+    const row = byId.get(mod.id)
+    if (row) row.sortOrder = (idx + 1) * 10
+  })
+}
+
 function reorder(id, index) {
-  const order = store.orderedContent.map((row) => row.id),
-    previous = order.indexOf(id)
+  if (store.structuralBusy) return
+  const order = store.orderedContent.map((row) => row.id)
+  const previous = order.indexOf(id)
   if (previous < 0 || index < 0 || index >= order.length || previous === index) return
   order.splice(previous, 1)
   order.splice(index, 0, id)
   store.reorderModules(order)
   announcement.value = `已移至第 ${index + 1} 位`
 }
+
 function move(id, delta) {
   reorder(id, store.orderedContent.findIndex((row) => row.id === id) + delta)
 }
-function startDrag(event, type) {
-  if (event.target.closest('button')) {
-    event.preventDefault()
-    return
-  }
-  draggedType.value = type
-  event.dataTransfer.effectAllowed = 'move'
-  event.dataTransfer.setData('text/plain', String(type))
+
+function onModulePointerDown(event, moduleId) {
+  if (!canDrag.value) return
+  drag.onPointerDown(event, moduleId, {
+    enabled: canDrag.value,
+    getItems: () => orderedModules.value,
+    getKey: (item) => item.id,
+    onPreviewOrder: (nextItems) => {
+      applyLocalModuleOrder(nextItems)
+    },
+    onCommit: (finalItems) => {
+      store.reorderModules(finalItems.map((item) => item.id))
+      announcement.value = '模块顺序已更新'
+    },
+    onCancel: (initialItems) => {
+      applyLocalModuleOrder(initialItems)
+    },
+  })
 }
-function endDrag() {
-  draggedType.value = null
-  dropTarget.value = null
-}
-function drop(type) {
-  if (draggedType.value != null)
-    reorder(
-      draggedType.value,
-      store.orderedContent.findIndex((row) => row.id === type),
-    )
-  endDrag()
-}
+
 function edit(tab) {
   store.activeModule = tab
-  managerOpen.value = false
+  panelOpen.value = false
 }
+
 function resetOrder() {
+  if (store.structuralBusy) return
   store.resetOrder()
   announcement.value = '已恢复当前模板的模块顺序'
 }
@@ -257,206 +327,147 @@ function resetOrder() {
 
 <style scoped>
 .editor-controls {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.module-trigger {
-  display: inline-flex;
+
+.layout-trigger {
+  gap: 6px;
+}
+
+.layout-popover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.popover-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.section-heading {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface, #fff);
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.heading-left {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+
+.section-heading strong {
+  font-size: var(--font-size-body);
+  font-weight: 600;
   color: var(--color-text);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
 }
-.module-trigger[aria-expanded='true'],
-.module-trigger:hover {
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
-  border-color: var(--color-primary);
+
+.typography-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm) var(--space-md);
 }
-.controls-divider {
-  height: 24px;
-  width: 1px;
-  background: var(--color-border);
-}
+
 .layout-control {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.control-label {
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
-  font-size: 12px;
-  white-space: nowrap;
 }
-.layout-control .layout-select { width:100px; font-variant-numeric:tabular-nums; }
-button:focus-visible,
-.layout-select:focus-within {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
+
+.popover-divider {
+  height: 1px;
+  background: var(--color-border);
 }
-.reset-typography {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 36px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  cursor: pointer;
+
+.manager-hint {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  line-height: 1.5;
 }
-.reset-typography:hover {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-fieldset:disabled {
-  opacity: 0.5;
-}
-.manager-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text);
-  font-size: 15px;
-}
-.manager-heading span {
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-.manager-hint,
-.manager-footnote {
-  margin: 8px 0 14px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  line-height: 1.7;
-}
+
 .personal-info {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 10px;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text);
-  font-size: 13px;
-}
-.personal-info small {
-  margin-left: auto;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-.module-order {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
-}
-.module-order li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 8px;
-  border: 1px solid var(--color-border);
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-sm);
   background: var(--color-surface-muted);
-  cursor: grab;
-}
-.module-order li.dragging {
-  opacity: 0.45;
-}
-.module-order li.drop-target {
-  border-color: var(--color-primary);
-  box-shadow: 0 -2px 0 var(--color-primary);
-}
-.drag-handle {
+  font-size: var(--font-size-description);
   color: var(--color-text-secondary);
-  flex-shrink: 0;
 }
-.module-name {
+
+.personal-info small {
+  margin-left: auto;
+  font-size: var(--font-size-micro);
+  color: var(--color-text-muted);
+}
+
+.module-order {
+  list-style: none;
+  margin: 0;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.module-order-item {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  flex: 1;
-  color: var(--color-text);
-  font-size: 13px;
-}
-.module-name small {
-  font-size: 11px;
-  color: var(--color-text-secondary);
-}
-.module-actions {
-  display: flex;
-  gap: 4px;
-}
-.module-actions button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 30px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-.module-actions button:hover:not(:disabled) {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-.module-actions button:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-.reset-order {
-  width: 100%;
-  min-height: 34px;
+  gap: var(--space-xs);
+  padding: 5px 8px 5px 4px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface, #fff);
-  color: var(--color-text-secondary);
-  cursor: pointer;
+  background: var(--color-surface);
 }
-.reset-order:hover {
-  color: var(--color-primary);
-  border-color: var(--color-primary);
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+
+.module-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-description);
+  color: var(--color-text);
   overflow: hidden;
-  clip-path: inset(50%);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 600px) {
-  .editor-controls {
-    gap: 8px;
-    width: 100%;
-  }
-  .controls-divider {
-    display: none;
-  }
-  .layout-control {
-    flex: 1 0 auto;
-    justify-content: space-between;
-  }
-  .layout-control .layout-select {
-    font-size: 16px;
-  }
+
+.module-name small {
+  margin-left: 6px;
+  font-size: var(--font-size-micro);
+  color: var(--color-text-muted);
+}
+
+.module-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.icon-mini-btn {
+  padding: 4px;
+  height: 28px;
+  min-width: 28px;
+}
+
+.save-error-row {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-danger);
 }
 </style>

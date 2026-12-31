@@ -31,7 +31,7 @@ const time = computed(() =>
 .thinking {
   margin: 6px 0;
   color: var(--color-text-secondary);
-  font-size: 13px;
+  font-size: var(--font-size-caption);
 }
 button {
   display: flex;

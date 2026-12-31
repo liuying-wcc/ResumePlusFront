@@ -20,7 +20,7 @@ const labels = {
 }
 </script>
 <style scoped>
-details { margin: 8px 0; padding: 9px 14px; background: var(--color-primary-soft); border-radius: 12px; font-size: 13px; overflow-wrap: anywhere; }
+details { margin: 8px 0; padding: 9px 14px; background: var(--color-primary-soft); border-radius: var(--radius-md); font-size: var(--font-size-caption); overflow-wrap: anywhere; }
 summary { color: var(--color-primary); cursor: pointer; }
 span { display: inline-block; margin: 6px 12px 0 0; }
 </style>

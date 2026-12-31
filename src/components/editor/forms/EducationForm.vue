@@ -1,151 +1,71 @@
 <template>
-  <AppBox class="module-form">
-    <AppBox v-for="(item, idx) in items" :key="idx" class="entry-card">
-      <AppBox class="entry-header">
-        <el-text v-if="item.school?.trim()" class="component-text entry-label">{{ item.school }}</el-text>
-        <el-button text type="danger" @click="removeItem(idx)">删除</el-button>
-      </AppBox>
-
-      <el-form label-position="top">
-        <el-form-item label="学校名称">
-          <el-input v-model="item.school" placeholder="学校名称" />
-        </el-form-item>
-        <AppBox class="education-details">
-          <el-form-item label="专业" class="major-field">
-            <el-input v-model="item.major" placeholder="专业名称" />
-          </el-form-item>
-          <el-form-item label="学历">
-            <el-select v-model="item.degree" placeholder="学历">
-              <el-option v-for="d in degreeOptions" :key="d.code" :label="d.label" :value="d.label" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="学习形式">
-            <el-select v-model="item.studyType" placeholder="学习形式">
-              <el-option v-for="d in studyOptions" :key="d.code" :label="d.label" :value="d.label" />
-            </el-select>
-          </el-form-item>
-        </AppBox>
-        <el-form-item label="在读时间">
-          <AppBox class="date-row">
-            <el-date-picker
-              v-model="item.startDate"
-              type="month"
-              value-format="YYYY-MM"
-              placeholder="入学时间"
-            />
-            <el-text class="component-text date-sep">至</el-text>
-            <el-date-picker
-              v-model="item.endDate"
-              type="month"
-              value-format="YYYY-MM"
-              placeholder="毕业时间"
-            />
-          </AppBox>
-        </el-form-item>
-      </el-form>
-    </AppBox>
-
-    <el-button class="add-entry" :icon="Plus" @click="addItem">添加教育经历</el-button>
-
-  </AppBox>
+  <EntryCardList
+    title="教育经历"
+    add-label="添加教育经历"
+    empty-item-title="未填写学校"
+    pick-category="education"
+    :items="items"
+    :summary-title="summaryTitle"
+    :summary-sub="summarySub"
+    @add="addItem"
+    @remove="removeItem"
+    @reorder="reorderItems"
+    @pick-material="emit('pick-material', $event)"
+  >
+    <template #default="{ item, index }">
+      <EducationFields
+        :item="item"
+        :degree-options="degreeOptions"
+        :study-type-options="studyTypeOptions"
+        @patch="patchItem(index, $event)"
+      />
+    </template>
+  </EntryCardList>
 </template>
 
 <script setup>
 import { computed, onMounted } from 'vue'
-import { Plus } from '@element-plus/icons-vue'
 import { useEditorStore } from '@/stores/editor'
-import { useDictStore } from '@/stores/dict'
+import { useEnumsStore } from '@/stores/enums'
+import { MODULE_TYPE, createEducationItem } from '@/models/resume'
+import { formatProfilePeriod } from '@/models/profileItem'
+import EducationFields from '@/components/resume-fields/EducationFields.vue'
+import EntryCardList from './EntryCardList.vue'
 
+const emit = defineEmits(['pick-material'])
 const store = useEditorStore()
-const dictStore = useDictStore()
-const items = computed(() => store.modules['3']?.items || [])
+const enumsStore = useEnumsStore()
 
-const studyOptions = computed(() => dictStore.dictOptions('study_type'))
-const degreeOptions = computed(() => dictStore.dictOptions('degree'))
+const items = computed(() => store.modules[MODULE_TYPE.EDUCATION]?.items || [])
+const degreeOptions = computed(() => enumsStore.optionsOf('degrees'))
+const studyTypeOptions = computed(() => enumsStore.optionsOf('study-types'))
 
-onMounted(() => dictStore.ensureLoaded())
+onMounted(() => {
+  void enumsStore.ensureMany(['degrees', 'study-types'])
+})
+
+const summaryTitle = (item) => [item.school, item.major].filter(Boolean).join(' · ')
+const summarySub = (item) =>
+  [item.degree, item.studyType, formatProfilePeriod(item)].filter(Boolean).join(' · ')
+
+function patchItem(idx, patch) {
+  const target = store.modules[MODULE_TYPE.EDUCATION]?.items?.[idx]
+  if (target) Object.assign(target, patch)
+}
 
 function addItem() {
-  store.modules['3'].items.push({
-    school: '',
-    major: '',
-    degree: '',
-    studyType: '',
-    startDate: '',
-    endDate: '',
-  })
+  const mod = store.modules[MODULE_TYPE.EDUCATION]
+  if (!mod) return
+  if (!Array.isArray(mod.items)) mod.items = []
+  mod.items.push(createEducationItem())
 }
 
 function removeItem(idx) {
-  store.modules['3'].items.splice(idx, 1)
+  store.modules[MODULE_TYPE.EDUCATION]?.items?.splice(idx, 1)
+}
+
+function reorderItems(nextItems) {
+  const mod = store.modules[MODULE_TYPE.EDUCATION]
+  if (mod) mod.items = nextItems
 }
 </script>
-
-<style scoped>
-.entry-card {
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin-bottom: 12px;
-  background: #fafbfc;
-}
-
-.entry-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.entry-label {
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.entry-header > .el-button {
-  margin-left: auto;
-}
-
-.education-details {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
-  gap: 0 12px;
-}
-.education-details :deep(.el-form-item) {
-  min-width: 0;
-}
-.education-details :deep(.el-select) {
-  width: 100%;
-}
-@container resume-form (max-width: 700px) {
-  .education-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .major-field {
-    grid-column: 1 / -1;
-  }
-}
-
-.date-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.date-row :deep(.el-date-editor) {
-  flex: 1;
-  width: 0;
-  min-width: 0;
-}
-
-.date-sep {
-  color: var(--color-text-muted);
-}
-
-.add-entry {
-  width: 100%;
-  border-style: dashed;
-}
-
-</style>

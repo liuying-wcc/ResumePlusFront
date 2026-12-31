@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.reference-labels { display:block; margin-bottom:4px; font-size:12px; opacity:.85; }
+.reference-labels { display:block; margin-bottom:4px; font-size:var(--font-size-micro); opacity:.85; }
 .question {
   align-self: flex-end;
   max-width: 90%;
@@ -134,21 +134,21 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
 }
 .byline .el-icon {
-  font-size: 18px;
+  font-size: var(--font-size-card);
 }
 .progress {
   color: var(--color-text-muted);
   font-weight: normal;
-  font-size: 12px;
+  font-size: var(--font-size-micro);
 }
 .error {
   margin-top: 8px;
   color: var(--color-warning);
-  font-size: 13px;
+  font-size: var(--font-size-caption);
 }
 footer {
   display: flex;
@@ -159,7 +159,7 @@ footer {
 .copy {
   width: 36px;
   height: 36px;
-  font-size: 16px;
+  font-size: var(--font-size-body);
   color: var(--color-text-muted);
 }
 .markdown {

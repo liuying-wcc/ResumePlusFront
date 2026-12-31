@@ -1,26 +1,17 @@
 <template>
-  <el-form label-position="top" class="skills-form">
-    <el-form-item label="专业技能">
-      <RichTextEditor v-model="content" placeholder="填写专业技能，可使用加粗、分段或列表组织内容" />
-    </el-form-item>
-  </el-form>
+  <RichItemListForm
+    :module-type="MODULE_TYPE.SKILL"
+    title="专业技能"
+    add-label="添加技能"
+    pick-category="skills"
+    placeholder="填写专业技能描述，可结合加粗突出技术关键词…"
+    @pick-material="emit('pick-material', $event)"
+  />
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useEditorStore } from '@/stores/editor'
-import RichTextEditor from '@/components/editor/RichTextEditor.vue'
-import { skillsToHtml } from '@/utils/skills'
+import { MODULE_TYPE } from '@/models/resume'
+import RichItemListForm from './RichItemListForm.vue'
 
-const store = useEditorStore()
-const content = computed({
-  get: () => skillsToHtml(store.modules[5]?.items),
-  set: value => {
-    if (store.modules[5]) store.modules[5].items = [{ content: value }]
-  },
-})
+const emit = defineEmits(['pick-material'])
 </script>
-
-<style scoped>
-.skills-form { padding-top: 4px; }
-</style>

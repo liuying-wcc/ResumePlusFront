@@ -197,7 +197,7 @@ button[aria-expanded='true'] {
   background: var(--color-surface);
   box-shadow: var(--shadow-raised);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-variant-numeric: tabular-nums;
   line-height: 1.75;
   overflow-wrap: anywhere;
@@ -207,7 +207,7 @@ header {
   flex-wrap: wrap;
   align-items: center;
   gap: 5px;
-  font-size: 14px;
+  font-size: var(--font-size-caption);
 }
 b {
   color: var(--color-primary);

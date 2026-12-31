@@ -73,19 +73,19 @@ const contextHint = computed(() => {
   flex-wrap: wrap;
 }
 .usage {
-  gap: 6px 14px;
+  gap: var(--space-xs) var(--space-md);
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   font-variant-numeric: tabular-nums;
 }
 .usage-item {
-  gap: 5px;
+  gap: var(--space-xs);
   background: none;
   border: 0;
   font: inherit;
   color: inherit;
   padding: 0;
-  min-height: 36px;
+  min-height: var(--control-height-sm);
   cursor: help;
 }
 svg {
