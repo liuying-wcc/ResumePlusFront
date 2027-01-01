@@ -180,30 +180,12 @@
             </div>
 
             <div class="form-col">
-              <el-form-item prop="description" class="jd-form-item">
-                <template #label>
-                  <div class="jd-label-bar">
-                    <span>职位说明（JD）</span>
-                    <div class="jd-label-actions">
-                      <el-button
-                        size="small"
-                        class="jd-ai-btn"
-                        @click="handleAiExtractPlaceholder"
-                      >
-                        AI 提取
-                      </el-button>
-                      <el-button link size="small" @click="jdExpanded = !jdExpanded">
-                        {{ jdExpanded ? '收起' : '展开' }}
-                      </el-button>
-                    </div>
-                  </div>
-                </template>
+              <el-form-item label="职位说明（JD）" prop="description">
                 <el-input
                   v-model="form.description"
                   type="textarea"
-                  :rows="7"
-                  class="jd-textarea"
-                  :class="{ 'is-expanded': jdExpanded }"
+                  :autosize="{ minRows: 8, maxRows: 12 }"
+                  resize="none"
                   placeholder="手写或粘贴完整职位说明，便于后续对照编写简历"
                   :disabled="formSubmit.submitting.value"
                 />
@@ -213,7 +195,8 @@
                 <el-input
                   v-model="form.notes"
                   type="textarea"
-                  :rows="4"
+                  :autosize="{ minRows: 4, maxRows: 6 }"
+                  resize="none"
                   placeholder="记录面试重点、内推人或团队信息（不会带入简历正文或 PDF）"
                   :disabled="formSubmit.submitting.value"
                 />
@@ -267,7 +250,6 @@ import { previewJobImport, saveJob } from '@/api/jobs'
 import { useFormEditMachine } from '@/composables/useFormEditMachine'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { JOB_SOURCE_PLATFORMS, detectPlatformFromUrl } from '@/utils/jobSource'
-import { showFeatureUnavailable } from '@/utils/feedback'
 import FeedbackBanner from '@/components/common/FeedbackBanner.vue'
 
 const props = defineProps({
@@ -281,7 +263,6 @@ const formRef = ref(null)
 const formSubmit = useFormSubmit()
 const matchStep = ref(false)
 const matches = ref([])
-const jdExpanded = ref(false)
 
 let idempotencyKey = ''
 let lastFingerprint = ''
@@ -333,16 +314,10 @@ const canSubmitForm = computed(() => {
   return Boolean(form.title.trim() && form.company.trim())
 })
 
-function handleAiExtractPlaceholder() {
-  // TODO(Batch 6): 接入岗位 JD AI 提取能力，由用户主动触发且不自动保存。
-  showFeatureUnavailable()
-}
-
 function resetForm() {
   formSubmit.reset()
   matchStep.value = false
   matches.value = []
-  jdExpanded.value = false
   idempotencyKey = ''
   lastFingerprint = ''
 
@@ -508,42 +483,6 @@ function inspectMatch(item) {
   gap: var(--space-md);
 }
 
-.jd-label-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  width: 100%;
-}
-
-.jd-form-item :deep(.el-form-item__label) {
-  width: 100%;
-  padding-right: 0;
-}
-
-.jd-label-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.jd-ai-btn {
-  height: 26px;
-  padding: 0 10px;
-  font-size: var(--font-size-caption);
-}
-
-.jd-textarea :deep(.el-textarea__inner) {
-  height: 184px;
-  min-height: 184px;
-  resize: none;
-  transition: height 220ms ease-out;
-}
-
-.jd-textarea.is-expanded :deep(.el-textarea__inner) {
-  height: 312px;
-}
-
 .match-col-title {
   font-size: var(--font-size-card);
   font-weight: 600;
@@ -680,7 +619,7 @@ function inspectMatch(item) {
   margin-left: 0;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .form-columns,
   .match-columns {
     grid-template-columns: 1fr;
