@@ -178,7 +178,7 @@
                     :model-value="findEntry(item.id)?.subSelection?.includeDescription !== false"
                     @change="(val) => setIncludeDescription(findEntry(item.id), Boolean(val))"
                   >
-                    <span class="sub-desc-label">带入项目描述：{{ truncateText(item.data.description, 42) }}</span>
+                    <span class="sub-desc-label">带入项目描述：{{ truncateText(stripHtml(item.data.description), 42) }}</span>
                   </el-checkbox>
                 </div>
 

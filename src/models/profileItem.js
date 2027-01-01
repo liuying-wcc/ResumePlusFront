@@ -220,7 +220,7 @@ export function getProfileItemPreview(item) {
     return firstBullet || (d.techStack?.length ? d.techStack.join(' / ') : '工作/实习经历')
   }
   if (item?.category === 'project') {
-    return d.description || (d.highlights?.[0]?.content ? stripHtml(d.highlights[0].content) : '')
+    return stripHtml(d.description) || (d.highlights?.[0]?.content ? stripHtml(d.highlights[0].content) : '')
   }
   if (item?.category === 'opensource') {
     return stripHtml(d.description)
