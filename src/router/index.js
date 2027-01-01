@@ -22,6 +22,8 @@ const router = createRouter({
           children: [
             { path: 'profile', component: () => import('../views/common/ProfileView.vue') },
             { path: 'templates', component: () => import('../views/settings/TemplateManageView.vue') },
+            { path: 'models', component: () => import('../views/settings/AiModelSettingsView.vue') },
+            { path: 'usage', component: () => import('../views/settings/AiUsageView.vue') },
           ],
         },
       ],

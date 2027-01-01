@@ -31,6 +31,44 @@ export function seconds(ms) {
     : (Math.max(0, ms) / 1000).toLocaleString('zh-CN', { maximumFractionDigits: 3 }) + ' 秒'
 }
 
+const CURRENCY_SYMBOLS = Object.freeze({
+  CNY: '¥',
+  USD: 'US$',
+  EUR: '€',
+  GBP: '£',
+  JPY: 'JP¥',
+})
+
+const COST_SOURCE_LABELS = Object.freeze({
+  ACTUAL: '实际',
+  ESTIMATED: '估算',
+  UNKNOWN: '未知',
+})
+
+const BILLING_STATUS_LABELS = Object.freeze({
+  ACTUAL: '实际',
+  ESTIMATED: '估算',
+  MIXED: '实际 / 估算',
+  PARTIAL_UNKNOWN: '部分未知',
+  UNKNOWN: '未知',
+})
+
+export function formatCurrencyAmount(currency, amount) {
+  const num = decimal(amount)
+  if (num === '—') return '—'
+  const code = String(currency || '').toUpperCase()
+  const symbol = CURRENCY_SYMBOLS[code]
+  return symbol ? `${symbol} ${num}` : `${num} ${code}`.trim()
+}
+
+export function costSourceLabel(source) {
+  return COST_SOURCE_LABELS[source] || '未知'
+}
+
+export function billingStatusLabel(status) {
+  return BILLING_STATUS_LABELS[status] || '未知'
+}
+
 export function messageUsage(message) {
   const usage = message.usage || {}
   const cost = message.cost || {}

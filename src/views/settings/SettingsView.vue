@@ -32,10 +32,11 @@ import { ArrowRight } from '@element-plus/icons-vue'
 import TwoColumnWorkspaceLayout from '@/components/workspace/TwoColumnWorkspaceLayout.vue'
 import { SETTINGS_TERMS } from '@/constants/terms'
 
-// 仅开放已具备能力的设置项；AI 模型配置与用量统计待后续后端接入后再开放入口。
 const navItems = [
   { path: '/settings/profile', label: SETTINGS_TERMS.profile },
   { path: '/settings/templates', label: SETTINGS_TERMS.templates },
+  { path: '/settings/models', label: SETTINGS_TERMS.aiModels },
+  { path: '/settings/usage', label: SETTINGS_TERMS.aiUsage },
 ]
 </script>
 

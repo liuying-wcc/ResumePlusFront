@@ -84,6 +84,8 @@ export const SETTINGS_TERMS = Object.freeze({
   title: '个人设置',
   profile: '账号资料',
   templates: '简历模板',
+  aiModels: 'AI 模型配置',
+  aiUsage: 'AI 用量与费用',
   changeAvatar: '更换头像',
   username: '用户名',
   changePassword: '修改密码',
