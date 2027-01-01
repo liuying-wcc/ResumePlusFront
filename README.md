@@ -1,6 +1,6 @@
 # ResumePlus 前端
 
-本机个人简历工作台前端（Vue / Vite / Element Plus / Pinia），支持简历编辑、A4 预览、PDF 导出与可选 AI 助手。
+本机个人简历工作台前端（Vue / Vite / Element Plus / Pinia），支持私人岗位管理、按岗位关联与复制简历、简历编辑、A4 预览、PDF 导出与可选 AI 助手。
 
 ## 快速启动
 
@@ -22,7 +22,7 @@ npm run preview   # 本地预览构建产物
 
 | 项目 | 说明 |
 | --- | --- |
-| API 配置 | [src/api/config.js](src/api/config.js) |
+| API 配置 | [src/api/request.js](src/api/request.js) |
 | 开发代理 | `/api` → `http://127.0.0.1:8080`（见 [vite.config.js](vite.config.js)） |
 | 生产 API | [.env.production](.env.production) 默认 `/api/v1`（`VITE_API_BASE_URL`） |
 | 静态资源 | `/uploads` 代理到后端 |
@@ -32,5 +32,6 @@ npm run preview   # 本地预览构建产物
 
 ## 文档导航
 
-- [页面与交互](docs/页面与交互.md)：页面、操作、前端结构与视觉规范。
+- [前端开发约定](CLAUDE.md)：前端样式设计、页面布局与交互反馈规范。
+- [页面与交互](docs/页面与交互.md)：路由索引、操作接口映射、AI 交互与模板分页速查。
 - [后端架构](../ResumePlus/docs/后端架构.md)：系统机制与技术问题清单。
