@@ -365,18 +365,18 @@ onMounted(() => {
 .segmented-control {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
+  padding: var(--space-2xs);
   background: var(--color-background);
   border: 1px solid var(--color-border);
   border-radius: var(--button-radius);
-  gap: 2px;
+  gap: var(--space-2xs);
 }
 
 .segmented-item {
-  height: calc(var(--control-height) - 8px);
+  height: var(--control-height-sm);
   padding: 0 var(--space-md);
   border: 0;
-  border-radius: calc(var(--button-radius) - 2px);
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
@@ -563,7 +563,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-2xs);
 }
 
 .row-cost-item {
@@ -621,7 +621,7 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1200px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -154,8 +154,8 @@ watch(() => props.modelValue, (value) => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 8px;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-background);
 }
@@ -164,9 +164,9 @@ watch(() => props.modelValue, (value) => {
   place-items: center;
   width: 30px;
   height: 30px;
-  padding: 5px;
+  padding: var(--space-xs);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--color-text);
   font-size: var(--font-size-card);

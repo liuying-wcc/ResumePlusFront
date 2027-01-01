@@ -76,8 +76,8 @@ function hide() {
   z-index: var(--z-dropdown);
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
   padding: var(--space-sm);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -88,11 +88,11 @@ function hide() {
 }
 
 .kw-chip {
-  padding: 3px 10px;
+  padding: var(--space-xs) var(--space-sm);
   font-size: var(--font-size-micro);
   color: var(--color-primary);
   background: var(--color-primary-soft);
-  border-radius: 12px;
+  border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
 }

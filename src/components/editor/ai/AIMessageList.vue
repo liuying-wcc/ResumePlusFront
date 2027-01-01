@@ -88,8 +88,8 @@ onBeforeUnmount(() => observer?.disconnect())
 .messages {
   display: flex;
   flex-direction: column;
-  padding: 18px var(--chat-pad);
-  gap: 20px;
+  padding: var(--space-lg) var(--chat-pad);
+  gap: var(--space-lg);
 }
 .usage-layer {
   position: absolute;

@@ -167,7 +167,7 @@ function place() {
 onBeforeUnmount(() => close())
 </script>
 <style scoped>
-summary { cursor: pointer; padding: 4px 0; }
+summary { cursor: pointer; padding: var(--space-xs) 0; }
 button {
   display: inline-grid;
   place-items: center;
@@ -191,7 +191,7 @@ button[aria-expanded='true'] {
   max-height: 100%;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 10px 16px 16px;
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -206,7 +206,7 @@ header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-xs);
   font-size: var(--font-size-caption);
 }
 b {
@@ -221,7 +221,7 @@ b {
 dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 6px;
+  gap: var(--space-2xs) var(--space-sm);
 }
 dd {
   text-align: right;

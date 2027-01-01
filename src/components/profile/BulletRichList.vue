@@ -352,7 +352,7 @@ function onBulletPointerDown(event, key) {
   min-width: 28px;
   height: 24px;
   padding: 0 var(--space-xs);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: var(--color-surface-muted);
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);

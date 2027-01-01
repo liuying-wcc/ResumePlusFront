@@ -50,7 +50,8 @@
       <el-input
         :model-value="item.description"
         type="textarea"
-        :rows="2"
+        :autosize="{ minRows: 2, maxRows: 6 }"
+        resize="none"
         placeholder="简述项目背景、核心目标与你的整体职责"
         @update:model-value="patch('description', $event)"
       />

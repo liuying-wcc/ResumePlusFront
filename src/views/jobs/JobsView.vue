@@ -949,11 +949,11 @@ onBeforeUnmount(() => {
 .archive-segmented {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
+  padding: var(--space-2xs);
   border-radius: var(--radius-sm);
   background: var(--color-surface-muted);
   border: 1px solid var(--color-border);
-  gap: 2px;
+  gap: var(--space-2xs);
 }
 
 .segmented-btn {
@@ -961,9 +961,9 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-xs);
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--space-sm);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
@@ -1004,7 +1004,7 @@ onBeforeUnmount(() => {
 }
 
 .status-tab {
-  padding: 4px 10px;
+  padding: var(--space-xs) var(--space-sm);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1177,7 +1177,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-primary-soft);
@@ -1207,8 +1207,8 @@ onBeforeUnmount(() => {
 .prepare-menu-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 2px 0;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs) 0;
 }
 
 .prepare-menu-item strong {
@@ -1289,7 +1289,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-xs);
   max-width: 100%;
-  padding: 4px 6px 4px 12px;
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);

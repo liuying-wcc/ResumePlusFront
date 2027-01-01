@@ -16,12 +16,12 @@
 ## 代码架构与工程约定
 
 - **职责分层**：`views/` 管页面编排与路由联动；`components/` 管可复用视图与领域表单（严格单向数据流，优先 Element Plus 与原生语义 HTML，禁空壳封装）；`composables/` 抽离跨页有状态逻辑（显式表单统一复用 `useFormEditMachine`，拖拽统一复用 `useDragReorder` + `DragGripIcon`，异步态统一复用 `useAsyncState`）；`api/` 经 `api/request.js` 具名导出；`stores/` 仅维护登录态与按需拉取的后端枚举缓存（`stores/enums.js`）；高频软件名词归口 `constants/terms.js`；纯函数归口 `utils/`。
-- **样式工程入口**：全局 Token 统一定义于 `src/assets/base.css`，组件库映射与公共类集中于 `src/assets/main.css`，组件样式默认 `scoped`；除 A4 模板/打印与品牌 Logo 外，工作台严禁硬编码 hex 色值与 px 字号。
+- **三层样式工程边界**：① **全局视觉资产与基础控件皮肤**集中于 `src/assets/base.css`（全部颜色、字体/字号/行高、7 档间距、4 档圆角、3 档控件高、阴影、层级）与 `src/assets/main.css`（Element Plus 含 `textarea` 在内的全基础控件皮肤、动效与拖拽公共类），各页只引用不自造、禁在单页重复 `:deep()` 改写基础控件；② **公共页面骨架与通用组件**（`layouts/`、`components/workspace/`、`components/common/`）消费全局变量保证跨骨架同源；③ **组件 `<style scoped>`** 仅管自身独有的局部布局与局部几何尺寸，颜色、字号、间距、圆角、多列 `minmax(0, 1fr)` 与三档断点（`1200 / 960 / 720px`）一律遵守全局标准。
 - **未开发边界**：未落地入口统一轻提示并标 TODO，不留半成品面板；功能落地后同步清净 TODO 与死代码。
 
 ## 交付门禁
 
 每次前端改动完工前须执行并**分项报告**：
-1. 工作台零硬编码 hex / px 字号、零死文件与死样式；
+1. 工作区样式合规 0 违规（零硬编码 `#hex` / `rgba()` / `font-size: px`、零绕开变量的 `padding`/`gap`/`border-radius`、零 `1200/960/720px` 之外的野生断点、零多列裸写 `1fr`、零死文件与死样式；A4 模板/打印与品牌 Logo 独立隔离）；
 2. `oxlint` / `eslint` / `vite build` 0 错 0 警告；
 3. 明确到「页面 → 操作 → 预期结果」的浏览器手动验收清单，并同步更新受影响文档。

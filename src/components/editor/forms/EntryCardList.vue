@@ -220,7 +220,7 @@ function onCardPointerDown(event, key) {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2xs);
 }
 .entry-title {
   font-size: var(--font-size-body);

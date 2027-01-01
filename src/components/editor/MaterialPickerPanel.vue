@@ -682,8 +682,8 @@ onBeforeUnmount(() => {
 }
 
 .pick-order-badge {
-  padding: 1px 6px;
-  border-radius: 6px;
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-xs);
   background: var(--color-surface);
   color: var(--color-primary);
   font-size: var(--font-size-micro);
@@ -692,9 +692,9 @@ onBeforeUnmount(() => {
 }
 
 .pick-action-toggle {
-  padding: 2px 8px;
+  padding: var(--space-2xs) var(--space-sm);
   border: 1px solid color-mix(in srgb, var(--color-primary), white 65%);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: var(--color-surface);
   color: var(--color-primary);
   font-size: var(--font-size-micro);
@@ -766,9 +766,9 @@ onBeforeUnmount(() => {
 }
 
 .sub-tech-chip {
-  padding: 3px 10px;
+  padding: var(--space-xs) var(--space-sm);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: var(--color-background);
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
@@ -817,7 +817,7 @@ onBeforeUnmount(() => {
 .diff-head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2xs);
 }
 
 .diff-title {
@@ -869,9 +869,9 @@ onBeforeUnmount(() => {
 }
 
 .diff-badge {
-  padding: 2px 8px;
+  padding: var(--space-2xs) var(--space-sm);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   font-size: var(--font-size-caption);
   font-weight: 600;
 }

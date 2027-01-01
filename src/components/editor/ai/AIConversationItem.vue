@@ -34,7 +34,7 @@ async function remove() {
 .row {
   display: flex;
   align-items: center;
-  padding: 10px 8px;
+  padding: var(--space-sm);
   border-radius: var(--radius-sm);
   border-bottom: 1px solid var(--color-border);
 }

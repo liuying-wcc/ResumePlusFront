@@ -441,7 +441,7 @@ onBeforeUnmount(() => {
   right: 0;
   bottom: 0;
   height: 3px;
-  border-radius: 2px 2px 0 0;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
   background: var(--color-primary);
 }
 
@@ -555,7 +555,7 @@ onBeforeUnmount(() => {
   color: var(--color-text-secondary);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .editor-page {
     height: auto;
     min-height: 100dvh;

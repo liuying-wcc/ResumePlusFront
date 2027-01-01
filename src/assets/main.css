@@ -137,13 +137,37 @@ body.el-popup-parent--hidden {
     0 0 0 3px color-mix(in srgb, var(--color-primary), transparent 84%);
 }
 
+.el-textarea__inner {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text);
+  resize: none;
+}
+
 .el-select__wrapper {
   min-height: var(--control-height);
 }
-.el-select--small .el-select__wrapper {
+.el-select--small .el-textarea__inner {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text);
+  resize: none;
+}
+
+.el-select__wrapper {
   min-height: var(--control-height-sm);
 }
-.el-select--large .el-select__wrapper {
+.el-select--large .el-textarea__inner {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text);
+  resize: none;
+}
+
+.el-select__wrapper {
   min-height: var(--control-height-lg);
 }
 .el-date-editor.el-input,
@@ -240,7 +264,7 @@ body.el-popup-parent--hidden {
   height: var(--control-height-lg);
 }
 .el-tag {
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
 }
 .eyebrow {
   display: flex;
@@ -295,7 +319,7 @@ body.el-popup-parent--hidden {
 /* 全站统一滚动条样式：无上下箭头，Paper & Pine 低对比度细圆角滑块 */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(24, 61, 54, 0.18) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-primary-hover), transparent 82%) transparent;
 }
 ::-webkit-scrollbar {
   width: 6px;
@@ -305,11 +329,11 @@ body.el-popup-parent--hidden {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(24, 61, 54, 0.16);
+  background: color-mix(in srgb, var(--color-primary-hover), transparent 84%);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(24, 61, 54, 0.34);
+  background: color-mix(in srgb, var(--color-primary-hover), transparent 66%);
 }
 ::-webkit-scrollbar-button {
   display: none;

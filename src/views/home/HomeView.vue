@@ -340,7 +340,7 @@ onBeforeUnmount(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: clamp(16px, 2.2vh, 24px);
+  gap: clamp(var(--space-lg), 2.2vh, var(--space-xl));
 }
 
 .welcome-banner {
@@ -348,7 +348,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xl);
-  padding: clamp(20px, 3vh, 32px) clamp(24px, 3vw, 36px);
+  padding: clamp(var(--space-lg), 3vh, var(--space-2xl)) clamp(var(--space-xl), 3vw, var(--space-2xl));
   background: var(--color-primary-soft);
   border: 1px solid var(--color-border);
   border-radius: var(--card-radius);
@@ -415,8 +415,8 @@ onBeforeUnmount(() => {
 .sheet-front {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 12px;
+  gap: var(--space-sm);
+  padding: var(--space-md);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-card);
@@ -428,14 +428,14 @@ onBeforeUnmount(() => {
   height: 22px;
   border-radius: 50%;
   background: var(--color-primary-soft);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-2xs);
 }
 
 .sheet-line {
   display: block;
   height: 4px;
   width: 100%;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--color-primary), white 72%);
 }
 
@@ -468,7 +468,7 @@ onBeforeUnmount(() => {
 .view-all-link {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-2xs);
   font-size: var(--font-size-description);
   font-weight: 500;
   color: var(--color-primary);

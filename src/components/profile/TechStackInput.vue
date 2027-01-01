@@ -125,8 +125,8 @@ function move(index, delta) {
 .stack-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   background: var(--color-background);
@@ -136,7 +136,7 @@ function move(index, delta) {
 
 .chip-op {
   border: 0;
-  padding: 0 2px;
+  padding: 0 var(--space-2xs);
   background: transparent;
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);

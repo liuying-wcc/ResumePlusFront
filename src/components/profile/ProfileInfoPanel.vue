@@ -278,7 +278,7 @@ function handleSave() {
 }
 
 .preview-tag {
-  padding: 4px 10px;
+  padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   border: 1px solid var(--color-border);

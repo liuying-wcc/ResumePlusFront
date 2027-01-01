@@ -243,6 +243,7 @@
                   v-model="configJsonText"
                   type="textarea"
                   :rows="10"
+                  resize="none"
                   @input="markVisualCustomized"
                 />
                 <p v-if="jsonError" class="json-error" role="alert">{{ jsonError }}</p>
@@ -644,7 +645,7 @@ async function handleDelete(row) {
 .card-cover :deep(.el-image) {
   width: 100%;
   height: 100%;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
   box-shadow: var(--shadow-card);
 }
@@ -653,7 +654,7 @@ async function handleDelete(row) {
   position: absolute;
   inset: var(--space-sm);
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: var(--color-surface);
   pointer-events: none;
 }
@@ -668,7 +669,7 @@ async function handleDelete(row) {
 .card-info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2xs);
   min-width: 0;
 }
 
@@ -684,7 +685,7 @@ async function handleDelete(row) {
 
 .card-action-bar {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
   padding-top: var(--space-sm);
   border-top: 1px solid var(--color-border);
@@ -786,13 +787,13 @@ async function handleDelete(row) {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .template-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .template-grid,
   .template-workbench {
     grid-template-columns: 1fr;

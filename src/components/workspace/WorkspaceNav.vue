@@ -198,7 +198,7 @@ async function handleAccountCommand(command) {
   justify-self: center;
   display: flex;
   align-items: center;
-  gap: clamp(28px, 4vw, 60px);
+  gap: clamp(var(--space-xl), 4vw, calc(var(--space-2xl) + var(--space-xl)));
   height: 100%;
 }
 

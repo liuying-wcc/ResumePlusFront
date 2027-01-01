@@ -720,7 +720,7 @@ onBeforeUnmount(() => {
 .category-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .category-btn {
@@ -937,7 +937,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2xs);
   padding: 0;
   border: 0;
   background: transparent;
@@ -1004,7 +1004,7 @@ onBeforeUnmount(() => {
 .form-context-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-md);
   border-radius: var(--radius-sm);
   background: var(--color-primary-soft);
   color: var(--color-primary-hover);

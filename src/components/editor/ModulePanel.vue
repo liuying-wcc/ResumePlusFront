@@ -236,14 +236,14 @@ async function addModule() {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   overflow-y: auto;
 }
 
 .module-nav-item {
   width: 100%;
   height: 38px;
-  padding: 0 12px;
+  padding: 0 var(--space-md);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -311,7 +311,7 @@ async function addModule() {
   min-width: 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .module-nav {
     width: 112px;
     flex-basis: 112px;

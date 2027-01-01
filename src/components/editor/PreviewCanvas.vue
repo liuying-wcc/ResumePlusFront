@@ -290,7 +290,7 @@ function nameFor(id) {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: var(--space-sm);
-  padding: 10px var(--space-lg);
+  padding: var(--space-sm) var(--space-lg);
   background: color-mix(in srgb, var(--color-surface-muted), white 45%);
   border-bottom: 1px solid var(--color-border);
   font-size: var(--font-size-description);
@@ -314,8 +314,8 @@ function nameFor(id) {
 }
 
 .unwritten-badge {
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-xs);
   background: var(--color-surface);
   border: 1px solid color-mix(in srgb, var(--color-warning), white 55%);
   color: var(--color-warning);
@@ -332,14 +332,14 @@ function nameFor(id) {
 .preview-pager {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .pager-btn {
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--color-text-secondary);
   display: inline-flex;
@@ -395,7 +395,7 @@ function nameFor(id) {
   content: '';
   position: absolute;
   inset: -5px -7px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   pointer-events: none;
   opacity: 0;
   background-color: color-mix(in srgb, var(--resume-primary, var(--color-primary)), transparent 95%);
@@ -425,11 +425,11 @@ function nameFor(id) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 
 .review-heading {
-  padding: 8px var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   flex-wrap: wrap;
@@ -437,12 +437,12 @@ function nameFor(id) {
 }
 
 .suggestion header {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-xs);
   flex-wrap: wrap;
 }
 
 .suggestion {
-  padding: 10px 14px 12px;
+  padding: var(--space-sm) var(--space-md) var(--space-md);
   border-radius: var(--radius-sm);
   background: var(--color-success-soft);
   border: 1px solid var(--color-success-border);

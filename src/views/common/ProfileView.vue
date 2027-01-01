@@ -246,7 +246,7 @@ async function save() {
   justify-content: flex-end;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .password-split {
     grid-template-columns: 1fr;
     gap: var(--space-lg);

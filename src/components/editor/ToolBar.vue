@@ -303,8 +303,8 @@ async function handleExport() {
 .logo-nav-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -409,7 +409,7 @@ async function handleExport() {
 .save-status {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   flex-shrink: 0;
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-sm);
@@ -446,7 +446,7 @@ async function handleExport() {
   }
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 960px) {
   .toolbar {
     height: auto;
     padding-block: var(--space-sm);
@@ -464,7 +464,7 @@ async function handleExport() {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .toolbar-left {
     flex-wrap: wrap;
   }

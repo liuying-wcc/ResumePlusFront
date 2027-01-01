@@ -39,7 +39,7 @@ button {
   min-height: 36px;
   border: 0;
   border-radius: var(--radius-sm);
-  padding: 0 6px;
+  padding: 0 var(--space-sm);
   background: transparent;
   color: inherit;
   font: inherit;

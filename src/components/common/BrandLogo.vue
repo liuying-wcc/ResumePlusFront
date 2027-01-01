@@ -17,7 +17,7 @@
 .brand-logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
   color: var(--pine-900);
   font-size: 21px;
   font-weight: 700;

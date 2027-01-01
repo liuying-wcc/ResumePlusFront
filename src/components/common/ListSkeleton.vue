@@ -6,7 +6,7 @@
       <el-skeleton v-for="idx in rows" :key="idx" animated class="card-skeleton-item">
         <template #template>
           <div class="card-sk-body">
-            <el-skeleton-item variant="rect" style="width: 72px; height: 96px; border-radius: 8px" />
+            <el-skeleton-item variant="rect" style="width: 72px; height: 96px; border-radius: var(--radius-sm)" />
             <div class="card-sk-lines">
               <el-skeleton-item variant="text" style="width: 70%; height: 18px" />
               <el-skeleton-item variant="text" style="width: 48%; height: 14px" />
@@ -21,7 +21,7 @@
       <el-skeleton v-for="idx in rows" :key="idx" animated>
         <template #template>
           <div class="row-sk-item">
-            <el-skeleton-item variant="rect" style="width: 24px; height: 24px; border-radius: 6px" />
+            <el-skeleton-item variant="rect" style="width: 24px; height: 24px; border-radius: var(--radius-xs)" />
             <div class="row-sk-lines">
               <el-skeleton-item variant="text" :style="{ width: widths[(idx - 1) % widths.length], height: '15px' }" />
               <el-skeleton-item variant="text" style="width: 36%; height: 12px" />

@@ -336,7 +336,7 @@ function resetOrder() {
 }
 
 .layout-trigger {
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .layout-popover {
@@ -379,7 +379,7 @@ function resetOrder() {
 .layout-control {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 
 .control-label {
@@ -419,10 +419,10 @@ function resetOrder() {
 .module-order {
   list-style: none;
   margin: 0;
-  padding: 2px;
+  padding: var(--space-2xs);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
   max-height: 230px;
   overflow-y: auto;
 }
@@ -431,7 +431,7 @@ function resetOrder() {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  padding: 5px 8px 5px 4px;
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-xs);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
@@ -456,11 +456,11 @@ function resetOrder() {
 .module-actions {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-2xs);
 }
 
 .icon-mini-btn {
-  padding: 4px;
+  padding: var(--space-xs);
   height: 28px;
   min-width: 28px;
 }

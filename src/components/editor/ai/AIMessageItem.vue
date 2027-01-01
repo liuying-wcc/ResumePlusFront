@@ -118,8 +118,8 @@ onBeforeUnmount(() => {
 .question {
   align-self: flex-end;
   max-width: 90%;
-  border-radius: 16px 16px 4px 16px;
-  padding: 11px 15px;
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-xs) var(--radius-md);
+  padding: var(--space-md) var(--space-lg);
   background: var(--color-primary-soft);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
   color: var(--color-primary);
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-sm);
   font-size: var(--font-size-caption);
   font-weight: 600;
 }
@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
 }
 footer {
   display: flex;
-  gap: 2px;
+  gap: var(--space-2xs);
   align-items: center;
   margin-top: 6px;
 }
@@ -186,19 +186,19 @@ footer {
     monospace;
 }
 .markdown :deep(:not(pre) > code) {
-  padding: 2px 4px;
+  padding: var(--space-2xs) var(--space-xs);
   background: var(--color-surface-muted);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .markdown :deep(pre) {
   overflow: auto;
-  padding: 12px;
+  padding: var(--space-md);
   background: var(--color-background);
   border-radius: var(--radius-sm);
 }
 .markdown :deep(blockquote) {
   border-left: 3px solid var(--color-border-strong);
-  padding-left: 12px;
+  padding-left: var(--space-md);
   color: var(--color-text-secondary);
 }
 .markdown :deep(hr) {
@@ -213,7 +213,7 @@ footer {
 .markdown :deep(:is(td, th)) {
   border: 1px solid var(--color-border);
   min-width: 6em;
-  padding: 5px 9px;
+  padding: var(--space-xs) var(--space-sm);
 }
 .markdown :deep(th) {
   background: var(--color-background);

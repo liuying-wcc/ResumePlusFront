@@ -561,18 +561,18 @@ onMounted(() => {
 
 .mini-paper {
   flex: 1;
-  padding: 10px 8px;
+  padding: var(--space-sm);
   background: var(--color-surface);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .mini-head {
   display: block;
   height: 5px;
   width: 60%;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--color-primary);
 }
 
@@ -580,7 +580,7 @@ onMounted(() => {
   display: block;
   height: 3.5px;
   width: 100%;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--color-border);
 }
 
@@ -728,7 +728,7 @@ onMounted(() => {
   margin-left: 0;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1200px) {
   .resume-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

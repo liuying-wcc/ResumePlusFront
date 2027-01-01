@@ -1033,7 +1033,7 @@ onMounted(() => {
 .provider-item-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2xs);
   min-width: 0;
 }
 
@@ -1285,7 +1285,7 @@ onMounted(() => {
 .model-name-cell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2xs);
   min-width: 0;
 }
 
@@ -1441,7 +1441,7 @@ onMounted(() => {
   width: 100%;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1200px) {
   .models-body {
     grid-template-columns: 1fr;
   }

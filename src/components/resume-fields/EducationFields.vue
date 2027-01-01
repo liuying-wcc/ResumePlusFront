@@ -86,7 +86,8 @@
       <el-input
         :model-value="item.courses"
         type="textarea"
-        :rows="2"
+        :autosize="{ minRows: 2, maxRows: 5 }"
+        resize="none"
         placeholder="例如：数据结构、计算机网络、操作系统"
         @update:model-value="patch('courses', $event)"
       />
