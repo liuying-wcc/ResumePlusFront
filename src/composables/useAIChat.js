@@ -2,7 +2,16 @@ import { phaseFor, restorePhases, updateTool } from './aiPhases'
 import { appendDelta, recoverStream } from './useAIStreamRecovery'
 import { useAIConversation } from './useAIConversation'
 import { computed, onBeforeUnmount, onMounted, reactive, watch } from 'vue'
-import { getAIModels, sendAIMessage, stopAIMessage } from '@/api/ai'
+import { ElMessage } from 'element-plus'
+import {
+  applySuggestion,
+  getAIModels,
+  getResumeLock,
+  getSuggestions,
+  ignoreSuggestion,
+  sendAIMessage,
+  stopAIMessage,
+} from '@/api/ai'
 import { aiMessage } from '@/utils/aiError'
 
 function messageId() {
@@ -24,6 +33,7 @@ export function useAIChat(store, workspace) {
     models: [],
     modelFailed: false,
     model: '',
+    allowReadProfile: false,
     loading: false,
     setupError: '',
     draft: '',
@@ -40,6 +50,8 @@ export function useAIChat(store, workspace) {
     messages: [],
     preparing: false,
     resolving: false,
+    resolvingId: null,
+    suggestionsLoading: false,
     suggestions: [],
     references: [],
     removeReference(index) {
@@ -51,8 +63,10 @@ export function useAIChat(store, workspace) {
     notice: '',
     usage: null,
     initialized: computed(() => (store.hydrated || chat.resolving) && !!store.resumeId),
+    locked: computed(() => chat.busy || chat.remoteBusy || chat.resolving),
     connectionError: computed(() => chat.setupError || chat.historyError),
     disabledReason: computed(() => {
+      if (store.conflictError) return '简历存在跨窗口版本冲突，请先加载最新内容'
       if (chat.resolving) return '正在处理建议…'
       if (chat.preparing) return '正在保存简历…'
       if (!chat.initialized) return '等待简历加载完成'
@@ -63,7 +77,7 @@ export function useAIChat(store, workspace) {
       if (chat.remoteBusy) return '其他页面正在生成回答'
       if (chat.usage?.allowed === false) return '当前上下文已超过 65%，请新建会话'
       if (chat.loading) return '正在加载模型…'
-      if (!chat.model) return '请检查模型配置后重新连接。'
+      if (!chat.model) return '请先在个人设置中启用至少一个 AI 模型'
       return ''
     }),
     selectModel(code) {
@@ -94,17 +108,116 @@ export function useAIChat(store, workspace) {
       else if (getAiCode(error)) chat.notice = aiMessage(error)
     },
     refresh,
+    loadSuggestions,
+    quote,
+    resolveSuggestion,
+    checkRemoteLock,
     send,
     stop,
   })
 
   let current = null
-
   let generation = 0
+  let suggestionSeq = 0
   const sessionId = localStorage.getItem('authSessionId')
   const sameSession = () => localStorage.getItem('authSessionId') === sessionId
 
-  const history = useAIConversation(chat, store, () => current, sameSession, resume)
+  async function loadSuggestions(targetCid = chat.cid) {
+    const seq = ++suggestionSeq
+    if (!store.resumeId || !targetCid || chat.busy || !sameSession()) {
+      if (!targetCid || chat.busy) chat.suggestions = []
+      chat.suggestionsLoading = false
+      return
+    }
+    chat.suggestionsLoading = true
+    try {
+      const list = await getSuggestions(store.resumeId, targetCid)
+      if (seq !== suggestionSeq || !sameSession() || chat.cid !== targetCid || chat.busy) return
+      chat.suggestions = Array.isArray(list) ? list : []
+    } catch {
+      if (seq === suggestionSeq && chat.cid === targetCid) {
+        chat.suggestions = []
+      }
+    } finally {
+      if (seq === suggestionSeq) chat.suggestionsLoading = false
+    }
+  }
+
+  function quote(source, item, title) {
+    if (!item?.id || chat.locked) return
+    const id = String(item.id)
+    if (chat.references.some((ref) => ref.source === source && ref.id === id)) return
+    const prefix = source === 'RESUME' ? '简历正文' : 'AI 建议'
+    chat.references.push({
+      source,
+      id,
+      label: `${prefix} · ${title || '简历模块'}`,
+    })
+  }
+
+  async function resolveSuggestion(card, apply) {
+    if (!card?.id || !chat.cid || !store.resumeId || chat.locked || store.conflictError) return
+    if (apply && card.stale) return
+    const cid = chat.cid
+    const rid = store.resumeId
+    chat.resolving = true
+    chat.resolvingId = String(card.id)
+    try {
+      if (apply) {
+        const flushed = await store.flushPendingSaves()
+        if (!flushed) {
+          ElMessage.warning({ message: '请先完成当前保存后再采纳建议', grouping: true })
+          return
+        }
+        const vo = await applySuggestion(rid, cid, card.id)
+        store.applySuggestionResult(vo)
+        ElMessage.success({ message: '已采纳 AI 修改建议', grouping: true })
+      } else {
+        await ignoreSuggestion(rid, cid, card.id)
+        ElMessage.info({ message: '已忽略该修改建议', grouping: true })
+      }
+      chat.references = chat.references.filter(
+        (ref) => !(ref.source === 'SUGGESTION' && String(ref.id) === String(card.id)),
+      )
+      await loadSuggestions(cid)
+    } catch (error) {
+      const is409 =
+        error?.code === 409 || error?.status === 409 || error?.response?.status === 409
+      if (is409) {
+        ElMessage.warning({
+          message:
+            error?.message || '该模块在生成建议后已被手动修改，已拦截采纳以保护你的内容',
+          grouping: true,
+        })
+        await loadSuggestions(cid)
+      } else {
+        ElMessage.error({ message: aiMessage(error, '处理建议失败，请重试'), grouping: true })
+      }
+    } finally {
+      chat.resolving = false
+      chat.resolvingId = null
+    }
+  }
+
+  async function checkRemoteLock() {
+    if (!store.resumeId || chat.busy || !sameSession()) return
+    try {
+      const locked = await getResumeLock(store.resumeId)
+      if (!chat.busy && sameSession()) chat.remoteBusy = Boolean(locked)
+    } catch {
+      // 探测失败不阻塞本地编辑
+    }
+  }
+
+  const history = useAIConversation(
+    chat,
+    store,
+    () => current,
+    sameSession,
+    resume,
+    loadSuggestions,
+  )
+
   async function refresh() {
     if (chat.loading || chat.restoring || !chat.initialized || chat.busy || !sameSession()) return
     const owner = generation
@@ -159,7 +272,6 @@ export function useAIChat(store, workspace) {
         ]) {
           if (key in data) answer[key] = data[key]
         }
-        // 终态按整轮长度重建，包含刷新之前已落库、不再由 SSE 重放的部分。
         if (data.modelCalls?.length) answer.phases = restorePhases(answer)
       }
       if (type === 'done' || !['STREAM_INTERRUPTED', 'REFRESH_HISTORY'].includes(data.code))
@@ -172,12 +284,10 @@ export function useAIChat(store, workspace) {
       return
     }
     if (type === 'start') {
-      // 重复请求返回的是另一个连接的执行标识，不能据此停止原连接。
       if (data.status) return
       chat.waitStart = false
       turn.requestId = data.requestId
       turn.cid = chat.cid = chat.activeCid = data.conversationId
-      console.debug('[AI] start', data.requestId)
       void chat.list()
       if (chat.stopping) requestStop(turn)
     } else if (type === 'ready') {
@@ -225,7 +335,6 @@ export function useAIChat(store, workspace) {
       turn.receivedEnd = true
       if (chat.cid === turn.cid) chat.notice = ''
       answer.status = data.code === 'CANCELLED' ? 'cancelled' : 'failed'
-      console.warn('[AI]', turn.requestId, data.code)
       answer.error = aiMessage(data)
     }
   }
@@ -249,6 +358,7 @@ export function useAIChat(store, workspace) {
     chat.activeCid = turn.cid
     chat.remoteBusy = false
     chat.busy = true
+    chat.suggestions = []
     void follow(turn)
   }
 
@@ -279,7 +389,10 @@ export function useAIChat(store, workspace) {
         chat.stopping = false
         if (chat.cid === turn.cid) chat.notice = ''
         if (!turn.receivedEnd || turn.syncHistory) await history.load(chat.cid)
-        else if (chat.cid === turn.cid) void history.calculate()
+        else if (chat.cid === turn.cid) {
+          void history.calculate()
+          void loadSuggestions(chat.cid)
+        }
         void chat.list()
       }
     }
@@ -291,13 +404,14 @@ export function useAIChat(store, workspace) {
     if (!text || !model || chat.disabledReason || chat.busy || !sameSession()) return
     const draft = chat.draft
     const references = chat.references.slice()
+    const allowReadProfile = Boolean(chat.allowReadProfile)
     const owner = generation
     const cid = chat.cid
     const rid = store.resumeId
     chat.preparing = true
     try {
       if (!(await store.flushPendingSaves())) {
-        chat.notice = '简历未保存，请重试保存后再发送。'
+        chat.notice = store.conflictError || '简历未保存，请重试保存后再发送。'
         return
       }
     } catch {
@@ -346,6 +460,7 @@ export function useAIChat(store, workspace) {
       answer,
     )
     chat.busy = true
+    chat.suggestions = []
     chat.notice = ''
     chat.draft = ''
     chat.references = []
@@ -355,7 +470,8 @@ export function useAIChat(store, workspace) {
           resumeId: String(store.resumeId),
           conversationId: chat.cid,
           clientMessageId: id,
-          references: references.map(({ source, id }) => ({ source, id })),
+          references: references.map(({ source, id: refId }) => ({ source, id: refId })),
+          allowReadProfile,
           modelCode: turn.model,
           text,
         },
@@ -392,7 +508,6 @@ export function useAIChat(store, workspace) {
           !answer.text &&
           answer.status === 'failed'
         ) {
-          // 发送前被拒绝，恢复输入，不重复提交。
           if (!chat.draft || chat.setupError) {
             chat.draft = chat.draft ? draft + '\n' + chat.draft : draft
             chat.references = references
@@ -406,7 +521,10 @@ export function useAIChat(store, workspace) {
           } else if (chat.cid === turn.cid) {
             if (answer.status === 'failed' && turn.accepted && !turn.receivedEnd)
               void history.load(chat.cid)
-            else void history.calculate()
+            else {
+              void history.calculate()
+              void loadSuggestions(chat.cid)
+            }
           }
           void chat.list()
         }
@@ -419,7 +537,6 @@ export function useAIChat(store, workspace) {
       const result = await stopAIMessage(turn.requestId)
       if (current !== turn) return
       if (result?.status === 'CANCELLED') {
-        // Java 已确认停止。等原流送完剩余文字，异常时有界退出。
         turn.stopTimer = setTimeout(() => {
           if (current !== turn) return
           turn.confirmedStop = true
@@ -442,6 +559,7 @@ export function useAIChat(store, workspace) {
   function leave() {
     history.invalidate()
     generation++
+    suggestionSeq++
     chat.loading = false
     const turn = current
     current = null
@@ -459,8 +577,12 @@ export function useAIChat(store, workspace) {
   function reset() {
     leave()
     Object.assign(chat, {
+      allowReadProfile: false,
       references: [],
       suggestions: [],
+      suggestionsLoading: false,
+      resolving: false,
+      resolvingId: null,
       draft: '',
       cid: null,
       sessions: [],
@@ -495,7 +617,17 @@ export function useAIChat(store, workspace) {
   watch(
     () => workspace.value === 'assistant' && chat.initialized,
     (open) => {
-      if (open && !chat.busy) void refresh()
+      if (open && !chat.busy) {
+        if (!chat.restored) void refresh()
+        else void loadSuggestions(chat.cid)
+      }
+    },
+    { immediate: true },
+  )
+  watch(
+    () => store.hydrated && store.resumeId,
+    (ready) => {
+      if (ready && workspace.value !== 'assistant') void checkRemoteLock()
     },
     { immediate: true },
   )

@@ -74,19 +74,34 @@
           </el-dropdown-menu>
         </template>
       </el-dropdown>
-      <span v-if="loading" role="status">正在读取建议…</span>
-      <el-button
-        v-else-if="cards.length"
-        type="primary"
-        text
-        size="small"
-        :aria-expanded="expanded"
-        @click="expanded = !expanded"
-      >
-        {{ expanded ? '收起' : '查看' }}修改建议 · {{ cards.length }} 条
-      </el-button>
-      <span v-else-if="locked">处理中，暂时无法修改</span>
-      <span v-else>点击简历中的模块即可引用</span>
+
+      <div v-if="cards.length" class="mode-segmented" role="tablist" aria-label="预览模式切换">
+        <button
+          type="button"
+          role="tab"
+          class="segmented-btn"
+          :class="{ active: reviewMode === 'formal' }"
+          :aria-selected="reviewMode === 'formal'"
+          @click="reviewMode = 'formal'"
+        >
+          {{ AI_TERMS.formalMode }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="segmented-btn"
+          :class="{ active: reviewMode === 'suggestion' }"
+          :aria-selected="reviewMode === 'suggestion'"
+          @click="reviewMode = 'suggestion'"
+        >
+          {{ AI_TERMS.suggestionMode }}
+          <span class="segmented-count">{{ cards.length }}</span>
+        </button>
+      </div>
+      <span v-else-if="loading" role="status" class="review-hint">正在读取建议…</span>
+      <span v-else-if="locked" class="review-hint">处理中，暂不可引用</span>
+      <span v-else class="review-hint">点击简历中的模块即可引用</span>
+
       <div v-if="useFitPage" class="preview-pager" aria-label="预览翻页">
         <button
           type="button"
@@ -111,39 +126,48 @@
     </header>
 
     <section
-      v-if="assistant && bannerCards.length && expanded"
+      v-if="assistant && bannerCards.length && showSuggestions"
       class="banner-review"
-      aria-label="全局修改建议"
+      aria-label="顶部修改建议"
     >
       <div
-        v-for="{ card, title, stale } in bannerCards"
+        v-for="{ card, title, stale, original } in bannerCards"
         :key="card.id"
         class="suggestion"
-        :class="{ 'is-delete': card.operation === 'DELETE' }"
+        :class="{ 'is-delete': card.operation === 'DELETE', 'is-stale': stale }"
+        :data-suggestion-id="card.id"
       >
         <header>
           <strong>AI 修改建议 · {{ operation[card.operation] }}{{ title }}</strong>
+          <span v-if="stale" class="stale-pill">{{ AI_TERMS.suggestionStaleBadge }}</span>
           <el-button
             text
+            size="small"
             type="primary"
-            :disabled="locked || stale"
+            :disabled="locked"
             @click="emit('quote', 'SUGGESTION', card, title)"
           >
-            引用建议
+            引用
           </el-button>
         </header>
-        <p v-if="card.operation === 'REORDER'">
+        <p v-if="card.operation === 'REORDER'" class="suggestion-desc">
           {{ card.order.map(nameFor).join(' → ') }}
         </p>
-        <p v-else class="danger">原目标模块已删除，无法应用该修改建议。</p>
+        <p v-else-if="card.moduleType === 1" class="suggestion-desc">
+          {{ formatBasicSuggestion(card) }}
+        </p>
+        <p v-else-if="!original" class="danger">原目标模块已删除，无法应用该修改建议。</p>
         <footer>
-          <el-button :disabled="locked" @click="emit('resolve', card, false)">忽略</el-button>
+          <el-button size="small" :disabled="locked" @click="emit('resolve', card, false)">
+            忽略
+          </el-button>
           <el-button
+            size="small"
             :disabled="locked || stale"
             :type="card.operation === 'DELETE' ? 'danger' : 'primary'"
             @click="emit('resolve', card, true)"
           >
-            {{ stale ? '目标已删除' : card.operation === 'DELETE' ? '采纳删除' : '采纳' }}
+            {{ stale ? '已过期' : card.operation === 'DELETE' ? '采纳删除' : '采纳' }}
           </el-button>
         </footer>
       </div>
@@ -171,8 +195,9 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { ArrowDown, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
+import { AI_TERMS } from '@/constants/terms'
 import { useEditorStore } from '@/stores/editor'
 import { moduleTab, moduleTitle, reviewGroups } from '@/templates/content'
 import ResumePreview from '@/components/resume/ResumePreview.vue'
@@ -190,7 +215,7 @@ const emit = defineEmits(['quote', 'resolve', 'select-module'])
 const store = useEditorStore()
 const operation = { ADD: '新增', UPDATE: '修改', DELETE: '删除', REORDER: '调整' }
 const viewport = ref(null)
-const expanded = ref(true)
+const reviewMode = ref('suggestion')
 const currentPage = ref(1)
 const pageCount = ref(1)
 
@@ -200,23 +225,31 @@ const modules = computed(() =>
 const cards = computed(() =>
   reviewGroups(store.previewData.content, props.suggestions).filter((group) => group.card),
 )
+const showSuggestions = computed(
+  () => props.assistant && reviewMode.value === 'suggestion' && cards.value.length > 0,
+)
+// 顶部横幅仅展示不落于正文模块列表内的建议：REORDER、BASIC 抬头修改、或原模块已删除的孤立建议
 const bannerCards = computed(() =>
-  cards.value.filter(({ card, stale }) => stale || card.operation === 'REORDER'),
+  cards.value.filter(
+    ({ card, original }) =>
+      card.operation === 'REORDER' ||
+      card.moduleType === 1 ||
+      (!original && card.operation !== 'ADD'),
+  ),
 )
-const inlineSuggestions = computed(() =>
-  props.assistant && expanded.value ? props.suggestions : [],
-)
-// 展开内联 AI 建议时允许纵向滚动查看建议卡片，其余所有模式均按页翻页浏览
-const useFitPage = computed(() => !(props.assistant && expanded.value && props.suggestions.length > 0))
+const inlineSuggestions = computed(() => (showSuggestions.value ? props.suggestions : []))
+const useFitPage = computed(() => !showSuggestions.value)
 const canInteract = computed(
   () => !props.diffPreviewData && !props.locked && (props.assistant || props.editable),
 )
 
 watch(
   () => props.suggestions.length,
-  (count) => {
-    if (!count) expanded.value = true
+  (count, prev) => {
+    if (count > 0 && !prev) reviewMode.value = 'suggestion'
+    if (!count) reviewMode.value = 'formal'
   },
+  { immediate: true },
 )
 
 function handlePageCount(count) {
@@ -226,11 +259,35 @@ function handlePageCount(count) {
   }
 }
 
+function formatBasicSuggestion(card) {
+  const parts = []
+  if (card.moduleData?.headerHidden === true) parts.push('隐藏基本信息栏')
+  if (card.moduleData?.headerHidden === false) parts.push('显示基本信息栏')
+  const { position, city, salary, status } = card.moduleData?.intent || {}
+  const intent = [position, city, salary, status].filter(Boolean).join(' · ')
+  if (intent) parts.push(`求职意向：${intent}`)
+  return parts.join('；') || '更新基本信息'
+}
+
 function quoteModule(id) {
   if (!props.assistant || props.locked) return
   const row = modules.value.find((item) => String(item.id) === String(id))
   if (row) emit('quote', 'RESUME', row, moduleTitle(row))
 }
+
+async function locateCard(card) {
+  if (!card?.id) return
+  reviewMode.value = 'suggestion'
+  await nextTick()
+  const el = viewport.value?.querySelector(`[data-suggestion-id="${card.id}"]`)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  } else if (viewport.value) {
+    viewport.value.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+defineExpose({ locateCard })
 
 const blockSelector =
   '.resume-pages .resume-header, .resume-pages .resume-section:not(.resume-suggestion)'
@@ -246,10 +303,10 @@ function handleViewportClick(event) {
       const action = actionBtn.dataset.suggestionAction
       const id = actionBtn.dataset.suggestionId
       const group = cards.value.find((item) => String(item.card.id) === String(id))
-      if (!group || group.stale) return
+      if (!group) return
       if (action === 'quote') emit('quote', 'SUGGESTION', group.card, group.title)
       else if (action === 'ignore') emit('resolve', group.card, false)
-      else if (action === 'apply') emit('resolve', group.card, true)
+      else if (action === 'apply' && !group.stale) emit('resolve', group.card, true)
       return
     }
   }
@@ -267,7 +324,7 @@ function handleViewportClick(event) {
 }
 
 function nameFor(id) {
-  const row = store.content.find((r) => String(r.id) === id)
+  const row = store.content.find((r) => String(r.id) === String(id))
   return row ? moduleTitle(row) : '已删除模块'
 }
 </script>
@@ -287,11 +344,11 @@ function nameFor(id) {
 
 .preview-status-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-lg);
-  background: color-mix(in srgb, var(--color-surface-muted), white 45%);
+  background: color-mix(in srgb, var(--color-surface-muted), var(--color-surface) 45%);
   border-bottom: 1px solid var(--color-border);
   font-size: var(--font-size-description);
   flex-shrink: 0;
@@ -299,7 +356,7 @@ function nameFor(id) {
 
 .preview-status-bar.is-diff {
   background: var(--color-accent-soft);
-  border-bottom-color: color-mix(in srgb, var(--color-warning), white 65%);
+  border-bottom-color: color-mix(in srgb, var(--color-warning), var(--color-surface) 65%);
 }
 
 .preview-heading-title {
@@ -317,7 +374,7 @@ function nameFor(id) {
   padding: var(--space-2xs) var(--space-sm);
   border-radius: var(--radius-xs);
   background: var(--color-surface);
-  border: 1px solid color-mix(in srgb, var(--color-warning), white 55%);
+  border: 1px solid color-mix(in srgb, var(--color-warning), var(--color-surface) 55%);
   color: var(--color-warning);
   font-size: var(--font-size-micro);
   font-weight: 600;
@@ -327,6 +384,56 @@ function nameFor(id) {
   justify-self: end;
   font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
+}
+
+.mode-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  gap: var(--space-2xs);
+}
+
+.segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  height: 28px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+.segmented-btn.active {
+  background: var(--color-surface);
+  color: var(--color-primary-hover);
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+}
+
+.segmented-count {
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-hint {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
 }
 
 .preview-pager {
@@ -346,7 +453,9 @@ function nameFor(id) {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color var(--duration-fast), color var(--duration-fast);
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
 }
 
 .pager-btn:hover:not(:disabled) {
@@ -455,33 +564,45 @@ function nameFor(id) {
   border-left-color: var(--color-danger);
 }
 
+.suggestion.is-stale {
+  background: var(--color-accent-soft);
+  border-color: color-mix(in srgb, var(--color-warning), var(--color-surface) 60%);
+  border-left-color: var(--color-warning);
+}
+
 .suggestion + .suggestion {
-  margin-top: 8px;
+  margin-top: var(--space-sm);
 }
 
 .suggestion strong {
   margin-right: auto;
+  font-size: var(--font-size-description);
   color: var(--color-primary-hover);
+}
+
+.stale-pill {
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-warning);
+  font-size: var(--font-size-micro);
+  font-weight: 600;
+}
+
+.suggestion-desc {
+  font-size: var(--font-size-description);
+  color: var(--color-text);
 }
 
 .danger {
   color: var(--color-danger);
+  font-size: var(--font-size-description);
 }
 
 .suggestion footer {
-  margin-top: 10px;
+  margin-top: var(--space-sm);
   justify-content: flex-end;
   flex-wrap: wrap;
-}
-
-.suggestion footer span,
-.review-heading span {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-caption);
-}
-
-.suggestion footer span {
-  margin-right: auto;
 }
 
 .suggestion .el-button + .el-button {

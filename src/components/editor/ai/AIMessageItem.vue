@@ -6,7 +6,10 @@
   <article v-else class="answer" :aria-label="message.name + ' 的回答'">
     <div class="byline">
       <el-icon><ChatLineRound /></el-icon>{{ message.name }}
-      <span v-if="progress" role="status" class="progress">{{ progress }}</span>
+      <span v-if="progress" role="status" class="progress" :class="{ 'is-active': active }">
+        <span v-if="active" class="status-pulse" aria-hidden="true" />
+        {{ progress }}
+      </span>
     </div>
     <template v-for="phase in phases" :key="phase.callNo">
       <AIThinkingPanel
@@ -50,7 +53,7 @@ import { useAIMessageProgress } from '@/composables/useAIMessageProgress'
 import { renderAIAnswer } from '@/utils/aiMarkdown'
 
 const props = defineProps({ message: { type: Object, required: true }, stopping: Boolean })
-const { progress, thinkingMs } = useAIMessageProgress(props)
+const { progress, thinkingMs, active } = useAIMessageProgress(props)
 const phases = computed(() => {
   const m = props.message
   // 部分历史只有合并文本，续接生成的残缺分段不能覆盖已加载内容。
@@ -141,9 +144,37 @@ onBeforeUnmount(() => {
   font-size: var(--font-size-card);
 }
 .progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
   color: var(--color-text-muted);
   font-weight: normal;
   font-size: var(--font-size-micro);
+}
+.progress.is-active {
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-weight: 500;
+}
+.status-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  animation: ai-dot-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ai-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
 }
 .error {
   margin-top: 8px;

@@ -1,19 +1,19 @@
 <template>
   <section
-    
     class="resume-section resume-suggestion"
-    :class="{ 'is-delete': card.operation === 'DELETE' }"
+    :class="{ 'is-delete': card.operation === 'DELETE', 'is-stale': stale }"
     data-resume-block="suggestion"
     :data-suggestion-id="card.id"
     :data-suggestion-op="card.operation"
   >
     <h2 class="section-title suggestion-header">
       <span class="suggestion-heading-text">
-        <span class="suggestion-badge">AI 修改建议</span>
+        <span class="suggestion-badge">{{ stale ? '建议已过期' : '修改后内容' }}</span>
         <span class="suggestion-name">{{ operationLabel[card.operation] }}{{ title }}</span>
         <span v-if="card.operation === 'ADD'" class="suggestion-meta"
           >第 {{ card.position + 1 }} 位</span
         >
+        <span v-if="stale" class="suggestion-meta">原模块已被手动修改</span>
       </span>
       <span class="suggestion-actions">
         <button
@@ -23,7 +23,7 @@
           :data-suggestion-id="card.id"
           :disabled="locked"
         >
-          引用建议
+          引用
         </button>
         <button
           type="button"
@@ -40,9 +40,9 @@
           :class="card.operation === 'DELETE' ? 'is-danger' : 'is-primary'"
           data-suggestion-action="apply"
           :data-suggestion-id="card.id"
-          :disabled="locked"
+          :disabled="locked || stale"
         >
-          {{ card.operation === 'DELETE' ? '采纳删除' : '采纳' }}
+          {{ stale ? '已过期' : card.operation === 'DELETE' ? '采纳删除' : '采纳' }}
         </button>
       </span>
     </h2>
@@ -85,6 +85,7 @@ const props = defineProps({
   title: { type: String, default: '' },
   config: { type: Object, required: true },
   locked: Boolean,
+  stale: Boolean,
 })
 
 const operationLabel = { ADD: '新增', UPDATE: '修改', DELETE: '删除', REORDER: '调整' }

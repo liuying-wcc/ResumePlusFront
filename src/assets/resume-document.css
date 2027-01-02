@@ -155,6 +155,11 @@
 .resume-document .visual-section-outside-card .section-body { padding:0; }
 .resume-document .layout-timeline .section-title::before { content:''; width:7px; height:7px; flex:none; border-radius:50%; background:var(--resume-primary); }
 
+/* 建议对照模式下待替换原模块适度置淡，突出正下方显眼的新建议内容块 */
+.resume-document .resume-section.is-replaced-original {
+  opacity: 0.58;
+  transition: opacity 160ms ease;
+}
 /* AI 助手预览内联模块建议（绿色背景紧跟原模块下方；打印与正式导出自动隐藏） */
 .resume-document .resume-section.resume-suggestion {
   --resume-text: #1c3326;
@@ -162,13 +167,27 @@
   --resume-heading: #195634;
   --resume-border: #a7dcb7;
   background: #eaf7ee;
-  border: 1px solid #a7dcb7;
-  border-left: 4px solid #2e8b57;
+  border: 1.5px solid #6ec08d;
+  border-left: 5px solid #256451;
   border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(24, 61, 54, 0.08);
   padding: 10px 14px 12px;
   margin-top: calc(var(--resume-section-gap, 14px) * -0.4);
   margin-bottom: var(--resume-section-gap, 14px);
   color: #1c3326;
+}
+.resume-document .resume-section.resume-suggestion.is-stale {
+  --resume-text: #4a3518;
+  --resume-muted: #7b6036;
+  --resume-heading: #8d570f;
+  --resume-border: #e7c995;
+  background: #fdf6ea;
+  border-color: #e7c995;
+  border-left-color: #966114;
+  color: #4a3518;
+}
+.resume-document .resume-section.resume-suggestion.is-stale .suggestion-badge {
+  background: #966114;
 }
 .resume-document .resume-section.resume-suggestion:first-child {
   margin-top: 0;

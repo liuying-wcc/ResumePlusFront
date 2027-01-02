@@ -68,8 +68,8 @@
         <AIConversationItem
           :item="item"
           :selected="item.id === chat.cid"
+          :on-change="(title) => chat.change(item.id, title)"
           @open="open(item.id)"
-          @change="chat.change(item.id, $event)"
         />
       </template>
       <p v-if="chat.notice" class="drawer-notice" role="status">{{ chat.notice }}</p>

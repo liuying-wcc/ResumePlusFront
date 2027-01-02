@@ -3,7 +3,7 @@ import { aiMessage } from '@/utils/aiError'
 import { conversationRequest } from '@/api/ai'
 import { historyItems, useAIHistory } from './useAIHistory'
 
-export function useAIConversation(chat, store, active, sameSession, resume) {
+export function useAIConversation(chat, store, active, sameSession, resume, onSuggestions) {
   let version = 0,
     estimate = 0,
     listVersion = 0,
@@ -94,6 +94,10 @@ export function useAIConversation(chat, store, active, sameSession, resume) {
       )
       if (!active() && row?.requestId && pending?.requestId === row.requestId) resume(row, pending)
       await calculate()
+      if (valid() && !active() && !chat.busy) {
+        if (cid) void onSuggestions?.(cid)
+        else chat.suggestions = []
+      }
       // 续传可能在用量请求返回前已结束，不能再按旧分页快照触发轮询。
       if (!valid() || chat.connectionError || active() || (pending && pending.status !== 'pending'))
         return

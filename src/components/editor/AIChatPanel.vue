@@ -14,7 +14,10 @@
         :action-text="AI_TERMS.reconnect"
         @action="chat.refresh"
       />
-      <p v-else class="connecting-text">{{ AI_TERMS.connecting }}</p>
+      <div v-else class="connecting-skeleton">
+        <ListSkeleton :rows="4" />
+        <p class="connecting-text">{{ AI_TERMS.connecting }}</p>
+      </div>
     </div>
 
     <Transition v-else name="panel-fade" mode="out-in">
@@ -43,15 +46,26 @@
           <div class="write">
             <div v-if="hint" class="notice" role="status">
               <span>{{ hint }}</span>
-              <el-button
-                v-if="canRefresh"
-                text
-                size="small"
-                :icon="Refresh"
-                @click="chat.refresh"
-              >
-                {{ chat.connectionError || !chat.model ? AI_TERMS.reconnect : AI_TERMS.refresh }}
-              </el-button>
+              <div class="notice-actions">
+                <el-button
+                  v-if="overContextLimit"
+                  text
+                  size="small"
+                  type="primary"
+                  @click="chat.select(null)"
+                >
+                  {{ AI_TERMS.newSession }}
+                </el-button>
+                <el-button
+                  v-else-if="canRefresh"
+                  text
+                  size="small"
+                  :icon="Refresh"
+                  @click="chat.refresh"
+                >
+                  {{ chat.connectionError || !chat.model ? AI_TERMS.reconnect : AI_TERMS.refresh }}
+                </el-button>
+              </div>
             </div>
 
             <AIChatInput
@@ -88,20 +102,36 @@
           :messages="chat.messages"
           :stopping="chat.stopping"
           :visible="visible"
+          :unlinked-job="unlinkedJob"
+          @quote="(source, card, title) => emit('quote', source, card, title)"
+          @resolve="(card, apply) => emit('resolve', card, apply)"
+          @locate="emit('locate', $event)"
+          @bind-job="emit('bind-job')"
         />
 
         <div class="write is-bottom">
           <div v-if="hint" class="notice" role="status">
             <span>{{ hint }}</span>
-            <el-button
-              v-if="canRefresh"
-              text
-              size="small"
-              :icon="Refresh"
-              @click="chat.refresh"
-            >
-              {{ chat.connectionError || !chat.model ? AI_TERMS.reconnect : AI_TERMS.refresh }}
-            </el-button>
+            <div class="notice-actions">
+              <el-button
+                v-if="overContextLimit"
+                text
+                size="small"
+                type="primary"
+                @click="chat.select(null)"
+              >
+                {{ AI_TERMS.newSession }}
+              </el-button>
+              <el-button
+                v-else-if="canRefresh"
+                text
+                size="small"
+                :icon="Refresh"
+                @click="chat.refresh"
+              >
+                {{ chat.connectionError || !chat.model ? AI_TERMS.reconnect : AI_TERMS.refresh }}
+              </el-button>
+            </div>
           </div>
 
           <AIChatInput
@@ -136,6 +166,7 @@
 import { computed, nextTick, ref, toRef } from 'vue'
 import { Document, MagicStick, Refresh, Search } from '@element-plus/icons-vue'
 import { AI_QUICK_ACTIONS, AI_TERMS } from '@/constants/terms'
+import ListSkeleton from '@/components/common/ListSkeleton.vue'
 import StatePanel from '@/components/common/StatePanel.vue'
 import AIConversationDrawer from './ai/AIConversationDrawer.vue'
 import AIMessageList from './ai/AIMessageList.vue'
@@ -147,17 +178,21 @@ const props = defineProps({
   chat: { type: Object, required: true },
   visible: Boolean,
   jobLabel: { type: String, default: '' },
+  unlinkedJob: Boolean,
 })
 
+const emit = defineEmits(['quote', 'resolve', 'locate', 'bind-job'])
+
 const composer = ref()
-const allowReadProfile = ref(false)
 defineExpose({ focus: () => composer.value?.focus() })
 
 const draft = toRef(props.chat, 'draft')
+const allowReadProfile = toRef(props.chat, 'allowReadProfile')
 const hasMessages = computed(() => Boolean(props.chat.messages?.length))
 const isBusyCurrent = computed(
   () => props.chat.busy && (!props.chat.activeCid || props.chat.activeCid === props.chat.cid),
 )
+const overContextLimit = computed(() => props.chat.usage?.allowed === false)
 const currentTitle = computed(() => {
   if (!hasMessages.value) return AI_TERMS.newSession
   const matched = props.chat.sessions?.find((item) => item.id === props.chat.cid)
@@ -228,7 +263,15 @@ async function applyQuickAction(action) {
   overflow-y: auto;
 }
 
+.connecting-skeleton {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
 .connecting-text {
+  text-align: center;
   font-size: var(--font-size-description);
   color: var(--color-text-secondary);
 }
@@ -287,6 +330,13 @@ async function applyQuickAction(action) {
   color: var(--color-warning);
   font-size: var(--font-size-caption);
   margin-bottom: var(--space-sm);
+}
+
+.notice-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
 }
 
 .quick-actions {

@@ -8,11 +8,12 @@
         :title="entry.title"
         :config="config"
         :locked="suggestionLocked"
+        :stale="entry.stale"
       />
       <section
         v-else
-        
         class="resume-section"
+        :class="{ 'is-replaced-original': entry.hasSuggestion }"
         data-resume-block="section"
         :data-module="entry.type"
         :data-section-key="entry.key"
@@ -92,23 +93,24 @@ const entries = computed(() => {
     const items = []
     for (const group of reviewGroups(props.data.content, props.suggestions)) {
       if (group.original?.moduleType === 1) continue
+      const card = group.card
+      const inlineCard =
+        card &&
+        card.operation !== 'REORDER' &&
+        card.moduleType !== 1 &&
+        (Boolean(group.original) || card.operation === 'ADD')
       if (group.original) {
         const section = sectionForRow(group.original)
-        if (section) items.push(section)
+        if (section) items.push({ ...section, hasSuggestion: Boolean(inlineCard) })
       }
-      const card = group.card
-      if (
-        card &&
-        !group.stale &&
-        card.operation !== 'REORDER' &&
-        card.moduleType !== 1
-      ) {
+      if (inlineCard) {
         items.push({
           kind: 'suggestion',
           key: `suggestion-${card.id}`,
           card,
           original: group.original ?? null,
           title: group.title,
+          stale: Boolean(group.stale),
         })
       }
     }
