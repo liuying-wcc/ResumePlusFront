@@ -125,7 +125,8 @@ body.el-popup-parent--hidden {
 .el-textarea__inner:focus-visible,
 .el-select__wrapper:focus-visible,
 .el-cascader .el-input__inner:focus-visible,
-.rt-editable:focus-visible {
+.rt-editable:focus-visible,
+.compact-editable:focus-visible {
   outline: none;
 }
 .el-input__wrapper.is-focus,
@@ -469,4 +470,41 @@ body:not(.is-drag-sorting) .draggable-row.is-drag-enabled:hover .drag-grip,
 .draggable-row.is-dragging .drag-grip {
   color: var(--color-primary);
   background: var(--color-primary-soft);
+}
+
+/* 全站工作台统一富文本阅读与要点展示规范（基础简历 / 编辑器 / 智能生成向导同源） */
+.workbench-rich-text {
+  font-size: var(--font-size-caption);
+  color: var(--color-text);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.workbench-rich-text p {
+  margin: 0;
+}
+.workbench-rich-text p + p {
+  margin-top: var(--space-xs);
+}
+.workbench-bullet-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.workbench-bullet-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  font-size: var(--font-size-caption);
+  color: var(--color-text);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.workbench-bullet-row p {
+  margin: 0;
 }

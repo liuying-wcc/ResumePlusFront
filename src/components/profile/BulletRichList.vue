@@ -27,15 +27,22 @@
       >
         <Transition name="panel-fade" mode="out-in">
           <div v-if="activeIndex === idx" key="edit" class="bullet-editor-card">
-            <div class="bullet-editor-head">
+            <div
+              class="bullet-editor-head"
+              role="button"
+              tabindex="0"
+              aria-expanded="true"
+              @click="toggleActive(idx)"
+              @keydown.enter.prevent="toggleActive(idx)"
+            >
               <div class="bullet-head-left">
                 <span v-if="canDrag" class="drag-grip" data-drag-handle aria-hidden="true">
                   <DragGripIcon />
                 </span>
                 <span class="bullet-seq is-active">{{ formatIndex(idx) }}</span>
-                <span class="bullet-editing-label">正在编辑第 {{ idx + 1 }} 条</span>
+                <span class="bullet-editing-label">第 {{ idx + 1 }} 条（点击收起）</span>
               </div>
-              <div class="op-buttons" data-drag-ignore>
+              <div class="op-buttons" data-drag-ignore @click.stop>
                 <el-button text size="small" :disabled="idx === 0" @click="moveItem(idx, -1)">
                   上移
                 </el-button>
@@ -59,8 +66,19 @@
               </div>
             </div>
 
-            <div data-drag-ignore>
-              <RichTextEditor
+            <div class="bullet-editor-body" data-drag-ignore>
+              <el-input
+                v-if="plain"
+                :model-value="plainDraft"
+                type="textarea"
+                :autosize="{ minRows: 1, maxRows: 2 }"
+                resize="none"
+                maxlength="200"
+                :placeholder="placeholder"
+                @update:model-value="(val) => handlePlainInput(idx, val)"
+              />
+              <CompactRichInput
+                v-else
                 :model-value="item.content"
                 :placeholder="placeholder"
                 @update:model-value="(val) => updateContent(idx, val)"
@@ -68,21 +86,26 @@
             </div>
           </div>
 
-          <div v-else key="preview" class="bullet-preview-shell">
+          <div
+            v-else
+            key="preview"
+            class="bullet-preview-shell"
+            role="button"
+            tabindex="0"
+            aria-expanded="false"
+            @click="handlePreviewClick(idx)"
+            @keydown.enter.prevent="handlePreviewClick(idx)"
+          >
             <span v-if="canDrag" class="drag-grip" data-drag-handle aria-hidden="true">
               <DragGripIcon />
             </span>
-            <button
-              type="button"
-              class="bullet-preview-row"
-              :class="{ 'is-drag-cursor': canDrag }"
-              @click="handlePreviewClick(idx)"
-            >
-              <span class="bullet-seq">{{ formatIndex(idx) }}</span>
-              <span class="bullet-preview-text">
-                {{ previewText(item.content) }}
-              </span>
-            </button>
+            <span class="bullet-seq">{{ formatIndex(idx) }}</span>
+            <div
+              v-if="hasRichText(item.content)"
+              class="bullet-preview-text workbench-rich-text"
+              v-html="sanitizeHtml(item.content)"
+            />
+            <span v-else class="bullet-preview-placeholder">（点击展开编辑内容）</span>
           </div>
         </Transition>
       </article>
@@ -94,8 +117,10 @@
 import { computed, ref, watch } from 'vue'
 import { Plus } from '@element-plus/icons-vue'
 import DragGripIcon from '@/components/common/DragGripIcon.vue'
-import RichTextEditor from '@/components/editor/RichTextEditor.vue'
+import CompactRichInput from '@/components/common/CompactRichInput.vue'
 import { stripHtml } from '@/constants/profileCategories'
+import { wrapPlainAsHtml } from '@/models/resume'
+import { hasRichText, sanitizeHtml } from '@/utils/sanitize'
 import { useDragReorder } from '@/composables/useDragReorder'
 
 const props = defineProps({
@@ -103,10 +128,12 @@ const props = defineProps({
   title: { type: String, default: '职责与成果' },
   placeholder: { type: String, default: '描述你的具体做法与量化结果…' },
   hideHeader: { type: Boolean, default: false },
+  plain: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
 const activeIndex = ref(0)
+const plainDraft = ref('')
 const drag = useDragReorder()
 const canDrag = computed(() => props.modelValue.length > 1)
 const fallbackKeys = new WeakMap()
@@ -121,6 +148,23 @@ watch(
     else if (activeIndex.value >= len) activeIndex.value = len - 1
   },
 )
+
+watch(
+  () => [props.plain, activeIndex.value, props.modelValue[activeIndex.value]?.content],
+  ([isPlain, idx, html]) => {
+    if (!isPlain || idx < 0) return
+    const stripped = stripHtml(html)
+    if (stripped !== plainDraft.value.trim()) {
+      plainDraft.value = stripped
+    }
+  },
+  { immediate: true },
+)
+
+function handlePlainInput(idx, val) {
+  plainDraft.value = val
+  updateContent(idx, wrapPlainAsHtml(val))
+}
 
 function bulletKey(item, idx) {
   if (item?.id) return item.id
@@ -139,8 +183,9 @@ function formatIndex(idx) {
   return String(idx + 1).padStart(2, '0')
 }
 
-function previewText(html) {
-  return stripHtml(html) || '（点击此处编辑内容）'
+function toggleActive(idx) {
+  if (drag.wasRecentlyDragging()) return
+  activeIndex.value = activeIndex.value === idx ? -1 : idx
 }
 
 function handlePreviewClick(idx) {
@@ -245,7 +290,7 @@ function onBulletPointerDown(event, key) {
   padding: var(--space-md);
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-description);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -257,18 +302,18 @@ function onBulletPointerDown(event, key) {
 }
 
 .bullet-item {
-  border-radius: var(--card-radius);
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
 }
 
 .bullet-editor-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md);
   border: 1px solid var(--color-primary);
-  border-radius: var(--card-radius);
-  background: var(--color-background);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
 }
 
 .bullet-editor-head {
@@ -277,6 +322,9 @@ function onBulletPointerDown(event, key) {
   justify-content: space-between;
   gap: var(--space-sm);
   flex-wrap: wrap;
+  padding: var(--space-xs) var(--space-md);
+  background: var(--color-primary-soft);
+  cursor: pointer;
 }
 
 .bullet-head-left {
@@ -286,9 +334,13 @@ function onBulletPointerDown(event, key) {
 }
 
 .bullet-editing-label {
-  font-size: var(--font-size-description);
+  font-size: var(--font-size-caption);
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-primary-hover);
+}
+
+.bullet-editor-body {
+  padding: var(--space-sm) var(--space-md) var(--space-md);
 }
 
 .op-buttons {
@@ -303,73 +355,57 @@ function onBulletPointerDown(event, key) {
 
 .bullet-preview-shell {
   display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-xs);
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-background);
+  background: var(--color-surface);
+  cursor: pointer;
   transition:
     border-color var(--duration-fast),
     background-color var(--duration-fast);
 }
 
 .bullet-preview-shell:hover {
-  border-color: var(--color-primary);
+  border-color: var(--color-border-strong);
   background: var(--color-row-hover);
 }
 
 .bullet-item.is-drag-enabled .bullet-preview-shell {
-  border-color: transparent;
-  background: transparent;
-}
-
-.bullet-item:not(.is-active) {
   border-color: var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-background);
-}
-
-.bullet-preview-row {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-sm) 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-}
-
-.bullet-preview-row.is-drag-cursor {
-  cursor: inherit;
 }
 
 .bullet-seq {
   display: inline-grid;
   place-items: center;
-  min-width: 28px;
-  height: 24px;
+  min-width: 26px;
+  height: 22px;
   padding: 0 var(--space-xs);
   border-radius: var(--radius-xs);
   background: var(--color-surface-muted);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-micro);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
+  margin-top: var(--space-2xs);
 }
 
 .bullet-seq.is-active {
   background: var(--color-primary);
   color: var(--color-surface);
+  margin-top: 0;
 }
 
 .bullet-preview-text {
-  font-size: var(--font-size-body);
-  color: var(--color-text);
-  line-height: var(--line-height-body);
-  word-break: break-word;
+  flex: 1;
+  min-width: 0;
+}
+
+.bullet-preview-placeholder {
+  flex: 1;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
 }
 </style>
