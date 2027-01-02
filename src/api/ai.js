@@ -9,7 +9,11 @@ export function getSuggestions(id, conversationId) {
 }
 
 export function applySuggestion(id, conversationId, key) {
-  return request.post(`${suggestions(id)}/${key}/apply`, { conversationId }, { errorMode: 'inline' })
+  return request.post(
+    `${suggestions(id)}/${key}/apply`,
+    { conversationId },
+    { errorMode: 'inline' },
+  )
 }
 
 export function ignoreSuggestion(id, conversationId, key) {
@@ -69,4 +73,30 @@ export function conversationRequest(resumeId, path = '', params = {}, method = '
     data,
     errorMode: 'inline',
   })
+}
+
+/**
+ * 新建简历「AI 分步推荐」单步流式生成（SSE：start/ready/stage/thinking/result/done/error）
+ */
+export async function streamAIRecommendStep(payload, signal, onEvent) {
+  const stream = await requestStream({
+    url: `${root}/recommend/step`,
+    method: 'post',
+    data: payload,
+    signal,
+    timeout: 255000,
+    errorMode: 'inline',
+  })
+  return readAIEvents(stream, onEvent)
+}
+
+/**
+ * 停止正在执行的分步推荐单步生成任务
+ */
+export function stopAIRecommend(requestId) {
+  return request.post(
+    `${root}/recommend/stop`,
+    { requestId },
+    { errorMode: 'inline', timeout: 30000 },
+  )
 }

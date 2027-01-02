@@ -4,7 +4,6 @@ import { MODULE_TYPE } from '@/models/resume'
 /**
  * 简历列表（分页）
  * @param {object} params - { page, size, jobId, ignoreTop }
- * @returns {Promise<{records: Array, total: number, page: number, pageSize: number}>}
  */
 export function getResumes(params) {
   return request.get('/applicant/resumes', { params })
@@ -12,28 +11,23 @@ export function getResumes(params) {
 
 /**
  * 新建简历并初始化路线 B 九大标准模块
- * @param {object} data - { title, templateId, jobId }
- * @returns {Promise<number>} 新简历 ID
  */
 export function createResume(data, requestId) {
   return request.post('/applicant/resumes', data, { headers: { 'Idempotency-Key': requestId } })
 }
 
 /**
- * 简历详情（含内容模块）
- * @returns {Promise<object>}
+ * 简历详情（含内容模块与双层乐观锁版本）
  */
 export function getResumeDetail(id) {
   return request.get(`/applicant/resumes/${id}`)
 }
 
 /**
- * 更新简历元信息
- * @param {number} id
- * @param {object} data - { title, templateId, targetJob, industry, language }
+ * 更新简历元信息（携带 resume.version 乐观锁基线）
  */
 export function updateResume(id, data) {
-  return request.put(`/applicant/resumes/${id}`, data)
+  return request.put(`/applicant/resumes/${id}`, data, { errorMode: 'inline' })
 }
 
 /**
@@ -45,47 +39,69 @@ export function deleteResume(id) {
 
 /**
  * 复制简历
- * @returns {Promise<number>} 新简历 ID
  */
 export function duplicateResume(id, requestId) {
-  return request.post(`/applicant/resumes/${id}/duplicate`, null, { headers: { 'Idempotency-Key': requestId } })
+  return request.post(`/applicant/resumes/${id}/duplicate`, null, {
+    headers: { 'Idempotency-Key': requestId },
+  })
 }
 
 /**
  * 置顶/取消置顶简历
- * @param {number} id
- * @param {boolean} isTop
  */
 export function setTopResume(id, isTop) {
   return request.put(`/applicant/resumes/${id}/top`, { isTop })
 }
 
 /**
- * 更新简历内容模块（自动保存）
- * @param {number} id
- * @param {number|string} contentId - 独立模块 ID
- * @param {object} data - 当前模块内容
+ * 更新简历内容模块（自动保存，携带 resume_content.version 乐观锁基线）
  */
-export function updateContent(id, contentId, data) {
-  return request.put(`/applicant/resumes/${id}/content/${contentId}`, { moduleData: data })
+export function updateContent(id, contentId, data, version) {
+  return request.put(
+    `/applicant/resumes/${id}/content/${contentId}`,
+    { moduleData: data, version },
+    { errorMode: 'inline' },
+  )
 }
-export function createContent(id, title, moduleType = MODULE_TYPE.CUSTOM) {
-  return request.post(`/applicant/resumes/${id}/content`, {
-    moduleType,
-    moduleData: moduleType === MODULE_TYPE.CUSTOM ? { title, content: '' } : {},
+
+/**
+ * 新增自定义模块（携带 resume.version 乐观锁基线）
+ */
+export function createContent(id, title, moduleType = MODULE_TYPE.CUSTOM, version) {
+  return request.post(
+    `/applicant/resumes/${id}/content`,
+    {
+      moduleType,
+      moduleData: moduleType === MODULE_TYPE.CUSTOM ? { title, content: '' } : {},
+      version,
+    },
+    { errorMode: 'inline' },
+  )
+}
+
+/**
+ * 删除自定义模块（携带 resume.version 乐观锁基线）
+ */
+export function deleteContent(id, contentId, version) {
+  return request.delete(`/applicant/resumes/${id}/content/${contentId}`, {
+    params: version != null ? { version } : undefined,
+    errorMode: 'inline',
   })
 }
-export function deleteContent(id, contentId) {
-  return request.delete(`/applicant/resumes/${id}/content/${contentId}`)
-}
-export function reorderContent(id, ids) {
-  return request.put(`/applicant/resumes/${id}/content/order`, ids)
+
+/**
+ * 调整正文模块顺序（携带 resume.version 乐观锁基线，匹配 ContentOrderDTO）
+ */
+export function reorderContent(id, ids, version) {
+  return request.put(
+    `/applicant/resumes/${id}/content/order`,
+    { ids, version },
+    { errorMode: 'inline' },
+  )
 }
 
 /**
  * 上传简历照片
- * @param {number|string} id
- * @param {FormData} form
  */
 export function uploadResumePhoto(id, form) {
   return request.post(`/applicant/resumes/${id}/photo`, form)
@@ -108,7 +124,6 @@ export function flushResumeOnUnload(path, body) {
 
 /**
  * 导出简历为 PDF（返回 Blob，由前端触发下载）
- * @returns {Promise<Blob>}
  */
 export function exportResume(id) {
   return requestBlob({

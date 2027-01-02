@@ -26,13 +26,17 @@ const messages = new Map(
     UNPROCESSABLE_ENTITY: '请求参数无效，请检查输入和模型选择。',
     DATABASE_ERROR: '数据服务暂不可用，请稍后再试。',
     INTERNAL_ERROR: 'AI 服务发生错误，请稍后再试。',
+    CONFLICT: '对应模块已发生变化，为防止覆盖你的手动修改已拦截本次操作。',
     STREAM_INTERRUPTED: 'AI 服务连接中断，请刷新会话。',
   }),
 )
 
 export function aiMessage(error, fallback = '回答未完成，请稍后再试。') {
-  if (error.sessionChanged || error.authInvalid) return '登录状态已变更，请重新登录。'
-  const code = error.aiCode ?? error.data?.aiCode ?? error.code
+  if (error?.sessionChanged || error?.authInvalid) return '登录状态已变更，请重新登录。'
+  if (error?.code === 409 || error?.status === 409 || error?.response?.status === 409) {
+    return error?.message || messages.get('CONFLICT')
+  }
+  const code = error?.aiCode ?? error?.data?.aiCode ?? error?.code
   if (messages.has(code)) return messages.get(code)
   if (error instanceof TypeError || error.message === 'Network Error')
     return '网络连接中断，请检查网络。'

@@ -14,9 +14,20 @@ import { resolveResumeConfig, normalizeTemplateConfig } from '@/templates/config
 import { moduleTab, contentProps, validateContent } from '@/templates/content'
 import { MODULE_TYPE } from '@/models/resume'
 
+function isConflictError(error) {
+  return (
+    error?.code === 409 ||
+    error?.status === 409 ||
+    error?.response?.status === 409 ||
+    error?.code === 4090
+  )
+}
+
 export const useEditorStore = defineStore('editor', () => {
   const resumeId = ref(null)
   const jobId = ref(null)
+  const resumeVersion = ref(null)
+  const conflictError = ref('')
   const meta = reactive({
     title: '',
     targetJob: '',
@@ -82,7 +93,9 @@ export const useEditorStore = defineStore('editor', () => {
   const metaDirty = computed(() => state.metaRevision !== state.savedMetaRevision)
   const dirty = computed(() => modulesDirty.value || metaDirty.value)
   const saving = computed(() => state.pending > 0 || structuralBusy.value)
-  const saveError = computed(() => state.modulesError || state.metaError || orderError.value)
+  const saveError = computed(() =>
+    conflictError.value ? '' : state.modulesError || state.metaError || orderError.value,
+  )
   const titleError = computed(() => {
     if (!hydrated.value) return ''
     if (!meta.title.trim()) return '请输入简历名称'
@@ -92,6 +105,14 @@ export const useEditorStore = defineStore('editor', () => {
   let session = 0
   let saveQueue = Promise.resolve()
   const queued = { modules: null, meta: null }
+
+  function markConflict(error) {
+    conflictError.value =
+      error?.message || '当前简历已在其他窗口更新，为防止覆盖已暂停自动保存，请加载最新内容。'
+    state.modulesError = ''
+    state.metaError = ''
+    orderError.value = ''
+  }
 
   watch(
     content,
@@ -123,8 +144,10 @@ export const useEditorStore = defineStore('editor', () => {
     hydrated.value = false
     loading.value = true
     loadError.value = ''
+    conflictError.value = ''
     jobId.value = null
     resumeId.value = id
+    resumeVersion.value = null
     lastSavedAt.value = null
     Object.assign(state, {
       moduleRevisions: {},
@@ -152,6 +175,7 @@ export const useEditorStore = defineStore('editor', () => {
       if (currentSession !== session) return
       const rows = validateContent(data?.content)
       jobId.value = data.jobId ?? null
+      resumeVersion.value = data.version ?? null
       Object.assign(meta, {
         title: data.title || '',
         targetJob: data.targetJob || '',
@@ -167,10 +191,7 @@ export const useEditorStore = defineStore('editor', () => {
       }
       const savedDate = new Date(data.updateTime || data.lastCompileTime || data.createTime)
       lastSavedAt.value = Number.isNaN(savedDate.getTime()) ? null : savedDate
-      await Promise.all([
-        loadTemplates(),
-        applyTemplate(data.templateId, currentSession),
-      ])
+      await Promise.all([loadTemplates(), applyTemplate(data.templateId, currentSession)])
       if (currentSession === session) hydrated.value = true
     } catch (err) {
       if (currentSession === session) {
@@ -180,6 +201,15 @@ export const useEditorStore = defineStore('editor', () => {
     } finally {
       if (currentSession === session) loading.value = false
     }
+  }
+
+  async function reloadLatest() {
+    if (!resumeId.value) return
+    await loadResume(resumeId.value)
+  }
+
+  function setJobId(nextJobId) {
+    jobId.value = nextJobId ?? null
   }
 
   async function loadTemplates() {
@@ -199,7 +229,7 @@ export const useEditorStore = defineStore('editor', () => {
   }
 
   function enqueueSave(kind, revision, payload, id, currentSession) {
-    // TODO: 与服务端接入经确认的跨窗口比较基线；当前 revision 仅表示本页队列状态，保留自动保存及失败重试。
+    if (conflictError.value) return Promise.resolve(false)
     const previous = queued[kind]
     if (previous?.session === currentSession && sameRevision(kind, previous.revision, revision))
       return previous.promise
@@ -209,30 +239,38 @@ export const useEditorStore = defineStore('editor', () => {
     task.promise = saveQueue.then(async () => {
       let succeeded = false
       try {
-        if (session !== currentSession) return false
+        if (session !== currentSession || conflictError.value) return false
         if (kind === 'modules') {
           const results = await Promise.allSettled(
-            payload.map((item) =>
-              deleting.has(item.id) || !content.value.some((row) => row.id === item.id)
-                ? Promise.resolve()
-                : updateContent(id, item.id, item.moduleData),
-            ),
+            payload.map((item) => {
+              const liveRow = content.value.find((row) => row.id === item.id)
+              if (deleting.has(item.id) || !liveRow) return Promise.resolve(null)
+              return updateContent(id, item.id, item.moduleData, liveRow.version)
+            }),
           )
           let firstError = null
           results.forEach((result, index) => {
             const contentId = payload[index].id
             try {
               if (result.status === 'rejected') throw result.reason
-              // 成功的模块单独推进已保存版本：失败的模块下次只重发自己
-              if (session === currentSession)
+              if (session === currentSession) {
+                const vo = result.value
+                const liveRow = content.value.find((row) => row.id === contentId)
+                if (liveRow && vo?.contentVersion != null) liveRow.version = vo.contentVersion
+                if (vo?.resumeVersion != null) resumeVersion.value = vo.resumeVersion
                 state.savedModuleRevisions[contentId] = revision[contentId]
+              }
             } catch (error) {
+              if (isConflictError(error)) markConflict(error)
               firstError ??= error
             }
           })
           if (firstError) throw firstError
         } else {
-          await updateResume(id, payload)
+          const vo = await updateResume(id, { ...payload, version: resumeVersion.value })
+          if (session === currentSession && vo?.resumeVersion != null) {
+            resumeVersion.value = vo.resumeVersion
+          }
         }
         succeeded = true
         if (session === currentSession) {
@@ -241,12 +279,15 @@ export const useEditorStore = defineStore('editor', () => {
             state[errorKey] = ''
         }
       } catch (error) {
-        if (session === currentSession) state[errorKey] = error?.message || '保存失败'
+        if (session === currentSession) {
+          if (isConflictError(error)) markConflict(error)
+          else state[errorKey] = error?.message || '保存失败'
+        }
       } finally {
         if (queued[kind] === task) queued[kind] = null
         if (session === currentSession) {
           state.pending--
-          if (succeeded && !dirty.value && !saving.value && !saveError.value)
+          if (succeeded && !dirty.value && !saving.value && !saveError.value && !conflictError.value)
             lastSavedAt.value = new Date()
         }
       }
@@ -267,8 +308,9 @@ export const useEditorStore = defineStore('editor', () => {
         state.moduleRevisions[row.id] !== state.savedModuleRevisions[row.id],
     )
   }
+
   function saveDirtyModules() {
-    if (!resumeId.value || !hydrated.value) return Promise.resolve(false)
+    if (!resumeId.value || !hydrated.value || conflictError.value) return Promise.resolve(false)
     const rows = dirtyRows()
     if (!rows.length) return orderQueue.then(() => orderRevision.value === savedOrderRevision.value)
     const payload = rows.map((row) => ({
@@ -278,8 +320,9 @@ export const useEditorStore = defineStore('editor', () => {
     const revision = Object.fromEntries(rows.map((row) => [row.id, state.moduleRevisions[row.id]]))
     return enqueueSave('modules', revision, payload, resumeId.value, session)
   }
+
   function reorderModules(ids) {
-    if (structuralBusy.value) return Promise.resolve(false)
+    if (structuralBusy.value || conflictError.value) return Promise.resolve(false)
     const all = orderedContent.value
     if (
       ids.length !== all.length ||
@@ -298,14 +341,19 @@ export const useEditorStore = defineStore('editor', () => {
       .catch(() => {})
       .then(async () => {
         try {
-          await reorderContent(id, ids)
+          if (session !== currentSession || conflictError.value) return false
+          const vo = await reorderContent(id, ids, resumeVersion.value)
           if (session === currentSession) {
+            if (vo?.resumeVersion != null) resumeVersion.value = vo.resumeVersion
             savedOrderRevision.value = revision
             orderError.value = ''
           }
           return true
         } catch (error) {
-          if (session === currentSession) orderError.value = error.message || '排序保存失败，请重试'
+          if (session === currentSession) {
+            if (isConflictError(error)) markConflict(error)
+            else orderError.value = error?.message || '排序保存失败，请重试'
+          }
           return false
         } finally {
           if (session === currentSession) state.pending--
@@ -313,35 +361,44 @@ export const useEditorStore = defineStore('editor', () => {
       })
     return orderQueue
   }
+
   async function addModule(title, type = 6) {
-    if (structuralBusy.value) return
+    if (structuralBusy.value || conflictError.value) return
     structuralBusy.value = true
     const currentSession = session,
       owner = resumeId.value
     try {
       if ((await orderQueue) === false || orderRevision.value !== savedOrderRevision.value)
         throw new Error('请先重试保存模块顺序')
-      const row = await createContent(owner, title.trim(), type)
+      const res = await createContent(owner, title.trim(), type, resumeVersion.value)
       if (session !== currentSession) return
+      const row = res?.content || res
+      if (res?.resumeVersion != null) resumeVersion.value = res.resumeVersion
       savedBodies.set(row.id, JSON.stringify(row.moduleData))
       state.moduleRevisions[row.id] = 0
       state.savedModuleRevisions[row.id] = 0
       content.value.push(row)
       activeModule.value = moduleTab(row)
+    } catch (error) {
+      if (session === currentSession && isConflictError(error)) markConflict(error)
+      throw error
     } finally {
       if (session === currentSession) structuralBusy.value = false
     }
   }
+
   async function removeModule(id) {
-    if (structuralBusy.value) return
+    if (structuralBusy.value || conflictError.value) return
     structuralBusy.value = true
     deleting.add(id)
     const currentSession = session,
       owner = resumeId.value
     try {
       await Promise.all([saveQueue, orderQueue])
-      await deleteContent(owner, id)
+      if (conflictError.value) return
+      const vo = await deleteContent(owner, id, resumeVersion.value)
       if (session !== currentSession) return
+      if (vo?.resumeVersion != null) resumeVersion.value = vo.resumeVersion
       const index = orderedContent.value.findIndex((row) => row.id === id)
       const removedTab = moduleTab(orderedContent.value[index])
       content.value = content.value.filter((row) => row.id !== id)
@@ -354,6 +411,9 @@ export const useEditorStore = defineStore('editor', () => {
             moduleType: 1,
           },
         )
+    } catch (error) {
+      if (session === currentSession && isConflictError(error)) markConflict(error)
+      throw error
     } finally {
       if (session === currentSession) {
         deleting.delete(id)
@@ -361,6 +421,59 @@ export const useEditorStore = defineStore('editor', () => {
       }
     }
   }
+
+  /**
+   * 接管采纳单条 AI 修改建议后的增量同步响应（SuggestionApplyVO），同步正文与双层版本号且不触发二次自动保存。
+   */
+  function applySuggestionResult(vo) {
+    if (!vo) return
+    if (vo.resumeVersion != null) resumeVersion.value = vo.resumeVersion
+
+    if (vo.operation === 'UPDATE' && vo.content) {
+      const target = content.value.find((row) => String(row.id) === String(vo.content.id))
+      if (target) {
+        const nextData = JSON.parse(JSON.stringify(vo.content.moduleData))
+        savedBodies.set(target.id, JSON.stringify(nextData))
+        target.moduleData = nextData
+        if (vo.content.version != null) target.version = vo.content.version
+        else if (vo.contentVersion != null) target.version = vo.contentVersion
+        state.savedModuleRevisions[target.id] = state.moduleRevisions[target.id] || 0
+      }
+    } else if (vo.operation === 'ADD' && vo.content) {
+      const row = {
+        ...vo.content,
+        moduleType: Number(vo.content.moduleType),
+        moduleData: JSON.parse(JSON.stringify(vo.content.moduleData)),
+      }
+      savedBodies.set(row.id, JSON.stringify(row.moduleData))
+      state.moduleRevisions[row.id] = 0
+      state.savedModuleRevisions[row.id] = 0
+      content.value.push(row)
+      content.value.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    } else if (vo.operation === 'DELETE' && vo.contentId != null) {
+      const deletedId = vo.contentId
+      const target = content.value.find((row) => String(row.id) === String(deletedId))
+      const removedTab = target ? moduleTab(target) : null
+      content.value = content.value.filter((row) => String(row.id) !== String(deletedId))
+      if (target) {
+        delete state.moduleRevisions[target.id]
+        delete state.savedModuleRevisions[target.id]
+        savedBodies.delete(target.id)
+      }
+      if (removedTab && activeModule.value === removedTab) {
+        activeModule.value = 'basic'
+      }
+    } else if (vo.operation === 'REORDER' && Array.isArray(vo.order)) {
+      vo.order.forEach((id, index) => {
+        const target = content.value.find((row) => String(row.id) === String(id))
+        if (target) target.sortOrder = (index + 1) * 10
+      })
+      savedOrderRevision.value = orderRevision.value
+    }
+
+    lastSavedAt.value = new Date()
+  }
+
   function resetOrder() {
     const types = normalizeTemplateConfig(currentTemplate.value?.configJson).sectionOrder
     const rows = orderedContent.value
@@ -368,12 +481,14 @@ export const useEditorStore = defineStore('editor', () => {
       types.flatMap((type) => rows.filter((row) => row.moduleType === type).map((row) => row.id)),
     )
   }
+
   function retryOrder() {
     return reorderModules(orderedContent.value.map((row) => row.id))
   }
 
   function saveMeta() {
-    if (!resumeId.value || !hydrated.value || titleError.value) return Promise.resolve(false)
+    if (!resumeId.value || !hydrated.value || titleError.value || conflictError.value)
+      return Promise.resolve(false)
     if (!metaDirty.value) return Promise.resolve(true)
     const payload = { ...meta, title: meta.title.trim() }
     return enqueueSave('meta', state.metaRevision, payload, resumeId.value, session)
@@ -381,49 +496,60 @@ export const useEditorStore = defineStore('editor', () => {
 
   async function flushPendingSaves() {
     const currentSession = session
-    if (structuralBusy.value) return false
+    if (structuralBusy.value || conflictError.value) return false
     if (orderRevision.value !== savedOrderRevision.value) await retryOrder()
     const results = await Promise.all([saveDirtyModules(), saveMeta(), orderQueue])
-    return currentSession === session && results.every(Boolean) && !dirty.value && !saveError.value
+    return (
+      currentSession === session &&
+      !conflictError.value &&
+      results.every(Boolean) &&
+      !dirty.value &&
+      !saveError.value
+    )
   }
 
-  // 页面卸载兜底：绕过防抖与保存队列，用 fetch keepalive 直发（浏览器保证卸载后仍完成请求）。
-  // 不推进已保存版本——没有响应确认就保持脏状态；用户若选择留下，后续防抖会正常重存。
+  // 页面卸载兜底：遇跨窗口 409 冲突立即放弃 keepalive，绝不静默覆盖另一窗口的新版本。
   function flushOnUnload() {
-    if (!resumeId.value || !hydrated.value) return
+    if (!resumeId.value || !hydrated.value || conflictError.value) return
     const id = resumeId.value
     for (const row of dirtyRows()) {
       flushResumeOnUnload(`/applicant/resumes/${id}/content/${row.id}`, {
         moduleData: row.moduleData,
+        version: row.version,
       })
     }
     if (orderRevision.value !== savedOrderRevision.value) {
-      flushResumeOnUnload(
-        `/applicant/resumes/${id}/content/order`,
-        orderedContent.value.map((row) => row.id),
-      )
+      flushResumeOnUnload(`/applicant/resumes/${id}/content/order`, {
+        ids: orderedContent.value.map((row) => row.id),
+        version: resumeVersion.value,
+      })
     }
     if (metaDirty.value && !titleError.value) {
-      flushResumeOnUnload(`/applicant/resumes/${id}`, { ...meta, title: meta.title.trim() })
+      flushResumeOnUnload(`/applicant/resumes/${id}`, {
+        ...meta,
+        title: meta.title.trim(),
+        version: resumeVersion.value,
+      })
     }
   }
 
   async function switchTemplate(templateId) {
     if (templateId === meta.templateId) return true
+    if (conflictError.value) return false
     await applyTemplate(templateId)
     meta.templateId = templateId
     return saveMeta()
   }
 
   function updateModule(id, moduleData) {
-    if (!hydrated.value) return
+    if (!hydrated.value || conflictError.value) return
     const target = content.value.find((row) => row.id === id)
     if (!target) return
     target.moduleData = moduleData
   }
 
   function setPresentation(patch) {
-    if (!hydrated.value) return
+    if (!hydrated.value || conflictError.value) return
     const basic = modules.value[MODULE_TYPE.BASIC]
     if (!basic) return
     basic.presentation = {
@@ -433,7 +559,7 @@ export const useEditorStore = defineStore('editor', () => {
   }
 
   function resetTypography() {
-    if (!hydrated.value) return
+    if (!hydrated.value || conflictError.value) return
     const basic = modules.value[MODULE_TYPE.BASIC]
     if (!basic) return
     basic.presentation = {}
@@ -450,7 +576,13 @@ export const useEditorStore = defineStore('editor', () => {
     reorderModules,
     resetOrder,
     retryOrder,
-    resumeId, jobId,
+    resumeId,
+    jobId,
+    resumeVersion,
+    conflictError,
+    setJobId,
+    reloadLatest,
+    applySuggestionResult,
     meta,
     modules,
     templates,

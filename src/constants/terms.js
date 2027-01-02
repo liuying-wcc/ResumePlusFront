@@ -47,13 +47,22 @@ export const AI_TERMS = Object.freeze({
   refresh: '刷新',
   quickMenuLabel: '快捷操作',
   keyHint: 'Enter 发送 · Shift + Enter 换行',
-  suggestionReplaceWarning: '新建议将替换本会话未采纳的建议',
+  suggestionReplaceWarning: '新生成的修改建议将覆盖同模块旧建议，其余模块建议继续保留',
   disclaimer: 'AI 生成内容仅供参考',
   emptyHistoryTitle: '暂无历史会话',
   emptyHistoryDesc: '发送第一条消息后，会话会自动保存在这里。',
   historyFailedTitle: '历史会话加载失败',
   connectionFailedTitle: 'AI 助手暂时无法连接',
   connectionFailedDesc: '请检查服务状态或稍后重试，简历编辑与预览仍可正常使用。',
+  aiGeneratingBadge: 'AI 生成中 · 暂只读',
+  formalMode: '正式稿',
+  suggestionMode: '建议对照',
+  suggestionCardTitle: '修改建议',
+  suggestionStaleBadge: '原模块已修改 · 已过期',
+  unlinkedJobHint: '关联目标岗位后，AI 可结合职位说明给出更精准的诊断与润色建议',
+  bindJobAction: '关联岗位',
+  recommendRequireJobTip: '请先选择上方目标岗位，再使用 AI 推荐',
+  recommendTitle: '智能生成简历',
 })
 
 export const AI_QUICK_ACTIONS = Object.freeze([

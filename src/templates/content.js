@@ -86,22 +86,30 @@ export function contentProps(rows) {
 // 建议卡按正文顺序排列，不能写入自动保存及 A4 分页的数据源。
 export function reviewGroups(content, suggestions) {
   const ids = new Set(content.map((row) => String(row.id)))
-  const byTarget = new Map(suggestions.filter((s) => s.contentId).map((s) => [s.contentId, s]))
-  const rows = content.map((original) => ({
-    original,
-    card: byTarget.get(String(original.id)),
-    title: moduleTitle(original),
-  }))
+  const byTarget = new Map(
+    suggestions.filter((s) => s.contentId).map((s) => [String(s.contentId), s]),
+  )
+  const rows = content.map((original) => {
+    const card = byTarget.get(String(original.id))
+    return {
+      original,
+      card,
+      stale: Boolean(card?.stale),
+      title: moduleTitle(original),
+    }
+  })
   const offset = Number(rows[0]?.original.moduleType === MODULE_TYPE.BASIC)
   for (const card of suggestions) {
-    if (ids.has(card.contentId)) continue
-    const stale = !!card.contentId || !!card.order?.some((id) => !ids.has(id))
+    if (card.contentId && ids.has(String(card.contentId))) continue
+    const stale = Boolean(
+      card.stale || !!card.contentId || !!card.order?.some((id) => !ids.has(String(id))),
+    )
     const item = {
       card,
       stale,
       title: card.operation === 'REORDER' ? '模块顺序' : moduleTitle(card),
     }
-    if (card.operation === 'ADD') rows.splice(card.position + offset, 0, item)
+    if (card.operation === 'ADD') rows.splice((card.position ?? 0) + offset, 0, item)
     else rows.push(item)
   }
   return rows
