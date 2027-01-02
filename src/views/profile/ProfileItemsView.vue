@@ -172,7 +172,10 @@
                       <strong v-if="activeCategory === 'skills' && item.data.name" class="direct-heading">
                         {{ item.data.name }}
                       </strong>
-                      <div class="detail-rich" v-html="sanitizeHtml(item.data.content)" />
+                      <div
+                        class="detail-rich workbench-rich-text"
+                        v-html="sanitizeHtml(displayDirectContent(item))"
+                      />
                     </div>
 
                     <div class="direct-ops" data-drag-ignore>
@@ -238,7 +241,15 @@
                 :style="sortingMode ? drag.rowStyle(item.id) : undefined"
                 @pointerdown="onItemPointerDown($event, item.id)"
               >
-                <div class="row-summary">
+                <div
+                  class="row-summary"
+                  :class="{ 'is-drag-cursor': sortingMode }"
+                  role="button"
+                  tabindex="0"
+                  :aria-expanded="expandedId === item.id && !sortingMode"
+                  @click="handleSummaryClick(item.id)"
+                  @keydown.enter.prevent="handleSummaryClick(item.id)"
+                >
                   <span
                     v-if="sortingMode"
                     class="drag-grip"
@@ -247,17 +258,12 @@
                   >
                     <DragGripIcon />
                   </span>
-                  <button
-                    type="button"
-                    class="row-summary-main"
-                    :class="{ 'is-drag-cursor': sortingMode }"
-                    @click="handleSummaryClick(item.id)"
-                  >
+                  <div class="row-summary-main">
                     <span class="row-title">{{ summarizeTitle(item) }}</span>
                     <span v-if="summarizeSub(item)" class="row-sub">{{ summarizeSub(item) }}</span>
-                  </button>
+                  </div>
 
-                  <div class="row-summary-ops" data-drag-ignore>
+                  <div class="row-summary-ops" data-drag-ignore @click.stop>
                     <template v-if="sortingMode">
                       <el-button
                         size="small"
@@ -276,22 +282,25 @@
                         下移
                       </el-button>
                     </template>
-                    <button
-                      v-else
-                      type="button"
-                      class="expand-toggle"
-                      :aria-expanded="expandedId === item.id"
-                      @click="toggleExpand(item.id)"
-                    >
-                      {{ expandedId === item.id ? '收起' : '展开' }}
+                    <template v-else>
+                      <el-button size="small" @click="startEdit(item)">编辑</el-button>
+                      <el-button
+                        text
+                        size="small"
+                        class="subtle-danger-btn"
+                        @click="handleDeleteItem(item)"
+                      >
+                        删除
+                      </el-button>
                       <el-icon
-                        :size="14"
+                        :size="15"
                         class="expand-chevron"
                         :class="{ 'is-open': expandedId === item.id }"
+                        aria-hidden="true"
                       >
                         <ArrowDown />
                       </el-icon>
-                    </button>
+                    </template>
                   </div>
                 </div>
 
@@ -302,8 +311,8 @@
               >
                 <div class="collapse-panel-inner">
                   <div class="row-detail">
-                    <div class="detail-view-card">
-                      <div v-if="activeCategory === 'education'" class="detail-lines">
+                    <div class="detail-lines">
+                      <template v-if="activeCategory === 'education'">
                         <p class="detail-meta">
                           {{ [item.data.degree, item.data.studyType, formatPeriod(item.data)].filter(Boolean).join(' · ') }}
                         </p>
@@ -313,29 +322,35 @@
                         <p v-if="item.data.courses" class="detail-text">
                           主修课程：{{ item.data.courses }}
                         </p>
-                      </div>
+                      </template>
 
-                      <div
-                        v-else-if="activeCategory === 'work' || activeCategory === 'intern'"
-                        class="detail-lines"
-                      >
-                        <p class="detail-meta-strong">
+                      <template v-else-if="activeCategory === 'work' || activeCategory === 'intern'">
+                        <p v-if="item.data.department || formatPeriod(item.data)" class="detail-meta">
                           {{ [item.data.department, formatPeriod(item.data)].filter(Boolean).join(' · ') }}
                         </p>
-                        <p v-if="item.data.techStack?.length" class="detail-stack">
-                          {{ item.data.techStack.join('  /  ') }}
-                        </p>
-                        <ol v-if="item.data.bullets?.length" class="detail-bullets">
+                        <div v-if="item.data.techStack?.length" class="detail-tags">
+                          <span
+                            v-for="tag in item.data.techStack"
+                            :key="tag"
+                            class="detail-tag"
+                          >
+                            {{ tag }}
+                          </span>
+                        </div>
+                        <ol v-if="item.data.bullets?.length" class="workbench-bullet-list">
                           <li
                             v-for="(b, idx) in item.data.bullets"
                             :key="b.id || idx"
-                            v-html="sanitizeHtml(b.content)"
-                          />
+                            class="workbench-bullet-row"
+                          >
+                            <span class="detail-bullet-seq">{{ formatSeq(idx) }}</span>
+                            <div class="workbench-rich-text detail-bullet-body" v-html="sanitizeHtml(b.content)" />
+                          </li>
                         </ol>
-                      </div>
+                      </template>
 
-                      <div v-else-if="activeCategory === 'project'" class="detail-lines">
-                        <p class="detail-meta-strong">
+                      <template v-else-if="activeCategory === 'project'">
+                        <p v-if="item.data.role || formatPeriod(item.data)" class="detail-meta">
                           {{ [item.data.role, formatPeriod(item.data)].filter(Boolean).join(' · ') }}
                         </p>
                         <p v-if="item.data.link" class="detail-link">
@@ -343,22 +358,31 @@
                             {{ item.data.link }}
                           </a>
                         </p>
-                        <p v-if="item.data.techStack?.length" class="detail-stack">
-                          {{ item.data.techStack.join('  /  ') }}
-                        </p>
+                        <div v-if="item.data.techStack?.length" class="detail-tags">
+                          <span
+                            v-for="tag in item.data.techStack"
+                            :key="tag"
+                            class="detail-tag"
+                          >
+                            {{ tag }}
+                          </span>
+                        </div>
                         <p v-if="item.data.description" class="detail-text">
                           {{ item.data.description }}
                         </p>
-                        <ol v-if="item.data.highlights?.length" class="detail-bullets">
+                        <ol v-if="item.data.highlights?.length" class="workbench-bullet-list">
                           <li
                             v-for="(h, idx) in item.data.highlights"
                             :key="h.id || idx"
-                            v-html="sanitizeHtml(h.content)"
-                          />
+                            class="workbench-bullet-row"
+                          >
+                            <span class="detail-bullet-seq">{{ formatSeq(idx) }}</span>
+                            <div class="workbench-rich-text detail-bullet-body" v-html="sanitizeHtml(h.content)" />
+                          </li>
                         </ol>
-                      </div>
+                      </template>
 
-                      <div v-else-if="activeCategory === 'opensource'" class="detail-lines">
+                      <template v-else-if="activeCategory === 'opensource'">
                         <p v-if="item.data.date" class="detail-meta">{{ item.data.date }}</p>
                         <div v-if="item.data.projectUrl || item.data.contributionUrl" class="detail-links">
                           <a
@@ -378,20 +402,11 @@
                             贡献链接
                           </a>
                         </div>
-                        <div class="detail-rich" v-html="sanitizeHtml(item.data.description)" />
-                      </div>
-
-                      <div class="detail-footer">
-                        <el-button
-                          text
-                          size="small"
-                          class="subtle-danger-btn"
-                          @click="handleDeleteItem(item)"
-                        >
-                          删除
-                        </el-button>
-                        <el-button size="small" @click="startEdit(item)">编辑</el-button>
-                      </div>
+                        <div
+                          class="detail-rich workbench-rich-text"
+                          v-html="sanitizeHtml(item.data.description)"
+                        />
+                      </template>
                     </div>
                   </div>
                 </div>
@@ -427,6 +442,7 @@ import {
   getProfileItemSubtitle as summarizeSub,
   getProfileItemTitle as summarizeTitle,
 } from '@/models/profileItem'
+import { stripDuplicateSkillPrefix } from '@/models/resume'
 import { sanitizeHtml } from '@/utils/sanitize'
 import { notifyInfo, notifySuccess } from '@/utils/feedback'
 import TwoColumnWorkspaceLayout from '@/components/workspace/TwoColumnWorkspaceLayout.vue'
@@ -499,6 +515,13 @@ const showEditingBadge = computed(() => {
 
 function formatSeq(index) {
   return String(index + 1).padStart(2, '0')
+}
+
+function displayDirectContent(item) {
+  if (activeCategory.value === 'skills' && item?.data?.name) {
+    return stripDuplicateSkillPrefix(item.data.name, item.data.content)
+  }
+  return item?.data?.content || ''
 }
 
 function countByCategory(key) {
@@ -823,14 +846,19 @@ onBeforeUnmount(() => {
 }
 
 .direct-card {
-  padding: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--color-border);
   border-radius: var(--card-radius);
-  background: var(--color-background);
+  background: var(--color-surface);
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast),
+    box-shadow var(--duration-fast);
 }
 
-.direct-card:hover:not(.is-drag-enabled) {
+.direct-card:hover:not(.is-drag-enabled):not(.is-editing) {
   border-color: var(--color-border-strong);
+  background: var(--color-row-hover);
 }
 
 .direct-card.is-sorting {
@@ -840,6 +868,7 @@ onBeforeUnmount(() => {
 .direct-card.is-editing {
   background: var(--color-surface);
   border-color: var(--color-primary);
+  box-shadow: var(--shadow-card);
 }
 
 .direct-edit-head {
@@ -885,7 +914,7 @@ onBeforeUnmount(() => {
 }
 
 .direct-heading {
-  font-size: var(--font-size-card);
+  font-size: var(--font-size-body);
   font-weight: 600;
   line-height: var(--line-height-heading);
   color: var(--color-text);
@@ -902,26 +931,35 @@ onBeforeUnmount(() => {
   margin-left: 0;
 }
 
-/* 结构化经历折叠列表（带平滑展开收起动效） */
+/* 结构化经历单开手风琴卡片列表（全行悬停高亮 + 展开主色高亮 + 单行动作条） */
 .item-list {
   display: flex;
   flex-direction: column;
+  gap: var(--space-sm);
 }
 
-.material-row + .material-row {
-  border-top: 1px solid var(--color-border);
+.material-row {
+  border: 1px solid var(--color-border);
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
+  overflow: hidden;
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+.material-row:hover:not(.is-expanded):not(.is-drag-enabled) {
+  border-color: var(--color-border-strong);
+}
+
+.material-row.is-expanded {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card);
 }
 
 .material-row.is-sorting {
-  border: 1px solid var(--color-border);
-  border-radius: var(--card-radius);
-  padding: 0 var(--space-md);
-  margin-bottom: var(--space-sm);
   background: var(--color-surface);
-}
-
-.material-row.is-sorting + .material-row.is-sorting {
-  border-top: 1px solid var(--color-border);
 }
 
 .row-summary {
@@ -929,7 +967,21 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  padding: var(--space-md) 0;
+  padding: var(--space-md) var(--space-lg);
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+
+.row-summary.is-drag-cursor {
+  cursor: inherit;
+}
+
+.material-row:not(.is-expanded):not(.is-drag-enabled) .row-summary:hover {
+  background: var(--color-row-hover);
+}
+
+.material-row.is-expanded .row-summary {
+  background: var(--color-primary-soft);
 }
 
 .row-summary-main {
@@ -938,14 +990,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-}
-
-.row-summary-main.is-drag-cursor {
-  cursor: inherit;
 }
 
 .row-title {
@@ -958,8 +1002,12 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
+.material-row.is-expanded .row-title {
+  color: var(--color-primary-hover);
+}
+
 .row-sub {
-  font-size: var(--font-size-description);
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
 
@@ -970,24 +1018,8 @@ onBeforeUnmount(() => {
   gap: var(--space-xs);
 }
 
-.expand-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-description);
-  transition:
-    color var(--duration-fast),
-    background-color var(--duration-fast);
-}
-
-.expand-toggle:hover {
-  color: var(--color-primary);
-  background: var(--color-row-hover);
+.row-summary-ops .el-button {
+  margin-left: 0;
 }
 
 .panel-form-shell {
@@ -1018,25 +1050,22 @@ onBeforeUnmount(() => {
 }
 
 .expand-chevron {
-  transition: transform var(--duration-fast) ease-out;
+  margin-left: var(--space-xs);
+  color: var(--color-text-muted);
+  transition:
+    transform var(--duration-fast) ease-out,
+    color var(--duration-fast);
 }
 
 .expand-chevron.is-open {
   transform: rotate(180deg);
+  color: var(--color-primary);
 }
 
 .row-detail {
-  padding-bottom: var(--space-lg);
-}
-
-.detail-view-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-lg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--card-radius);
-  background: var(--color-background);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .detail-lines {
@@ -1046,27 +1075,28 @@ onBeforeUnmount(() => {
 }
 
 .detail-meta {
-  font-size: var(--font-size-description);
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
 
-.detail-meta-strong {
-  font-size: var(--font-size-body);
-  font-weight: 600;
-  color: var(--color-text);
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
 }
 
-.detail-stack {
-  font-size: var(--font-size-description);
-  color: var(--color-primary);
-  font-weight: 500;
+.detail-tag {
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-micro);
 }
 
-.detail-text,
-.detail-rich {
-  font-size: var(--font-size-body);
+.detail-text {
+  font-size: var(--font-size-caption);
   color: var(--color-text);
-  line-height: var(--line-height-body);
+  line-height: 1.65;
 }
 
 .detail-link,
@@ -1074,7 +1104,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-md);
-  font-size: var(--font-size-description);
+  font-size: var(--font-size-caption);
 }
 
 .detail-link a,
@@ -1082,25 +1112,24 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-.detail-bullets {
-  padding-left: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  font-size: var(--font-size-body);
-  color: var(--color-text);
-  line-height: var(--line-height-body);
+.detail-bullet-seq {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-micro);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  margin-top: var(--space-2xs);
 }
 
-.detail-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-  padding-top: var(--space-sm);
-}
-
-.detail-footer .el-button {
-  margin-left: 0;
+.detail-bullet-body {
+  flex: 1;
+  min-width: 0;
 }
 </style>

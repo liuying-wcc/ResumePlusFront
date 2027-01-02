@@ -10,8 +10,8 @@
     >
       <!-- 个人总结 -->
       <template v-if="category === 'summary'">
-        <el-form-item label="编辑个人总结" prop="content">
-          <RichTextEditor
+        <el-form-item label="个人总结正文" prop="content">
+          <CompactRichInput
             v-model="draft.content"
             placeholder="用一段独立的正文描述一项个人特点或做事方式…"
           />
@@ -44,23 +44,28 @@
 
       <!-- 专业技能 -->
       <template v-else-if="category === 'skills'">
-        <el-form-item label="名称（选填，仅用于列表辨认，选入正式稿只复制正文）" prop="name">
-          <el-input v-model="draft.name" placeholder="例如：Java 并发编程" clearable />
+        <el-form-item label="分组名称（选填，正文无需重复填写名称，写入正式简历时会自动拼接）" prop="name">
+          <el-input v-model="draft.name" placeholder="例如：后端开发与存储" clearable />
         </el-form-item>
         <el-form-item label="技能正文" prop="content">
-          <RichTextEditor
+          <CompactRichInput
             v-model="draft.content"
-            placeholder="填写可独立选用的专业技能描述…"
+            placeholder="填写该方向掌握的核心技能与熟练程度…"
           />
         </el-form-item>
       </template>
 
-      <!-- 荣誉与证书 -->
+      <!-- 荣誉与证书（1–2 行轻量纯文本，无重型富文本工具栏） -->
       <template v-else-if="category === 'honors'">
         <el-form-item label="荣誉与证书内容" prop="content">
-          <RichTextEditor
-            v-model="draft.content"
-            placeholder="填写荣誉或证书名称、获奖时间及必要说明…"
+          <el-input
+            :model-value="honorText"
+            type="textarea"
+            :autosize="{ minRows: 1, maxRows: 2 }"
+            resize="none"
+            maxlength="200"
+            placeholder="例如：全国大学生数学建模竞赛二等奖（2024.11）"
+            @update:model-value="handleHonorInput"
           />
         </el-form-item>
       </template>
@@ -89,12 +94,13 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import RichTextEditor from '@/components/editor/RichTextEditor.vue'
+import CompactRichInput from '@/components/common/CompactRichInput.vue'
 import EducationFields from '@/components/resume-fields/EducationFields.vue'
 import ExperienceFields from '@/components/resume-fields/ExperienceFields.vue'
 import ProjectFields from '@/components/resume-fields/ProjectFields.vue'
 import OpensourceFields from '@/components/resume-fields/OpensourceFields.vue'
 import { stripHtml } from '@/constants/profileCategories'
+import { wrapPlainAsHtml } from '@/models/resume'
 import { useFormEditMachine } from '@/composables/useFormEditMachine'
 import {
   buildProfilePayloadData,
@@ -115,6 +121,7 @@ const emit = defineEmits(['save', 'cancel', 'dirty-change'])
 
 const formRef = ref(null)
 const draft = reactive(createEmptyProfileDraft())
+const honorText = ref('')
 
 const machine = useFormEditMachine({
   getSnapshot: () => buildProfilePayloadData(props.category, draft),
@@ -123,7 +130,13 @@ const machine = useFormEditMachine({
 
 function hydrate() {
   fillProfileDraft(draft, props.item)
+  honorText.value = stripHtml(draft.content)
   machine.syncBaseline({ hasContent: Boolean(props.item?.id) })
+}
+
+function handleHonorInput(val) {
+  honorText.value = val
+  draft.content = wrapPlainAsHtml(val)
 }
 
 watch(

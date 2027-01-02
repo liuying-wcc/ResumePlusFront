@@ -27,8 +27,9 @@
     </div>
 
     <el-form-item label="贡献描述" prop="description">
-      <RichTextEditor
+      <CompactRichInput
         :model-value="item.description"
+        show-link
         placeholder="描述你在该项目中的具体贡献、修复的问题或新增特性…"
         @update:model-value="patch('description', $event)"
       />
@@ -37,7 +38,7 @@
 </template>
 
 <script setup>
-import RichTextEditor from '@/components/editor/RichTextEditor.vue'
+import CompactRichInput from '@/components/common/CompactRichInput.vue'
 
 defineProps({
   item: { type: Object, required: true },

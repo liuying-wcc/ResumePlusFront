@@ -9,37 +9,35 @@
       </el-form-item>
     </div>
 
-    <div class="field-grid-2">
-      <el-form-item label="起止年月">
-        <div class="month-range-row">
-          <el-date-picker
-            :model-value="item.startDate"
-            type="month"
-            value-format="YYYY.MM"
-            format="YYYY.MM"
-            placeholder="开始"
-            class="month-field"
-            @update:model-value="patch('startDate', $event || '')"
-          />
-          <span class="range-sep">—</span>
-          <el-date-picker
-            :model-value="item.endDate"
-            type="month"
-            value-format="YYYY.MM"
-            format="YYYY.MM"
-            placeholder="结束"
-            class="month-field"
-            :disabled="item.isCurrent"
-            @update:model-value="patch('endDate', $event || '')"
-          />
-          <el-checkbox :model-value="item.isCurrent" @update:model-value="handleCurrentToggle">至今</el-checkbox>
-        </div>
-      </el-form-item>
+    <el-form-item label="起止年月">
+      <div class="month-range-row">
+        <el-date-picker
+          :model-value="item.startDate"
+          type="month"
+          value-format="YYYY.MM"
+          format="YYYY.MM"
+          placeholder="开始年月"
+          class="month-field"
+          @update:model-value="patch('startDate', $event || '')"
+        />
+        <span class="range-sep">—</span>
+        <el-date-picker
+          :model-value="item.endDate"
+          type="month"
+          value-format="YYYY.MM"
+          format="YYYY.MM"
+          placeholder="结束年月"
+          class="month-field"
+          :disabled="item.isCurrent"
+          @update:model-value="patch('endDate', $event || '')"
+        />
+        <el-checkbox :model-value="item.isCurrent" @update:model-value="handleCurrentToggle">至今</el-checkbox>
+      </div>
+    </el-form-item>
 
-      <el-form-item label="项目链接（选填）" prop="link">
-        <el-input :model-value="item.link" placeholder="https://example.com/project" clearable @update:model-value="patch('link', $event)" />
-      </el-form-item>
-    </div>
+    <el-form-item label="项目链接（选填）" prop="link">
+      <el-input :model-value="item.link" placeholder="https://example.com/project" clearable @update:model-value="patch('link', $event)" />
+    </el-form-item>
 
     <div class="inline-row">
       <span class="inline-row-label">技术栈</span>
