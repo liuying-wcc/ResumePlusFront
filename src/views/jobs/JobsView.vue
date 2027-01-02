@@ -824,8 +824,9 @@ function openCreateForJob() {
 }
 
 function navigateToEditor(id, mode) {
-  const tab = mode === 'manual' ? 'material' : mode === 'ai' ? 'assistant' : undefined
-  router.push({ path: `/resumes/${id}`, query: tab ? { tab } : undefined })
+  const query =
+    mode === 'ai' ? { recommend: '1' } : mode === 'manual' ? { tab: 'material' } : undefined
+  router.push({ path: `/resumes/${id}`, query })
 }
 
 async function handlePreparedCreated({ id, mode }) {

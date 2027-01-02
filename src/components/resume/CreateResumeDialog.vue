@@ -36,8 +36,14 @@
             />
           </el-form-item>
 
-          <el-form-item v-if="!lockedJob" label="关联岗位（可选）" prop="jobId">
+          <el-form-item
+            v-if="!lockedJob"
+            label="关联岗位（使用 AI 推荐时必选）"
+            prop="jobId"
+            :class="{ 'is-job-guided': jobGuideActive }"
+          >
             <el-select
+              ref="jobSelectRef"
               v-model="form.jobId"
               placeholder="选择在用岗位（可留空）"
               filterable
@@ -53,6 +59,9 @@
                 :label="formatJobLabel(job)"
               />
             </el-select>
+            <span v-if="jobGuideActive && !hasTargetJob" class="job-guide-hint">
+              请先选择目标岗位，选完即可使用 AI 推荐
+            </span>
           </el-form-item>
         </div>
       </el-form>
@@ -166,13 +175,17 @@
             type="button"
             role="radio"
             class="mode-card"
-            :class="{ selected: form.mode === mode.value }"
+            :class="{
+              selected: form.mode === mode.value,
+              'needs-job': mode.value === 'ai' && !hasTargetJob,
+            }"
             :aria-checked="form.mode === mode.value"
             :disabled="formSubmit.submitting.value"
-            @click="form.mode = mode.value"
+            @click="selectMode(mode.value)"
           >
             <span class="mode-dot" aria-hidden="true" />
             <span class="mode-label">{{ mode.label }}</span>
+            <span v-if="mode.value === 'ai' && !hasTargetJob" class="mode-hint">需先选岗位</span>
           </button>
         </div>
       </section>
@@ -221,8 +234,10 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 import { ArrowLeft, ArrowRight, Check } from '@element-plus/icons-vue'
 import { label as formatJobLabel } from '@/api/jobs'
+import { AI_TERMS } from '@/constants/terms'
 import { useResumeStore } from '@/stores/resume'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { RESUME_DEMO, RESUME_DEMO_EN } from '@/templates/demo'
@@ -242,6 +257,8 @@ const emit = defineEmits(['update:modelValue', 'created'])
 const resumeStore = useResumeStore()
 const formSubmit = useFormSubmit()
 const formRef = ref(null)
+const jobSelectRef = ref(null)
+const jobGuideActive = ref(false)
 const titleTouched = ref(false)
 const selectedCategory = ref('全部分类')
 const templatePage = ref(1)
@@ -266,6 +283,7 @@ const rules = {
 }
 
 const activeJobs = computed(() => props.jobs.filter((job) => !job.archived))
+const hasTargetJob = computed(() => Boolean(props.lockedJob || form.jobId))
 
 const dialogTitle = computed(() =>
   props.lockedJob ? `为「${formatJobLabel(props.lockedJob)}」新建简历` : '新建简历',
@@ -310,6 +328,7 @@ function suggestTitle(job) {
 
 function initForm() {
   formSubmit.reset()
+  jobGuideActive.value = false
   titleTouched.value = false
   selectedCategory.value = '全部分类'
   templatePage.value = 1
@@ -338,7 +357,24 @@ watch(
   },
 )
 
+function selectMode(mode) {
+  if (mode === 'ai' && !hasTargetJob.value) {
+    jobGuideActive.value = true
+    ElMessage.warning({ message: AI_TERMS.recommendRequireJobTip, grouping: true })
+    jobSelectRef.value?.focus?.()
+    return
+  }
+  jobGuideActive.value = false
+  form.mode = mode
+}
+
 function handleJobChange(jobId) {
+  if (jobId) {
+    jobGuideActive.value = false
+  } else if (form.mode === 'ai') {
+    form.mode = 'direct'
+    ElMessage.info({ message: '已取消关联岗位，创建方式已切回「直接编辑」', grouping: true })
+  }
   if (titleTouched.value && form.title.trim()) return
   const matched = activeJobs.value.find((item) => item.id === jobId)
   if (matched) form.title = suggestTitle(matched)
@@ -403,6 +439,18 @@ async function handleConfirm() {
 
 .create-form :deep(.el-form-item) {
   margin-bottom: 0;
+}
+
+.is-job-guided :deep(.el-select__wrapper) {
+  box-shadow: 0 0 0 2px var(--color-primary) inset;
+}
+
+.job-guide-hint {
+  display: block;
+  margin-top: var(--space-xs);
+  font-size: var(--font-size-micro);
+  color: var(--color-warning);
+  line-height: var(--line-height-heading);
 }
 
 .section-label {
@@ -516,7 +564,7 @@ async function handleConfirm() {
 .tpl-thumb {
   width: 92px;
   aspect-ratio: 210 / 297;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -531,17 +579,17 @@ async function handleConfirm() {
 
 .tpl-mini-sheet {
   height: 100%;
-  padding: 12px 10px;
+  padding: var(--space-md) var(--space-sm);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--space-xs);
 }
 
 .mini-bar {
   display: block;
   height: 4px;
   width: 100%;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--color-border);
 }
 
@@ -624,8 +672,25 @@ async function handleConfirm() {
     background-color var(--duration-fast);
 }
 
+.mode-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mode-card.needs-job {
+  border-color: var(--color-border-strong);
+  background: var(--color-background);
+}
+
 .mode-card:hover:not(:disabled) {
   border-color: var(--color-primary);
+}
+
+.mode-hint {
+  margin-left: auto;
+  font-size: var(--font-size-micro);
+  color: var(--color-text-muted);
+  font-weight: 400;
 }
 
 .mode-card.selected {

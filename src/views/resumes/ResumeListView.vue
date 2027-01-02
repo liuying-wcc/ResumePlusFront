@@ -331,8 +331,9 @@ function openCreateDialog() {
 async function handleResumeCreated({ id, mode, jobId }) {
   notifySuccess('简历已创建')
   if (id) {
-    const tab = mode === 'manual' ? 'material' : mode === 'ai' ? 'assistant' : undefined
-    router.push({ path: `/resumes/${id}`, query: tab ? { tab } : undefined })
+    const query =
+      mode === 'ai' ? { recommend: '1' } : mode === 'manual' ? { tab: 'material' } : undefined
+    router.push({ path: `/resumes/${id}`, query })
     return
   }
   await store.fetchResumes(1)

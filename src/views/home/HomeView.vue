@@ -303,8 +303,9 @@ function handleQuickCreateResume() {
 function handleResumeCreated({ id, mode }) {
   notifySuccess('简历已创建')
   if (id) {
-    const tab = mode === 'manual' ? 'material' : mode === 'ai' ? 'assistant' : undefined
-    router.push({ path: `/resumes/${id}`, query: tab ? { tab } : undefined })
+    const query =
+      mode === 'ai' ? { recommend: '1' } : mode === 'manual' ? { tab: 'material' } : undefined
+    router.push({ path: `/resumes/${id}`, query })
     return
   }
   loadHomeData()
