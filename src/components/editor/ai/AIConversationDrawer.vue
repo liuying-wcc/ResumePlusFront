@@ -46,7 +46,7 @@
       variant="error"
       :title="AI_TERMS.historyFailedTitle"
       :description="chat.connectionError || '请稍后重试获取历史记录。'"
-      :action-label="chat.connectionError ? AI_TERMS.reconnect : '重试'"
+      :action-text="chat.connectionError ? AI_TERMS.reconnect : '重试'"
       @action="chat.connectionError ? chat.refresh() : chat.list()"
     />
 

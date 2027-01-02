@@ -1,27 +1,12 @@
 <template>
   <form class="composer" @submit.prevent="submit">
-    <div class="context-bar">
-      <div class="context-jd">
-        <el-tooltip
-          v-if="jobLabel"
-          :content="AI_TERMS.jdExcludeNotesTip"
-          placement="top"
-        >
+    <div class="context-bar" :class="{ 'is-end': !jobLabel }">
+      <div v-if="jobLabel" class="context-jd">
+        <el-tooltip :content="AI_TERMS.jdExcludeNotesTip" placement="top">
           <span class="jd-pill">
-            <strong>{{ AI_TERMS.jdPrefix }}</strong>
-            <span class="jd-dot" aria-hidden="true">·</span>
             <span class="jd-name">{{ jobLabel }}</span>
           </span>
         </el-tooltip>
-        <el-button
-          v-else
-          size="small"
-          class="import-jd-btn"
-          native-type="button"
-          @click="emit('import-jd')"
-        >
-          {{ AI_TERMS.importJd }}
-        </el-button>
       </div>
 
       <label class="profile-toggle">
@@ -143,7 +128,6 @@ const emit = defineEmits([
   'send',
   'stop',
   'remove',
-  'import-jd',
 ])
 
 const input = ref()
@@ -195,6 +179,10 @@ function onKeydown(event) {
   gap: var(--space-sm);
 }
 
+.context-bar.is-end {
+  justify-content: flex-end;
+}
+
 .context-jd {
   min-width: 0;
   max-width: 100%;
@@ -210,26 +198,14 @@ function onKeydown(event) {
   background: var(--color-primary-soft);
   color: var(--color-primary-hover);
   font-size: var(--font-size-caption);
+  font-weight: 600;
   line-height: 1.4;
-}
-
-.jd-pill strong {
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.jd-dot {
-  opacity: 0.6;
 }
 
 .jd-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.import-jd-btn {
-  border-style: dashed;
 }
 
 .profile-toggle {
@@ -260,8 +236,9 @@ function onKeydown(event) {
   text-overflow: ellipsis;
 }
 
-.composer :deep(.el-textarea__inner) {
-  padding: var(--space-xs) 2px;
+.composer :deep(.el-textarea__inner),
+.composer :deep(.el-textarea__inner:focus) {
+  padding: var(--space-xs) var(--space-2xs);
   box-shadow: none;
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
@@ -300,7 +277,7 @@ function onKeydown(event) {
   height: 9px;
   margin-right: var(--space-xs);
   background: currentColor;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .hint {

@@ -1,6 +1,5 @@
 import { phaseFor, restorePhases, updateTool } from './aiPhases'
 import { appendDelta, recoverStream } from './useAIStreamRecovery'
-import { useAIModelPreference } from './useAIModelPreference'
 import { useAIConversation } from './useAIConversation'
 import { computed, onBeforeUnmount, onMounted, reactive, watch } from 'vue'
 import { getAIModels, sendAIMessage, stopAIMessage } from '@/api/ai'
@@ -11,8 +10,16 @@ function messageId() {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+function getAiCode(error) {
+  return error?.data?.aiCode ?? error?.aiCode ?? ''
+}
+
+function pickDefaultModel(models, currentCode) {
+  if (currentCode && models.some((m) => m.modelCode === currentCode)) return currentCode
+  return (models.find((m) => m.defaultModel) || models[0])?.modelCode || ''
+}
+
 export function useAIChat(store, workspace) {
-  const preference = useAIModelPreference()
   const chat = reactive({
     models: [],
     modelFailed: false,
@@ -68,7 +75,7 @@ export function useAIChat(store, workspace) {
       )
         return
       chat.model = code
-      chat.notice = preference.save(code) ? '' : '当前模型已切换，但无法保存偏好。'
+      chat.notice = ''
     },
     reportFailure(error, fallback) {
       if (error?.sessionChanged || error?.authInvalid) {
@@ -84,7 +91,7 @@ export function useAIChat(store, workspace) {
       ) {
         chat.setupError = aiMessage(error, 'AI 服务暂时不可用')
       } else if (fallback) chat.historyError = aiMessage(error, fallback)
-      else if (error.aiCode) chat.notice = aiMessage(error)
+      else if (getAiCode(error)) chat.notice = aiMessage(error)
     },
     refresh,
     send,
@@ -96,20 +103,6 @@ export function useAIChat(store, workspace) {
   let generation = 0
   const sessionId = localStorage.getItem('authSessionId')
   const sameSession = () => localStorage.getItem('authSessionId') === sessionId
-
-  // Retain only the tab choice across F5. The server owns all text and run IDs.
-  const tabKey = 'resumeplus:assistant:' + location.pathname
-  if (
-    performance.getEntriesByType('navigation')[0]?.type === 'reload' &&
-    sessionStorage.getItem(tabKey) === 'open'
-  )
-    workspace.value = 'assistant'
-  sessionStorage.removeItem(tabKey)
-  function hide() {
-    if (workspace.value === 'assistant') sessionStorage.setItem(tabKey, 'open')
-    else sessionStorage.removeItem(tabKey)
-    leave()
-  }
 
   const history = useAIConversation(chat, store, () => current, sameSession, resume)
   async function refresh() {
@@ -126,13 +119,8 @@ export function useAIChat(store, workspace) {
       if (!Array.isArray(models)) throw new Error('模型列表格式异常')
       chat.modelFailed = false
       chat.models = models
-      const selected = chat.models.some((m) => m.modelCode === chat.model)
-        ? { code: chat.model }
-        : preference.restore(chat.models)
-      chat.model = selected.code
+      chat.model = pickDefaultModel(chat.models, chat.model)
       await history.load(chat.restored ? chat.cid : undefined)
-      if (owner === generation && sameSession() && !chat.connectionError && !chat.notice)
-        chat.notice = selected.fallback || ''
     } catch (error) {
       if (owner !== generation || !sameSession()) return
       chat.modelFailed = true
@@ -377,7 +365,7 @@ export function useAIChat(store, workspace) {
     } catch (error) {
       if (current !== turn) return
       if (turn.requestId && !turn.confirmedStop) return
-      if (!turn.requestId && !error.aiCode) chat.reportFailure(error)
+      if (!turn.requestId && !getAiCode(error)) chat.reportFailure(error)
       if (!turn.requestId && !error.response && !error.code?.toString().match(/^4/))
         turn.uncertain = true
       answer.status = turn.confirmedStop ? 'cancelled' : 'failed'
@@ -428,9 +416,9 @@ export function useAIChat(store, workspace) {
 
   async function requestStop(turn) {
     try {
-      const { data } = await stopAIMessage(turn.requestId)
+      const result = await stopAIMessage(turn.requestId)
       if (current !== turn) return
-      if (data.status === 'CANCELLED') {
+      if (result?.status === 'CANCELLED') {
         // Java 已确认停止。等原流送完剩余文字，异常时有界退出。
         turn.stopTimer = setTimeout(() => {
           if (current !== turn) return
@@ -520,13 +508,13 @@ export function useAIChat(store, workspace) {
   onMounted(() => {
     window.addEventListener('online', online)
     window.addEventListener('pageshow', restore)
-    window.addEventListener('pagehide', hide)
+    window.addEventListener('pagehide', leave)
     window.addEventListener('storage', handleSession)
   })
   onBeforeUnmount(() => {
     window.removeEventListener('online', online)
     window.removeEventListener('pageshow', restore)
-    window.removeEventListener('pagehide', hide)
+    window.removeEventListener('pagehide', leave)
     window.removeEventListener('storage', handleSession)
     leave()
   })

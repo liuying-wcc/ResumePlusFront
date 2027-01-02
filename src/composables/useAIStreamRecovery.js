@@ -44,7 +44,8 @@ export async function recoverStream(turn, resumeId, receive, valid) {
     } catch (e) {
       if (turn.syncHistory || signal.aborted || !valid()) return
       // 只恢复传输中断。已收到业务拒绝时，重新加载 pending 历史会再次触发续传。
-      if (e.aiCode || e.authInvalid || e.sessionChanged || e.response || retry >= 5) throw e
+      if (e?.data?.aiCode || e?.aiCode || e?.authInvalid || e?.sessionChanged || e?.response || retry >= 5)
+        throw e
     }
     if (retry >= 5) throw new Error('连接中断，无法继续接收回答，请刷新会话。')
   }

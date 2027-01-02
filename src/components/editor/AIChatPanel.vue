@@ -11,7 +11,7 @@
         variant="error"
         :title="chat.connectionError || AI_TERMS.connectionFailedTitle"
         :description="AI_TERMS.connectionFailedDesc"
-        :action-label="AI_TERMS.reconnect"
+        :action-text="AI_TERMS.reconnect"
         @action="chat.refresh"
       />
       <p v-else class="connecting-text">{{ AI_TERMS.connecting }}</p>
@@ -74,7 +74,6 @@
               @update:model="chat.selectModel"
               @update:allow-read-profile="allowReadProfile = $event"
               @remove="chat.removeReference"
-              @import-jd="handleImportJd"
               @send="chat.send"
               @stop="chat.stop"
             />
@@ -124,8 +123,6 @@
             @update:model="chat.selectModel"
             @update:allow-read-profile="allowReadProfile = $event"
             @remove="chat.removeReference"
-            @quick-action="applyQuickAction"
-            @import-jd="handleImportJd"
             @send="chat.send"
             @stop="chat.stop"
           />
@@ -138,7 +135,6 @@
 <script setup>
 import { computed, nextTick, ref, toRef } from 'vue'
 import { Document, MagicStick, Refresh, Search } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
 import { AI_QUICK_ACTIONS, AI_TERMS } from '@/constants/terms'
 import StatePanel from '@/components/common/StatePanel.vue'
 import AIConversationDrawer from './ai/AIConversationDrawer.vue'
@@ -187,13 +183,6 @@ async function applyQuickAction(action) {
   draft.value = action.prompt
   await nextTick()
   composer.value?.focus()
-}
-
-function handleImportJd() {
-  ElMessage.info({
-    message: '当前简历尚未关联岗位，可在简历库或岗位库关联岗位后自动带入 JD。',
-    grouping: true,
-  })
 }
 </script>
 
