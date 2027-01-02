@@ -1,6 +1,20 @@
 <template>
   <main class="editor-page">
-    <ToolBar :read-only="!store.hydrated" @fullscreen="fullscreenOpen = true" />
+    <ToolBar
+      :read-only="editorLocked"
+      :ai-locked="chat.locked"
+      @fullscreen="fullscreenOpen = true"
+    />
+
+    <div v-if="store.conflictError" class="conflict-bar">
+      <FeedbackBanner
+        tone="danger"
+        title="检测到跨窗口版本冲突，已暂停自动保存"
+        :description="store.conflictError"
+        action-text="加载最新内容"
+        @action="handleReloadLatest"
+      />
+    </div>
 
     <div v-if="store.loadError && !store.loading" class="editor-load-error">
       <StatePanel
@@ -45,6 +59,9 @@
             @click="switchWorkspace('assistant')"
           >
             {{ EDITOR_TERMS.tabAssistant }}
+            <span v-if="chat.suggestions.length" class="tab-badge">
+              {{ chat.suggestions.length }}
+            </span>
           </button>
           <button
             v-if="store.jobId"
@@ -62,26 +79,57 @@
         <div class="workspace-stage">
           <Transition name="panel-fade" mode="out-in">
             <div v-if="activeWorkspace === 'editor'" key="editor" class="stage-pane">
-              <ModulePanel @pick-material="openMaterialPicker" />
+              <div v-if="chat.locked" class="lock-notice-bar">
+                <FeedbackBanner
+                  tone="info"
+                  compact
+                  :title="AI_TERMS.aiGeneratingBadge"
+                  description="AI 助手正在生成或处理建议，完成后自动恢复编辑。"
+                  action-text="前往查看"
+                  @action="switchWorkspace('assistant')"
+                />
+              </div>
+              <div class="pane-inner" :inert="editorLocked">
+                <ModulePanel @pick-material="openMaterialPicker" />
+              </div>
             </div>
 
-            <div v-else-if="activeWorkspace === 'material'" key="material" class="stage-pane is-padded">
-              <MaterialPickerPanel
-                :initial-category="materialCategory"
-                @preview-diff="diffPreviewData = $event"
-                @applied="handleMaterialApplied"
-                @cancel="switchWorkspace('editor')"
-              />
+            <div
+              v-else-if="activeWorkspace === 'material'"
+              key="material"
+              class="stage-pane is-padded"
+            >
+              <div v-if="chat.locked" class="lock-notice-bar is-flush">
+                <FeedbackBanner
+                  tone="info"
+                  compact
+                  :title="AI_TERMS.aiGeneratingBadge"
+                  description="AI 助手处理完成后即可继续选取素材写入。"
+                  action-text="前往查看"
+                  @action="switchWorkspace('assistant')"
+                />
+              </div>
+              <div class="pane-inner" :inert="editorLocked">
+                <MaterialPickerPanel
+                  :initial-category="materialCategory"
+                  @preview-diff="diffPreviewData = $event"
+                  @applied="handleMaterialApplied"
+                  @cancel="switchWorkspace('editor')"
+                />
+              </div>
             </div>
 
-            <!-- TODO(Batch 6): 接入完整 AI 助手流式对话、岗位 JD 带入、素材推荐与安全采纳 -->
-            <div v-else-if="activeWorkspace === 'assistant'" key="assistant" class="stage-pane is-padded assistant-placeholder">
-              <StatePanel
-                variant="empty"
-                title="AI 助手将于第 6 批次开放"
-                description="当前已完成无 AI 的完整求职编辑与 PDF 导出闭环；请先使用「简历编辑」与「素材选取」，后续批次将统一开放流式 AI 助手、按岗推荐素材与安全采纳。"
-                action-text="返回简历编辑"
-                @action="switchWorkspace('editor')"
+            <div v-else-if="activeWorkspace === 'assistant'" key="assistant" class="stage-pane">
+              <AIChatPanel
+                ref="aiPanelRef"
+                :chat="chat"
+                :visible="activeWorkspace === 'assistant'"
+                :job-label="jobLabelText"
+                :unlinked-job="!store.jobId"
+                @quote="handleQuote"
+                @resolve="chat.resolveSuggestion"
+                @locate="handleLocateSuggestion"
+                @bind-job="openBindJobDialog"
               />
             </div>
 
@@ -105,7 +153,7 @@
                   <p class="jd-text">{{ job.description || '暂未填写职位说明' }}</p>
                   <template v-if="job.notes">
                     <div class="jd-divider" />
-                    <h4 class="jd-notes-title">个人备注（仅本人可见，不进入 PDF）</h4>
+                    <h4 class="jd-notes-title">个人备注（仅本人可见，不进入 PDF 与 AI 上下文）</h4>
                     <p class="jd-text">{{ job.notes }}</p>
                   </template>
                 </article>
@@ -116,17 +164,67 @@
       </section>
 
       <PreviewCanvas
+        ref="previewRef"
         class="editor-right"
-        :assistant="false"
-        :editable="activeWorkspace === 'editor'"
-        :suggestions="[]"
-        :locked="false"
-        :loading="false"
+        :assistant="activeWorkspace === 'assistant'"
+        :editable="activeWorkspace === 'editor' && !editorLocked"
+        :suggestions="chat.suggestions"
+        :locked="chat.locked || Boolean(store.conflictError)"
+        :loading="chat.suggestionsLoading"
         :diff-preview-data="diffPreviewData"
-        :mode-label="activeWorkspace === 'material' ? EDITOR_TERMS.formalDraft : EDITOR_TERMS.livePreview"
+        :mode-label="
+          activeWorkspace === 'material' ? EDITOR_TERMS.formalDraft : EDITOR_TERMS.livePreview
+        "
         @select-module="handleSelectModule"
+        @quote="handleQuote"
+        @resolve="chat.resolveSuggestion"
       />
     </div>
+
+    <!-- 一次性「AI 分步推荐」大弹窗：仅从新建简历选择「AI 推荐」进入时打开 -->
+    <AiRecommendDialog
+      v-if="recommendOpen"
+      v-model="recommendOpen"
+      @finished="recommendOpen = false"
+    />
+
+    <!-- 未关联岗位引导框触发的轻量原地关联岗位弹窗 -->
+    <el-dialog
+      v-model="bindJobOpen"
+      title="关联目标岗位"
+      width="min(460px, 92vw)"
+      align-center
+      destroy-on-close
+    >
+      <p class="bind-job-desc">
+        关联在用目标岗位后，AI 助手将自动结合该岗位 JD 为你提供更有针对性的诊断与改写（不含个人备注）。
+      </p>
+      <el-select
+        v-model="selectedBindJobId"
+        placeholder="请选择在用目标岗位"
+        filterable
+        :loading="bindJobsLoading"
+        style="width: 100%"
+      >
+        <el-option
+          v-for="item in activeJobOptions"
+          :key="item.id"
+          :label="label(item)"
+          :value="item.id"
+        />
+      </el-select>
+      <template #footer>
+        <el-button :disabled="bindJobSaving" @click="bindJobOpen = false">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="bindJobSaving"
+          :disabled="!selectedBindJobId"
+          @click="confirmBindJob"
+        >
+          确认关联
+        </el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog
       v-model="fullscreenOpen"
@@ -173,17 +271,21 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getJobDetail, label } from '@/api/jobs'
-import { EDITOR_TERMS } from '@/constants/terms'
+import { bindResume, getJobChoices, getJobDetail, label } from '@/api/jobs'
+import { AI_TERMS, EDITOR_TERMS } from '@/constants/terms'
 import { useEditorStore } from '@/stores/editor'
+import { useAIChat } from '@/composables/useAIChat'
 import ToolBar from '@/components/editor/ToolBar.vue'
 import ModulePanel from '@/components/editor/ModulePanel.vue'
 import MaterialPickerPanel from '@/components/editor/MaterialPickerPanel.vue'
+import AIChatPanel from '@/components/editor/AIChatPanel.vue'
+import AiRecommendDialog from '@/components/editor/ai/AiRecommendDialog.vue'
 import PreviewCanvas from '@/components/editor/PreviewCanvas.vue'
 import ResumePreview from '@/components/resume/ResumePreview.vue'
+import FeedbackBanner from '@/components/common/FeedbackBanner.vue'
 import StatePanel from '@/components/common/StatePanel.vue'
 
 const VALID_TABS = new Set(['editor', 'material', 'assistant', 'job'])
@@ -193,17 +295,35 @@ const router = useRouter()
 const store = useEditorStore()
 
 const activeWorkspace = ref(resolveTab(route.query.tab))
+const chat = useAIChat(store, activeWorkspace)
+const aiPanelRef = ref(null)
+const previewRef = ref(null)
+
 const materialCategory = ref('project')
 const diffPreviewData = ref(null)
 const fullscreenOpen = ref(false)
 const fullscreenPage = ref(1)
 const fullscreenPageCount = ref(1)
+const recommendOpen = ref(false)
+const pendingRecommend = ref(route.query.recommend === '1')
 const job = ref(null)
 const jobLoading = ref(false)
 const jobError = ref('')
 
+const bindJobOpen = ref(false)
+const bindJobsLoading = ref(false)
+const bindJobSaving = ref(false)
+const bindJobList = ref([])
+const selectedBindJobId = ref(null)
+
 let moduleTimer = null
 let metaTimer = null
+
+const editorLocked = computed(
+  () => !store.hydrated || chat.locked || Boolean(store.conflictError),
+)
+const jobLabelText = computed(() => (job.value ? label(job.value) : ''))
+const activeJobOptions = computed(() => bindJobList.value.filter((item) => !item.archived))
 
 function resolveTab(raw) {
   const val = Array.isArray(raw) ? raw[0] : raw
@@ -224,6 +344,7 @@ function switchWorkspace(tab) {
 }
 
 function openMaterialPicker(category) {
+  if (editorLocked.value) return
   if (category) materialCategory.value = category
   switchWorkspace('material')
 }
@@ -235,6 +356,47 @@ function handleMaterialApplied() {
 
 function handleSelectModule(tab) {
   if (tab) store.activeModule = tab
+}
+
+async function handleQuote(source, item, title) {
+  chat.quote(source, item, title)
+  await nextTick()
+  aiPanelRef.value?.focus()
+}
+
+function handleLocateSuggestion(card) {
+  previewRef.value?.locateCard(card)
+}
+
+async function openBindJobDialog() {
+  selectedBindJobId.value = null
+  bindJobOpen.value = true
+  if (bindJobList.value.length) return
+  bindJobsLoading.value = true
+  try {
+    const data = await getJobChoices()
+    bindJobList.value = data?.jobs || []
+  } catch {
+    bindJobList.value = []
+  } finally {
+    bindJobsLoading.value = false
+  }
+}
+
+async function confirmBindJob() {
+  if (!selectedBindJobId.value || !store.resumeId || bindJobSaving.value) return
+  bindJobSaving.value = true
+  try {
+    await bindResume(store.resumeId, selectedBindJobId.value, store.jobId || null)
+    store.setJobId(selectedBindJobId.value)
+    bindJobOpen.value = false
+    await loadJobDetail()
+    ElMessage.success({ message: '已关联目标岗位，后续对话将自动带入岗位说明', grouping: true })
+  } catch (error) {
+    if (!error?.handled) ElMessage.error(error?.message || '关联岗位失败，请重试')
+  } finally {
+    bindJobSaving.value = false
+  }
 }
 
 async function loadJobDetail() {
@@ -270,6 +432,15 @@ async function loadCurrentResume(id) {
     if (activeWorkspace.value === 'job' && !store.jobId) {
       activeWorkspace.value = 'editor'
     }
+    if (pendingRecommend.value && store.jobId) {
+      pendingRecommend.value = false
+      recommendOpen.value = true
+      const nextQuery = { ...route.query }
+      delete nextQuery.recommend
+      void router.replace({ query: nextQuery })
+    } else if (pendingRecommend.value) {
+      pendingRecommend.value = false
+    }
   } catch (error) {
     if (!error?.handled) {
       ElMessage.error(error?.message || '简历加载失败')
@@ -279,6 +450,14 @@ async function loadCurrentResume(id) {
 
 function reloadResume() {
   void loadCurrentResume(route.params.id)
+}
+
+async function handleReloadLatest() {
+  await store.reloadLatest()
+  if (activeWorkspace.value === 'assistant' && chat.cid) {
+    void chat.loadSuggestions(chat.cid)
+  }
+  ElMessage.success({ message: '已同步最新简历内容', grouping: true })
 }
 
 watch(
@@ -294,6 +473,8 @@ watch(
   () => route.params.id,
   (nextId, prevId) => {
     if (nextId && nextId !== prevId) {
+      pendingRecommend.value = route.query.recommend === '1'
+      recommendOpen.value = false
       void loadCurrentResume(nextId)
     }
   },
@@ -314,7 +495,7 @@ watch([() => store.jobId, activeWorkspace], ([id, tab]) => {
 watch(
   () => store.content,
   () => {
-    if (!store.hydrated) return
+    if (!store.hydrated || store.conflictError || chat.locked) return
     clearTimeout(moduleTimer)
     moduleTimer = setTimeout(() => store.saveDirtyModules(), 500)
   },
@@ -324,7 +505,7 @@ watch(
 watch(
   () => store.meta,
   () => {
-    if (!store.hydrated) return
+    if (!store.hydrated || store.conflictError || chat.locked) return
     clearTimeout(metaTimer)
     metaTimer = setTimeout(() => store.saveMeta(), 600)
   },
@@ -332,7 +513,7 @@ watch(
 )
 
 function handleBeforeUnload(event) {
-  if (!store.hydrated || !store.dirty) return
+  if (!store.hydrated || !store.dirty || store.conflictError) return
   store.flushOnUnload()
   event.preventDefault()
   event.returnValue = ''
@@ -341,7 +522,7 @@ function handleBeforeUnload(event) {
 onBeforeRouteLeave(async () => {
   clearTimeout(moduleTimer)
   clearTimeout(metaTimer)
-  if (!store.hydrated || !store.dirty) return true
+  if (!store.hydrated || !store.dirty || store.conflictError) return true
   const saved = await store.flushPendingSaves()
   if (!saved) {
     ElMessage.error(store.saveError || store.titleError || '当前修改尚未保存完成，请重试后再离开')
@@ -370,6 +551,11 @@ onBeforeUnmount(() => {
   background: var(--workspace-background);
 }
 
+.conflict-bar {
+  padding: var(--space-sm) var(--space-xl) 0;
+  flex-shrink: 0;
+}
+
 .editor-load-error {
   flex: 1;
   display: flex;
@@ -384,13 +570,13 @@ onBeforeUnmount(() => {
   flex: 1;
   display: flex;
   min-height: 0;
-  padding: var(--space-md) var(--space-xl);
-  gap: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  gap: var(--space-md);
   overflow: hidden;
 }
 
 .editor-workspace {
-  width: clamp(500px, 49%, 780px);
+  width: clamp(540px, 52%, 860px);
   flex-shrink: 0;
   background: var(--color-surface);
   border-radius: var(--card-radius);
@@ -405,8 +591,8 @@ onBeforeUnmount(() => {
 .workspace-tabs-bar {
   display: flex;
   align-items: center;
-  gap: var(--space-xl);
-  padding: 0 var(--space-xl);
+  gap: var(--space-lg);
+  padding: 0 var(--space-lg);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
   flex-shrink: 0;
@@ -414,6 +600,9 @@ onBeforeUnmount(() => {
 
 .workspace-tab {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
   height: 52px;
   padding: 0 var(--space-xs);
   border: 0;
@@ -445,6 +634,16 @@ onBeforeUnmount(() => {
   background: var(--color-primary);
 }
 
+.tab-badge {
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-micro);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .workspace-stage {
   flex: 1;
   min-height: 0;
@@ -462,11 +661,23 @@ onBeforeUnmount(() => {
 }
 
 .stage-pane.is-padded {
-  padding: var(--space-lg) var(--space-xl);
+  padding: var(--space-md) var(--space-lg);
 }
 
-.assistant-placeholder {
-  justify-content: center;
+.lock-notice-bar {
+  padding: var(--space-md) var(--space-lg) 0;
+  flex-shrink: 0;
+}
+
+.lock-notice-bar.is-flush {
+  padding: 0 0 var(--space-md);
+}
+
+.pane-inner {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .job-description {
@@ -510,6 +721,12 @@ onBeforeUnmount(() => {
 .jd-loading {
   font-size: var(--font-size-description);
   color: var(--color-text-muted);
+}
+
+.bind-job-desc {
+  margin-bottom: var(--space-md);
+  font-size: var(--font-size-description);
+  color: var(--color-text-secondary);
 }
 
 .editor-right {

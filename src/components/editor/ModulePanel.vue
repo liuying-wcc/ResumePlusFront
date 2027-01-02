@@ -215,9 +215,9 @@ async function addModule() {
 }
 
 .module-nav {
-  width: 142px;
-  flex: 0 0 142px;
-  padding: var(--space-md) var(--space-sm) var(--space-md) var(--space-md);
+  width: 116px;
+  flex: 0 0 116px;
+  padding: var(--space-md) var(--space-xs) var(--space-md) var(--space-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -242,13 +242,13 @@ async function addModule() {
 
 .module-nav-item {
   width: 100%;
-  height: 38px;
-  padding: 0 var(--space-md);
+  height: 36px;
+  padding: 0 var(--space-sm);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-description);
+  font-size: var(--font-size-caption);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -261,7 +261,7 @@ async function addModule() {
 }
 
 .module-nav-item:hover {
-  background: var(--color-background);
+  background: var(--color-row-hover);
   color: var(--color-text);
 }
 
@@ -304,7 +304,7 @@ async function addModule() {
   border-left: 1px solid var(--color-border);
   overflow-x: hidden;
   overflow-y: auto;
-  padding: var(--space-md) var(--space-lg) var(--space-xl);
+  padding: var(--space-md) var(--space-md) var(--space-xl);
 }
 
 .module-pane {

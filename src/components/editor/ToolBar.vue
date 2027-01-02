@@ -28,33 +28,75 @@
       </el-dropdown>
 
       <div class="title-wrap" :inert="readOnly">
-        <div class="title-field">
-          <el-text class="component-text title-measure" aria-hidden="true">{{ store.meta.title || '简历名称' }}</el-text>
-          <el-input
-            ref="titleInput"
-            v-model="store.meta.title"
-            class="title-input"
-            placeholder="简历名称"
-            maxlength="100"
-            :aria-invalid="Boolean(store.titleError)"
-            :aria-describedby="store.titleError ? 'resume-title-error' : undefined"
-            @blur="saveTitle"
-            @keyup.enter="handleTitleEnter"
-          />
-        </div>
-        <el-button
-          class="edit-title-btn"
-          text
-          :icon="EditPen"
-          aria-label="修改简历名称"
-          title="修改简历名称"
-          @click="editTitle"
-        />
+        <el-popover
+          v-model:visible="renameOpen"
+          trigger="click"
+          placement="bottom-start"
+          :width="400"
+          :disabled="readOnly || aiLocked"
+          @show="openRenameDraft"
+          @after-enter="focusRenameInput"
+        >
+          <template #reference>
+            <el-tooltip
+              :content="store.meta.title || '未命名简历'"
+              placement="bottom"
+              :disabled="renameOpen || !store.meta.title"
+              :show-after="350"
+            >
+              <button
+                type="button"
+                class="title-trigger"
+                :class="{ 'is-open': renameOpen, 'has-error': Boolean(store.titleError) }"
+                aria-label="点击修改简历名称"
+              >
+                <span class="title-text">{{ store.meta.title || '未命名简历' }}</span>
+                <span class="rename-pill">
+                  <el-icon :size="13"><EditPen /></el-icon>
+                  <span>重命名</span>
+                </span>
+              </button>
+            </el-tooltip>
+          </template>
+
+          <div class="rename-popover-body">
+            <p class="rename-popover-title">修改简历名称</p>
+            <el-input
+              ref="renameInput"
+              v-model="renameDraft"
+              placeholder="输入简历名称"
+              maxlength="100"
+              show-word-limit
+              clearable
+              @keyup.enter="handleRenameEnter"
+              @keyup.esc="cancelRename"
+            />
+            <p v-if="renameError" class="rename-popover-error" role="alert">
+              {{ renameError }}
+            </p>
+            <div class="rename-popover-actions">
+              <el-button size="small" @click="cancelRename">取消</el-button>
+              <el-button
+                size="small"
+                type="primary"
+                :disabled="!renameDraft.trim()"
+                @click="confirmRename"
+              >
+                保存名称
+              </el-button>
+            </div>
+          </div>
+        </el-popover>
         <el-text v-if="store.titleError" id="resume-title-error" class="component-text title-error">{{
           store.titleError
         }}</el-text>
       </div>
+      <span v-if="aiLocked" class="ai-lock-pill" role="status">
+        <span class="lock-dot" aria-hidden="true" />
+        {{ AI_TERMS.aiGeneratingBadge }}
+      </span>
       <el-text
+        v-else
         class="save-status"
         :class="savePhase"
         role="status"
@@ -69,14 +111,18 @@
         <el-icon v-else><Clock /></el-icon>
         <el-text class="component-text">{{ saveStatusText }}</el-text>
       </el-text>
-      <el-button v-if="store.saveError && !readOnly" text type="danger" @click="store.flushPendingSaves()"
+      <el-button
+        v-if="store.saveError && !readOnly && !aiLocked"
+        text
+        type="danger"
+        @click="store.flushPendingSaves()"
         >重试保存</el-button
       >
     </div>
 
     <div class="toolbar-right">
-      <EditorControls v-if="!readOnly" class="toolbar-controls" />
-      <el-button :disabled="readOnly" @click="openTemplatePicker">
+      <EditorControls v-if="!readOnly && !aiLocked" class="toolbar-controls" />
+      <el-button :disabled="readOnly || aiLocked" @click="openTemplatePicker">
         模板 · {{ store.currentTemplateName || '默认' }}
       </el-button>
       <el-button @click="emit('fullscreen')">全屏预览</el-button>
@@ -84,7 +130,7 @@
         type="primary"
         :icon="Download"
         :loading="exporting"
-        :disabled="exporting || !store.hydrated"
+        :disabled="exporting || !store.hydrated || aiLocked || Boolean(store.conflictError)"
         @click="handleExport"
       >
         导出 PDF
@@ -122,7 +168,10 @@
 </template>
 
 <script setup>
-const toolbarProps = defineProps({ readOnly: Boolean })
+const toolbarProps = defineProps({
+  readOnly: Boolean,
+  aiLocked: Boolean,
+})
 const emit = defineEmits(['fullscreen'])
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
@@ -137,6 +186,7 @@ import {
   WarningFilled,
   Clock,
 } from '@element-plus/icons-vue'
+import { AI_TERMS } from '@/constants/terms'
 import { useEditorStore } from '@/stores/editor'
 import { exportResume } from '@/api/resume'
 import TemplatePicker from '@/components/resume/TemplatePicker.vue'
@@ -144,11 +194,20 @@ import EditorControls from './EditorControls.vue'
 
 const router = useRouter()
 const store = useEditorStore()
-const titleInput = ref(null)
+const renameInput = ref(null)
+const renameOpen = ref(false)
+const renameDraft = ref('')
+const renameError = ref('')
 const templatePickerVisible = ref(false)
-watch(() => toolbarProps.readOnly, (locked) => {
-  if (locked) templatePickerVisible.value = false
-})
+watch(
+  () => toolbarProps.readOnly || toolbarProps.aiLocked,
+  (locked) => {
+    if (locked) {
+      templatePickerVisible.value = false
+      renameOpen.value = false
+    }
+  },
+)
 const selectedTemplate = ref(null)
 const switchingTemplate = ref(false)
 const exporting = ref(false)
@@ -187,6 +246,7 @@ onBeforeUnmount(() => clearInterval(clockTimer))
 
 const savePhase = computed(() => {
   if (!store.hydrated) return 'loading'
+  if (store.conflictError) return 'error'
   if (store.titleError) return 'unsaved'
   if (store.saveError) return 'error'
   if (store.saving) return 'saving'
@@ -195,6 +255,7 @@ const savePhase = computed(() => {
 
 const saveStatusText = computed(() => {
   if (savePhase.value === 'loading') return '加载中…'
+  if (store.conflictError) return '存在版本冲突'
   if (savePhase.value === 'error') return '保存失败'
   if (savePhase.value === 'saving') return '保存中…'
   if (savePhase.value === 'unsaved') return '未保存更改'
@@ -206,19 +267,36 @@ const saveStatusText = computed(() => {
   return `已保存，${Math.floor(minutes / 1440)} 天前`
 })
 
-function editTitle() {
-  titleInput.value?.focus()
-  titleInput.value?.select()
+function openRenameDraft() {
+  renameDraft.value = store.meta.title || ''
+  renameError.value = ''
 }
 
-function handleTitleEnter(event) {
+function focusRenameInput() {
+  renameInput.value?.focus()
+  renameInput.value?.select()
+}
+
+function cancelRename() {
+  renameError.value = ''
+  renameOpen.value = false
+}
+
+function handleRenameEnter(event) {
   if (event?.isComposing) return
-  titleInput.value?.blur()
+  confirmRename()
 }
 
-function saveTitle() {
-  if (store.hydrated) {
-    store.meta.title = store.meta.title.trim()
+function confirmRename() {
+  const trimmed = renameDraft.value.trim()
+  if (!trimmed) {
+    renameError.value = '简历名称不能为空'
+    return
+  }
+  renameError.value = ''
+  renameOpen.value = false
+  if (store.hydrated && trimmed !== store.meta.title) {
+    store.meta.title = trimmed
     store.saveMeta()
   }
 }
@@ -335,51 +413,111 @@ async function handleExport() {
   display: flex;
   align-items: center;
   flex: 0 1 auto;
+  min-width: 0;
+}
+
+.title-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
   max-width: min(360px, 30vw);
   min-width: 0;
+  height: var(--control-height-sm);
+  padding: 0 var(--space-sm) 0 var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
 }
 
-.title-field {
-  position: relative;
-  flex: 0 1 auto;
+.title-trigger:hover,
+.title-trigger.is-open {
+  border-color: var(--color-border-strong);
+  background: var(--color-row-hover);
+}
+
+.title-trigger.is-open {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.title-trigger.has-error {
+  border-color: var(--color-danger);
+}
+
+.title-text {
+  flex: 1;
   min-width: 0;
-}
-
-.title-measure {
-  display: block;
-  min-width: 60px;
-  padding-inline: var(--space-md);
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--font-size-card);
-  line-height: var(--control-height);
-  white-space: pre;
-  visibility: hidden;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: var(--line-height-heading);
 }
 
-.title-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  min-width: 0;
-}
-
-.edit-title-btn {
+.rename-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
   flex-shrink: 0;
-  margin-left: 2px;
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-micro);
+  font-weight: 500;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.title-trigger:hover .rename-pill,
+.title-trigger.is-open .rename-pill {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.rename-popover-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.rename-popover-title {
+  margin: 0;
+  font-size: var(--font-size-description);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.rename-popover-error {
+  margin: 0;
+  font-size: var(--font-size-micro);
+  color: var(--color-danger);
+}
+
+.rename-popover-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  padding-top: var(--space-xs);
+}
+
+.rename-popover-actions .el-button {
+  margin-left: 0;
 }
 
 .title-error {
   position: absolute;
   top: 100%;
-  left: 12px;
+  left: var(--space-sm);
   font-size: var(--font-size-caption);
   color: var(--color-danger);
-}
-
-.title-input :deep(.el-input__wrapper) {
-  padding-inline: var(--space-md);
-  box-shadow: none;
-  font-size: var(--font-size-card);
 }
 
 .toolbar-controls {
@@ -404,6 +542,39 @@ async function handleExport() {
 
 .toolbar-right > .el-button {
   margin-left: 0;
+}
+
+.ai-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--button-radius);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lock-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  animation: toolbar-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes toolbar-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
 }
 
 .save-status {
@@ -468,9 +639,8 @@ async function handleExport() {
   .toolbar-left {
     flex-wrap: wrap;
   }
-  .title-wrap {
-    flex: 0 1 auto;
-    max-width: calc(100% - 76px);
+  .title-trigger {
+    max-width: calc(100vw - 140px);
   }
   .save-status {
     margin-left: auto;

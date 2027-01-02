@@ -17,6 +17,7 @@
       :model-value="items"
       :title="title"
       :placeholder="placeholder"
+      :plain="plain"
       hide-header
       @update:model-value="updateItems"
     />
@@ -56,6 +57,7 @@ const props = defineProps({
   pickCategory: { type: String, default: '' },
   placeholder: { type: String, default: '输入正文内容…' },
   hint: { type: String, default: '' },
+  plain: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['pick-material'])

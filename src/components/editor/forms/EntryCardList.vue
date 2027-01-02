@@ -182,38 +182,59 @@ function onCardPointerDown(event, key) {
 .entry-cards {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
 .entry-card {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
+  overflow: hidden;
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+.entry-card:hover:not(.is-open):not(.is-drag-enabled) {
+  border-color: var(--color-border-strong);
 }
 .entry-card.is-open {
-  border-color: var(--color-border-strong);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card);
 }
 .entry-card-head {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
   cursor: pointer;
   user-select: none;
-  border-radius: var(--radius-sm);
   transition: background-color var(--duration-fast);
 }
 .entry-card-head.is-drag-cursor {
   cursor: inherit;
 }
-.entry-card:not(.is-drag-enabled) .entry-card-head:hover {
-  background: var(--color-background);
+.entry-card:not(.is-open):not(.is-drag-enabled) .entry-card-head:hover {
+  background: var(--color-row-hover);
+}
+.entry-card.is-open .entry-card-head {
+  background: var(--color-primary-soft);
 }
 .entry-index {
-  font-size: var(--font-size-caption);
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-micro);
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
+}
+.entry-card.is-open .entry-index {
+  background: var(--color-primary);
+  color: var(--color-surface);
 }
 .entry-summary {
   flex: 1;
@@ -223,15 +244,18 @@ function onCardPointerDown(event, key) {
   gap: var(--space-2xs);
 }
 .entry-title {
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-description);
   font-weight: 600;
   color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.entry-card.is-open .entry-title {
+  color: var(--color-primary-hover);
+}
 .entry-sub {
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-micro);
   color: var(--color-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -252,10 +276,9 @@ function onCardPointerDown(event, key) {
   color: var(--color-primary);
 }
 .entry-card-body {
-  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  padding: var(--space-md);
   border-top: 1px solid var(--color-border);
   background: var(--color-background);
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }
 .empty-module-box {
   padding: var(--space-2xl) var(--space-lg);

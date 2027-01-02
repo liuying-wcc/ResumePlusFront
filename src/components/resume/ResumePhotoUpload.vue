@@ -33,7 +33,7 @@
           移除
         </el-button>
       </div>
-      <p class="photo-hint">JPG / PNG / WebP，2MB 以内，独立于账号头像</p>
+      <p class="photo-hint">JPG / PNG / WebP，2MB 以内</p>
     </div>
   </div>
 </template>

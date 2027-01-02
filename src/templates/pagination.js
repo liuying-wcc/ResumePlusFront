@@ -106,17 +106,26 @@ export function paginateResume(source, target) {
             return result
           }, { partialPage: true, enoughBody: candidate => {
             insert(candidate, path)
-            const body = candidate.matches('.rich-content') ? candidate : candidate.querySelector('.entry-desc,.entry-highlights')
-            const lineHeight = body && Number.parseFloat(getComputedStyle(body).lineHeight)
+            const bodies = candidate.matches('.rich-content')
+              ? [candidate]
+              : [...candidate.querySelectorAll('.entry-desc,.entry-highlights')]
+            const activeBodies = bodies.filter(el => el.textContent.trim())
+            const first = activeBodies[0]
+            const lineHeight = first && Number.parseFloat(getComputedStyle(first).lineHeight)
             // offsetHeight stays in document units when the preview is scaled.
-            const result = body && lineHeight > 0 && body.offsetHeight + 1 >= lineHeight * 3
+            const totalHeight = activeBodies.reduce((sum, el) => sum + el.offsetHeight, 0)
+            const result = Boolean(first && lineHeight > 0 && totalHeight + 1 >= lineHeight * 2)
             discard(candidate)
             return result
           } })
           if (parts) {
             insert(parts[0], path)
-            newPage()
-            place(parts[1], path)
+            count += 1
+            if (fragment) fragment.count += 1
+            if (parts[1].textContent.trim()) {
+              newPage()
+              place(parts[1], path)
+            }
             return
           }
         }
@@ -212,24 +221,27 @@ function splitToFit(original, fits, { partialPage = false, enoughBody = () => tr
   const boundaries = [0]
   for (const char of node.textContent) boundaries.push(boundaries.at(-1) + char.length)
 
-  const content = node.matches('.resume-entry')
-    ? node.querySelector('.entry-desc,.entry-highlights')
-    : node
+  const isEntry = node.matches('.resume-entry')
+  const bodyContainers = isEntry
+    ? [...node.querySelectorAll('.entry-desc,.entry-highlights')]
+    : [node]
   // An entry without body text (e.g. education) should stay together.
-  if (partialPage && !content?.textContent.trim()) return null
+  if (partialPage && !bodyContainers.some(el => el.textContent.trim())) return null
+  const firstBody = bodyContainers[0] || null
   const prefix = document.createRange()
   prefix.selectNodeContents(node)
-  if (content !== node && content) prefix.setEndBefore(content)
-  const contentStart = content === node ? 0 : prefix.toString().length
+  if (isEntry && firstBody) prefix.setEndBefore(firstBody)
+  const contentStart = isEntry && firstBody ? prefix.toString().length : 0
 
-  const blocks = content ? [...content.querySelectorAll('p,li,div,blockquote')]
-    .filter(element => !element.querySelector('p,li,div,blockquote'))
+  const splitElements = collectSplitBlocks(bodyContainers, isEntry)
+  const blocks = splitElements
     .map(element => {
       const range = document.createRange()
       range.selectNodeContents(node)
       range.setEndAfter(element)
       return { element, offset: range.toString().length }
-    }).filter(({ offset }) => offset > contentStart && offset < total) : []
+    })
+    .filter(({ offset }) => offset > contentStart && offset < total)
   const blockEnds = [...new Set(blocks.map(block => block.offset))].sort((a, b) => a - b)
 
   function halves(offset) {
@@ -246,6 +258,8 @@ function splitToFit(original, fits, { partialPage = false, enoughBody = () => tr
     else range.setStart(point.node, offset - point.start)
     const tail = node.cloneNode(false)
     tail.append(range.cloneContents())
+    pruneEmptyBlocks(head)
+    pruneEmptyBlocks(tail)
     // Range already contains exactly the unprinted remainder of this entry.
     return [head, tail]
   }
@@ -261,8 +275,15 @@ function splitToFit(original, fits, { partialPage = false, enoughBody = () => tr
     }
     if (best >= 0) {
       const result = halves(blockEnds[best])
-      const headContent = node.matches('.resume-entry') ? result[0].querySelector('.entry-desc,.entry-highlights') : result[0]
-      if (headContent?.textContent.trim() && result[1].textContent.length < original.textContent.length) return result
+      const headBodies = isEntry
+        ? [...result[0].querySelectorAll('.entry-desc,.entry-highlights')]
+        : [result[0]]
+      if (
+        headBodies.some(el => el.textContent.trim()) &&
+        result[1].textContent.length < original.textContent.length
+      ) {
+        return result
+      }
     }
   }
 
@@ -288,4 +309,50 @@ function splitToFit(original, fits, { partialPage = false, enoughBody = () => tr
     throw new Error('内容块无法安全分页，请缩短标题或调整模板')
   }
   return result
+}
+
+function collectSplitBlocks(containers, isEntry) {
+  const elements = []
+  for (const container of containers) {
+    if (container.matches('.entry-highlights,ul,ol')) {
+      for (const li of container.querySelectorAll(':scope > li')) {
+        elements.push(li)
+      }
+      continue
+    }
+    if (!isEntry && container.querySelector('ul,ol')) {
+      for (const child of container.children) {
+        if (child.matches('ul,ol')) {
+          for (const li of child.querySelectorAll(':scope > li')) elements.push(li)
+        } else {
+          elements.push(child)
+        }
+      }
+      continue
+    }
+    const innerBlocks = [...container.querySelectorAll('p,li,div,blockquote')]
+      .filter(el => !el.querySelector('p,li,div,blockquote'))
+    if (innerBlocks.length <= 1) {
+      elements.push(container)
+    } else {
+      innerBlocks.forEach((el, idx) => {
+        elements.push(idx === innerBlocks.length - 1 ? container : el)
+      })
+    }
+  }
+  return elements
+}
+
+function pruneEmptyBlocks(root) {
+  const selector = 'li,p,.entry-desc,.entry-highlights,ul,ol'
+  let removed = true
+  while (removed) {
+    removed = false
+    for (const el of root.querySelectorAll(selector)) {
+      if (!el.textContent.trim() && !el.querySelector('img,svg,hr')) {
+        el.remove()
+        removed = true
+      }
+    }
+  }
 }
